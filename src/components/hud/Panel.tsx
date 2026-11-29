@@ -30,6 +30,15 @@ export function Panel({ code, title, agent, children }: { code: string; title: s
               </Link>
             );
           })}
+          <Link
+            href="/fit"
+            aria-current={title === "Fit check" ? "page" : undefined}
+            className={`hud border px-3 py-1.5 text-[0.75rem] uppercase tracking-[0.14em] ${
+              title === "Fit check" ? "border-amber text-amber" : "border-transparent text-holo-dim hover:border-holo-line hover:text-holo"
+            }`}
+          >
+            Fit check
+          </Link>
         </nav>
         <div className="mt-8 flex flex-wrap items-baseline gap-x-5 gap-y-1">
           <span className="hud-label">{code}</span>

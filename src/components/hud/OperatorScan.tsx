@@ -5,6 +5,8 @@ import { profileStore, ROLE_WORDS, topInterests, useProfile } from "@/lib/vt3/pr
 import { coverage, MODULE_WORDS, seenModules, sessions, studiedMissions, TRACKED_MODULES, useSessions } from "@/lib/vt3/session";
 import { companyStore, roleStore } from "@/lib/vt3/company";
 import { assistant } from "./assistant";
+import { undoStore } from "@/lib/vt3/undo";
+import { plainStore, usePlain } from "@/lib/vt3/plain";
 
 function Row({ k, v, accent }: { k: string; v: string; accent?: boolean }) {
   return (
@@ -27,7 +29,9 @@ export function OperatorScan({ totalMissions }: { totalMissions: number }) {
   const pct = coverage(history, totalMissions);
   const seen = seenModules(history);
   const identify = (p: Persona) => {
+    undoStore.record(`Tuned for a ${PERSONA_CONFIG[p].label.toLowerCase()}`);
     profileStore.setPersona(p);
+    undoStore.settle();
     assistant.say(PERSONA_CONFIG[p].ack);
   };
 
@@ -36,31 +40,42 @@ export function OperatorScan({ totalMissions }: { totalMissions: number }) {
     sessions.forget();
     companyStore.forget();
     roleStore.forget();
+    undoStore.clear();
     assistant.say("Done. I've forgotten everything about you.");
   };
 
   const interests = topInterests(profile);
+  const plain = usePlain();
 
   return (
     <div className="space-y-4" data-scan>
       <section className="holo-panel p-5" aria-label="Who are you?">
         <p className="hud-label">Who are you?</p>
-        <div className="mt-3 grid grid-cols-2 gap-2">
-          {PERSONAS.map((p) => (
-            <button
-              key={p}
-              type="button"
-              onClick={() => identify(p)}
-              aria-pressed={profile.persona === p}
-              data-persona={p}
-              className={`hud border px-2 py-2 text-[0.75rem] uppercase tracking-[0.14em] transition-colors ${
-                profile.persona === p ? "border-amber bg-amber/15 text-amber" : "border-holo-line text-holo hover:border-holo hover:bg-holo/10"
-              }`}
-            >
-              {PERSONA_CONFIG[p].label}
+        {plain ? (
+          <p className="mt-3 text-[0.9rem] leading-snug text-holo-strong/90" data-plain-note>
+            Plain view is on: the site looks the same for everyone and VT-3 only speaks when asked.{" "}
+            <button type="button" className="link" onClick={() => plainStore.set(false)}>
+              Turn tailoring back on
             </button>
-          ))}
-        </div>
+          </p>
+        ) : (
+        <div className="mt-3 grid grid-cols-2 gap-2">
+            {PERSONAS.map((p) => (
+              <button
+                key={p}
+                type="button"
+                onClick={() => identify(p)}
+                aria-pressed={profile.persona === p}
+                data-persona={p}
+                className={`hud border px-2 py-2 text-[0.75rem] uppercase tracking-[0.14em] transition-colors ${
+                  profile.persona === p ? "border-amber bg-amber/15 text-amber" : "border-holo-line text-holo hover:border-holo hover:bg-holo/10"
+                }`}
+              >
+                {PERSONA_CONFIG[p].label}
+              </button>
+            ))}
+          </div>
+        )}
         <p className="mt-4 text-[0.8rem] leading-snug text-holo-dim">
           What VT-3 learns about you stays in this browser. Vrushank only sees anonymous totals.{" "}
           <button type="button" className="link" onClick={forget}>

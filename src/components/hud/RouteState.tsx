@@ -4,6 +4,9 @@ import { usePathname } from "next/navigation";
 import { useEffect, useLayoutEffect } from "react";
 import { MODULES } from "./modules";
 
+/** Pages that take the whole screen (modules plus the fit check). */
+const FULL_PAGES = [...MODULES.map((m) => m.href), "/fit"];
+
 /** The visible element with this id: Next.js keeps visited pages mounted (hidden), so ids can repeat. */
 function visibleTarget(hash: string) {
   if (!hash || hash.length < 2) return null;
@@ -30,7 +33,7 @@ function scrollToHash() {
 export function RouteState() {
   const path = usePathname();
   useLayoutEffect(() => {
-    const open = MODULES.some((m) => path === m.href || path.startsWith(`${m.href}/`));
+    const open = FULL_PAGES.some((href) => path === href || path.startsWith(`${href}/`));
     if (open) document.documentElement.dataset.module = "1";
     else delete document.documentElement.dataset.module;
   }, [path]);

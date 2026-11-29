@@ -7,6 +7,8 @@ import { profileStore, useProfile } from "@/lib/vt3/profile";
 import { sessions } from "@/lib/vt3/session";
 import { companyStore, roleStore } from "@/lib/vt3/company";
 import { oncePerVisit, track } from "@/lib/analytics/client";
+import { undoStore, useLastChange } from "@/lib/vt3/undo";
+import { usePlain } from "@/lib/vt3/plain";
 
 /**
  * Client half of the mission list: adopts a persona from a tailored link,
@@ -15,45 +17,55 @@ import { oncePerVisit, track } from "@/lib/analytics/client";
 export function MissionTuner({ tags }: { tags: Record<string, Partial<Record<Role, number>>> }) {
   const profile = useProfile();
   const { persona } = profile;
+  const plain = usePlain();
 
   useEffect(() => {
     const fromUrl = asPersona(new URLSearchParams(location.search).get("as"));
-    if (fromUrl && profileStore.get().persona !== fromUrl) profileStore.setPersona(fromUrl);
+    if (fromUrl && profileStore.get().persona !== fromUrl) {
+      undoStore.record(`Tuned for a ${fromUrl} from the link`);
+      profileStore.setPersona(fromUrl);
+    }
   }, []);
 
-  // A stated hiring role reorders missions by fit for that role.
+  // A stated hiring role reorders missions by fit; a tailored link pins its missions on top.
+  // Recomputed from scratch whenever VT-3 changes (or undoes) its tuning.
+  const lastChange = useLastChange();
   useEffect(() => {
-    const role = roleStore.get();
-    if (!role || companyStore.get()) return;
-    const ranked = Object.entries(tags).sort((a, b) => (b[1][role] ?? 0) - (a[1][role] ?? 0));
-    ranked.forEach(([id], i) => {
-      const el = document.querySelector<HTMLElement>(`[data-project="${id}"]`);
-      if (el) el.style.order = String(-50 + i);
-    });
-  }, [profile, tags]);
-
-  // Tailored link: pin the company's missions to the top, with a note.
-  useEffect(() => {
-    const c = companyStore.get();
-    if (!c) return;
-    c.pin.forEach((id, i) => {
-      const el = document.querySelector<HTMLElement>(`[data-project="${id}"]`);
-      if (!el) return;
-      el.style.order = String(-100 + i);
-      el.dataset.pinned = c.slug;
+    document.querySelectorAll<HTMLElement>("[data-missions] [data-project]").forEach((el) => {
+      el.style.order = "";
+      delete el.dataset.pinned;
       const note = el.querySelector<HTMLElement>("[data-pin-note]");
-      if (note) {
-        note.textContent = `Pinned for ${c.company}, ${c.roleTitle}`;
-        note.hidden = false;
-      }
+      if (note) note.hidden = true;
     });
-  }, []);
+    const c = companyStore.get();
+    const role = roleStore.get();
+    if (role && !c) {
+      const ranked = Object.entries(tags).sort((x, y) => (y[1][role] ?? 0) - (x[1][role] ?? 0));
+      ranked.forEach(([id], i) => {
+        const el = document.querySelector<HTMLElement>(`[data-missions] [data-project="${id}"]`);
+        if (el) el.style.order = String(-50 + i);
+      });
+    }
+    if (c) {
+      c.pin.forEach((id, i) => {
+        const el = document.querySelector<HTMLElement>(`[data-missions] [data-project="${id}"]`);
+        if (!el) return;
+        el.style.order = String(-100 + i);
+        el.dataset.pinned = c.slug;
+        const note = el.querySelector<HTMLElement>("[data-pin-note]");
+        if (note) {
+          note.textContent = `Pinned for ${c.company}, ${c.roleTitle}`;
+          note.hidden = false;
+        }
+      });
+    }
+  }, [profile, tags, lastChange]);
 
   useEffect(() => {
     document.querySelectorAll<HTMLDetailsElement>("[data-missions] details").forEach((d) => {
-      d.open = persona === "engineer";
+      d.open = persona === "engineer" && !plain;
     });
-  }, [persona]);
+  }, [persona, plain]);
 
   useEffect(() => {
     const timers = new Map<Element, number>();

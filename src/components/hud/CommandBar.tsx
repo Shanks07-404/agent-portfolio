@@ -11,6 +11,9 @@ import { track } from "@/lib/analytics/client";
 import { classify, SOURCE_LABEL } from "@/lib/analytics/sources";
 import { companyMention, intent, MODULES, OPEN_LINES, roleMention, type CompanyRef, type ModuleId } from "./modules";
 import { ask, type KB } from "@/lib/vt3/ask";
+import { plainStore } from "@/lib/vt3/plain";
+import { FIT_EVENT, FIT_HANDOFF } from "@/lib/vt3/fit-handoff";
+import { undoStore, useLastChange } from "@/lib/vt3/undo";
 import Link from "next/link";
 
 /** Where the visitor came from, in words VT-3 can say. */
@@ -20,7 +23,7 @@ function arrivedFrom(): string | null {
   return src === "direct" || src === "company" || src === "other" ? null : SOURCE_LABEL[src];
 }
 
-const SUGGEST = ["Does he know RAG?", "When does he graduate?", "I'm a recruiter", "Show projects", "What have I seen?", "Send CV"];
+const SUGGEST = ["Does he know RAG?", "When does he graduate?", "Check a job description", "I'm a recruiter", "Show projects", "What have I seen?", "Send CV"];
 
 /** VT-3's voice and the visitor's command line. */
 export function CommandBar({ resume, totalMissions, companies, kb }: { resume: string; totalMissions: number; companies: CompanyRef[]; kb: KB }) {
@@ -41,6 +44,10 @@ export function CommandBar({ resume, totalMissions, companies, kb }: { resume: s
       () => {
         // If the visitor already started talking, don't talk over them.
         if (assistant.get().log.length) return;
+        if (plainStore.get()) {
+          assistant.say("Plain view is on. Ask me anything about Vrushank: skills, projects, graduation, availability.");
+          return;
+        }
         const p = before.persona;
         if (prev) {
           const who = p ? ` Still tuned for a ${PERSONA_CONFIG[p].label.toLowerCase()}.` : "";
@@ -70,7 +77,7 @@ export function CommandBar({ resume, totalMissions, companies, kb }: { resume: s
       return;
     }
     const m = MODULES.find((x) => x.href === path);
-    if (m) assistant.say(OPEN_LINES[m.id as ModuleId](profileStore.get().persona));
+    if (m && !plainStore.get()) assistant.say(OPEN_LINES[m.id as ModuleId](profileStore.get().persona));
   }, [path]);
 
   const run = (text: string) => {
@@ -79,6 +86,31 @@ export function CommandBar({ resume, totalMissions, companies, kb }: { resume: s
     assistant.you(t);
     setValue("");
     sessions.command();
+    const low = t.toLowerCase().replace(/[.!?]+$/, "").trim();
+    // Fit check against a job description.
+    if (/\b(check (a |the )?(job description|jd|fit)|fit check|job description|compare (him )?(to|with|against) (a |the |my )?(job|role|jd))\b/.test(low)) {
+      track({ t: "cmd", k: "nav" });
+      if (path !== "/fit") router.push("/fit");
+      assistant.say("Paste the job description and I'll match each skill it asks for to the project that proves it. It stays in your browser.");
+      return;
+    }
+    // Undo VT-3's last change.
+    if (/^(undo( that)?|revert( that)?|go back to before|change it back)$/.test(low)) {
+      const what = undoStore.undo();
+      assistant.say(what ? `Undone: ${what.charAt(0).toLowerCase()}${what.slice(1)}.` : "Nothing to undo: I haven't changed anything for you yet.");
+      return;
+    }
+    // Plain view on / off.
+    if (/\b(plain (view|mode)|stop tailoring|turn off tailoring|no tailoring|don'?t (tailor|personali[sz]e)|normal (view|mode)|static (view|mode))\b/.test(low) && !/\b(off|exit|leave)\s+plain\b/.test(low)) {
+      plainStore.set(true);
+      assistant.say("Plain view on. Everyone sees the same site now, and I'll only speak when asked.");
+      return;
+    }
+    if (/\b(tailor (again|it|for me)|turn (on )?tailoring( back)? on|tailoring on|exit plain|leave plain|plain (view|mode) off|adaptive (view|mode))\b/.test(low)) {
+      plainStore.set(false);
+      assistant.say("Tailoring is back on. Tell me who you are and I'll tune the site.");
+      return;
+    }
     // "I'm from Acme": use a prepared briefing if there is one.
     const named = companyMention(t);
     if (named) {
@@ -88,7 +120,9 @@ export function CommandBar({ resume, totalMissions, companies, kb }: { resume: s
         router.push(`/for/${hit.slug}`);
         return;
       }
+      undoStore.record(`Set you as a recruiter from ${named}`);
       if (!profileStore.get().persona) profileStore.setPersona("recruiter");
+      undoStore.settle();
       assistant.say(`Noted: ${named}. I don't have a briefing prepared for ${named} yet. Which role are you hiring for: ML, agents, backend or research? I'll tune everything to it.`);
       return;
     }
@@ -103,8 +137,11 @@ export function CommandBar({ resume, totalMissions, companies, kb }: { resume: s
     if (role) {
       track({ t: "cmd", k: "role" });
       track({ t: "role", r: role });
+      const words0 = { ml: "ML", agents: "agentic AI", backend: "backend", research: "research" }[role];
+      undoStore.record(`Tuned the projects for ${words0} roles`);
       if (!profileStore.get().persona) profileStore.setPersona("recruiter");
       roleStore.set(role);
+      undoStore.settle();
       profileStore.noteView(`role:${role}`, { [role]: 1 });
       const words = { ml: "ML", agents: "agentic AI", backend: "backend", research: "research" }[role];
       if (path !== "/projects") quiet.current = true;
@@ -122,13 +159,16 @@ export function CommandBar({ resume, totalMissions, companies, kb }: { resume: s
       return;
     }
     if (it.persona) {
+      undoStore.record(`Tuned for a ${PERSONA_CONFIG[it.persona].label.toLowerCase()}`);
       profileStore.setPersona(it.persona);
+      undoStore.settle();
     }
     if (it.action === "forget") {
       profileStore.forget();
       sessions.forget();
       companyStore.forget();
       roleStore.forget();
+      undoStore.clear();
     }
     if (it.action === "cv") {
       track({ t: "cv" });
@@ -147,6 +187,7 @@ export function CommandBar({ resume, totalMissions, companies, kb }: { resume: s
   };
 
   const recent = log.slice(-3);
+  const lastChange = useLastChange();
 
   return (
     <footer className="command-bar sticky bottom-0 z-30 shrink-0 border-t border-holo-line bg-bg/92 px-4 py-3 lg:static lg:px-6" data-command>
@@ -203,6 +244,21 @@ export function CommandBar({ resume, totalMissions, companies, kb }: { resume: s
               id="vt3-input"
               value={value}
               onChange={(e) => setValue(e.target.value)}
+              onPaste={(e) => {
+                // A whole job description pasted here goes straight to the fit check.
+                const text = e.clipboardData.getData("text");
+                if (text.length < 250) return;
+                e.preventDefault();
+                assistant.you("(pasted a job description)");
+                if (path === "/fit") {
+                  window.dispatchEvent(new CustomEvent(FIT_EVENT, { detail: text.slice(0, 12000) }));
+                  return;
+                }
+                try {
+                  sessionStorage.setItem(FIT_HANDOFF, text.slice(0, 12000));
+                } catch {}
+                router.push("/fit");
+              }}
               maxLength={200}
               placeholder="Ask about Vrushank: skills, projects, graduation…"
               autoComplete="off"
@@ -213,6 +269,17 @@ export function CommandBar({ resume, totalMissions, companies, kb }: { resume: s
             </button>
           </form>
           <div className="mt-2 flex gap-2 overflow-x-auto pb-1 [scrollbar-width:none]" data-cmd-suggest>
+            {lastChange ? (
+              <button
+                type="button"
+                onClick={() => run("undo")}
+                data-undo
+                title={`Undo: ${lastChange}`}
+                className="hud shrink-0 border border-amber/60 px-2.5 py-1 text-[0.75rem] uppercase tracking-[0.12em] text-amber hover:bg-amber/10"
+              >
+                ↶ Undo
+              </button>
+            ) : null}
             {SUGGEST.map((s) => (
               <button
                 key={s}

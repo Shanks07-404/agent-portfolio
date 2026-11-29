@@ -31,7 +31,7 @@ export type Link = { label: string; href: string };
 export type Answer = { text: string; links: Link[]; kind: "fact" | "skill" | "project" | "list" | "unknown" };
 
 /** Other names people use for tools he has. */
-const ALIASES: Record<string, string[]> = {
+export const ALIASES: Record<string, string[]> = {
   "langgraph-js": ["langgraph"],
   "langchain-js": ["langchain"],
   a2a: ["a2a", "agent-to-agent", "agent to agent"],
@@ -45,7 +45,7 @@ const ALIASES: Record<string, string[]> = {
   "power-bi": ["power bi", "powerbi"],
   "nodejs-express": ["node", "nodejs", "node.js", "express"],
   websockets: ["websocket", "web sockets"],
-  sse: ["server-sent events", "sse", "streaming"],
+  sse: ["server-sent events", "sse", "streaming responses"],
   "oauth-oidc": ["oauth", "oidc", "openid", "sso", "single sign-on"],
   mongodb: ["mongo", "mongodb", "nosql"],
   react: ["react", "reactjs", "react.js"],
@@ -55,7 +55,7 @@ const ALIASES: Record<string, string[]> = {
 };
 
 /** Common skills people ask about. If none of his material mentions one, VT-3 says so plainly. */
-const COMMON = [
+export const COMMON = [
   "pytorch", "tensorflow", "keras", "jax", "hugging face", "huggingface", "transformers", "fine-tuning", "fine tuning", "lora",
   "java", "c++", "c#", "golang", "rust", "kotlin", "swift", "php", "ruby", "scala",
   "aws", "gcp", "google cloud", "azure", "docker", "kubernetes", "k8s", "terraform", "ci/cd", "linux",
@@ -77,12 +77,12 @@ const RESERVED = /\b(what have i seen|what did i see|my session|coverage|forget|
 
 const QUESTION = /\?|^(does|do|did|has|have|had|can|could|is|are|was|were|what|which|where|when|why|how|who|tell me|any|show me|list)\b|\b(know|knows|used|uses|use|experience with|experience in|worked (with|on)|familiar|good at|skilled|proficient)\b/;
 
-const esc = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-const word = (term: string) => new RegExp(`(^|[^a-z0-9+#.])${esc(term)}(?=$|[^a-z0-9+#])`);
+export const esc = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+export const word = (term: string) => new RegExp(`(^|[^a-z0-9+#.])${esc(term)}(?=$|[^a-z0-9+#])`);
 const list = (xs: string[]) => (xs.length <= 1 ? xs.join("") : `${xs.slice(0, -1).join(", ")} and ${xs.at(-1)}`);
 const projectLink = (p: { id: string; title: string }): Link => ({ label: p.title, href: `/projects#project-${p.id}` });
 
-function toolsIn(t: string, kb: KB) {
+export function toolsIn(t: string, kb: KB) {
   return kb.tools.filter((tool) => {
     const names = [tool.name.toLowerCase(), tool.id.replace(/-/g, " "), ...(ALIASES[tool.id] ?? [])];
     return names.some((n) => word(n).test(t));
@@ -115,13 +115,13 @@ function roleIn(t: string, kb: KB) {
 }
 
 /** Nice display names for skills he doesn't list (so "next.js" reads "Next.js"). */
-const DISPLAY: Record<string, string> = {
+export const DISPLAY: Record<string, string> = {
   pytorch: "PyTorch", tensorflow: "TensorFlow", jax: "JAX", "hugging face": "Hugging Face", huggingface: "Hugging Face", lora: "LoRA",
   "c++": "C++", "c#": "C#", golang: "Go", php: "PHP", aws: "AWS", gcp: "GCP", "google cloud": "Google Cloud", k8s: "Kubernetes",
   "ci/cd": "CI/CD", sql: "SQL", postgres: "PostgreSQL", postgresql: "PostgreSQL", mysql: "MySQL", dbt: "dbt",
   "next.js": "Next.js", nextjs: "Next.js", graphql: "GraphQL", nlp: "NLP", mlops: "MLOps", openai: "OpenAI", deepseek: "DeepSeek",
 };
-const display = (t: string) => DISPLAY[t] ?? t.replace(/\b\w/g, (c) => c.toUpperCase());
+export const display = (t: string) => DISPLAY[t] ?? t.replace(/\b\w/g, (c) => c.toUpperCase());
 
 /** True when the term appears without "no", "not", "without" or "instead of" just before it. */
 function affirmed(text: string, term: string) {
@@ -134,7 +134,7 @@ function affirmed(text: string, term: string) {
 }
 
 /** Search his own words (project summaries, results, internship bullets) for a term. */
-function mentions(term: string, kb: KB) {
+export function mentions(term: string, kb: KB) {
   return {
     projects: kb.projects.filter((p) => affirmed(p.text, term)),
     roles: kb.experience.filter((r) => affirmed(r.text, term)),
@@ -151,7 +151,9 @@ function skillAnswer(tools: KBTool[]): Answer {
     const where = tool.uses.slice(0, 2);
     where.forEach((u) => links.push(projectLink(u)));
     const extra = tool.uses.length > 2 ? ` and ${tool.uses.length - 2} more` : "";
-    const detail = where[0].label ? ` (${where[0].label.charAt(0).toLowerCase()}${where[0].label.slice(1)})` : "";
+    const l0 = where[0].label;
+    // lower-case the first letter unless it starts an acronym ("A2A", "RAG")
+    const detail = l0 ? ` (${/^[A-Z][a-z]/.test(l0) ? l0.charAt(0).toLowerCase() + l0.slice(1) : l0})` : "";
     return `${tool.name}: yes, in ${list(where.map((u) => u.title))}${extra}${detail}`;
   });
   const uniq = links.filter((l, i) => links.findIndex((x) => x.href === l.href) === i).slice(0, 3);
@@ -178,7 +180,7 @@ export function ask(raw: string, kb: KB): Answer | null {
   // --- plain facts recruiters screen on ---
   if (/\b(graduat\w*|class of|final year|finish(es|ing)? (his )?(degree|studies)|year of study)\b/.test(t))
     return { kind: "fact", text: `He graduates in ${kb.graduation}: ${kb.degree}, ${kb.school}.`, links: [email] };
-  if (/\b(visa|sponsor\w*|relocat\w*|work (rights|permit|authori[sz]ation)|right to work|where (is he|does he) (live|based|located)|where is he from|location|located|based (in|out of)|where.* based|remote|on-?site|hybrid|country|countries)\b/.test(t))
+  if (/\b(visa|sponsor\w*|relocat\w*|work (rights|permit|authori[sz]ation)|right to work|where (is he|does he) (live|based|located)|(can|could) he work (in|from)|work in the|\buae\b|dubai|sharjah|abu dhabi|where is he from|location|located|based (in|out of)|where.* based|remote|on-?site|hybrid|country|countries)\b/.test(t))
     return { kind: "fact", text: `He's based in ${kb.location}. ${kb.workRights}.`, links: [email] };
   if (/\b(is he available|available (for|to)|when.* available|availability|start date|when can he start|notice period|open to work|is he looking)\b/.test(t))
     return { kind: "fact", text: `${kb.availability}. Graduating ${kb.graduation}.`, links: [email, { label: "CV", href: kb.resume }] };

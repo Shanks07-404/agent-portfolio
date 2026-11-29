@@ -27,17 +27,20 @@
     {
       "stat": "3",
       "label": "internships across AI, machine learning and data science",
-      "section": "experience"
+      "section": "experience",
+      "short": "internships: AI, ML, data science"
     },
     {
       "stat": "2",
       "label": "research projects, one written up as a full conference paper",
-      "section": "research"
+      "section": "research",
+      "short": "research projects"
     },
     {
       "stat": "5+",
       "label": "hackathon wins, including 1st place at Space Week x Supernova and ThinkAI'24",
-      "section": "projects"
+      "section": "projects",
+      "short": "hackathon wins"
     }
   ],
   "alsoOnCV": [

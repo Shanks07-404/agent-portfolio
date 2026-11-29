@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Clock } from "./Clock";
+import { PlainToggle } from "./PlainToggle";
 
 export function TopBar({ resume }: { resume: string }) {
   return (
@@ -9,6 +10,7 @@ export function TopBar({ resume }: { resume: string }) {
         <span className="hud-label hidden sm:inline">Personal agent of Vrushank Tipnis</span>
       </Link>
       <div className="ml-auto flex items-center gap-5">
+        <PlainToggle />
         <span className="hud-label hidden items-center gap-2 md:flex">
           <span className="size-1.5 rounded-full bg-holo shadow-[0_0_8px_var(--holo)]" /> Systems online
         </span>

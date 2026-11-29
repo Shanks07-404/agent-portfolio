@@ -4,7 +4,7 @@ import { Panel } from "@/components/hud/Panel";
 import { Mission } from "@/components/hud/MissionList";
 import { Evals, Limitations } from "@/components/Sections";
 
-export const metadata: Metadata = { title: "Research" };
+export const metadata: Metadata = { title: "Research", description: "Vrushank Tipnis's research: RAG data-integrity defenses and memory-informed agents for adaptive IoT, with results and lessons." };
 
 export default function ResearchPage() {
   const view = buildView();

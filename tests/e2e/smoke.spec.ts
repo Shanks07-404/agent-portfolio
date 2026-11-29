@@ -1,9 +1,11 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import projects from "../../knowledge/projects.json";
 import limitations from "../../knowledge/limitations.json";
+import { Client } from "@modelcontextprotocol/sdk/client/index.js";
+import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
 import AxeBuilder from "@axe-core/playwright";
 
-const PAGES = ["/", "/projects", "/experience", "/skills", "/research", "/contact"];
+const PAGES = ["/", "/projects", "/experience", "/skills", "/research", "/contact", "/fit"];
 
 async function inViewport(page: Page, loc: Locator) {
   const vh = page.viewportSize()!.height;
@@ -316,6 +318,196 @@ test.describe("VT-3 answers questions", () => {
     await link.click();
     await expect(page).toHaveURL(/\/projects#project-project-hermes$/);
     await expect(page.locator("#project-project-hermes")).toBeInViewport();
+  });
+});
+
+test.describe("plain view and undo", () => {
+  const firstShown = (page: Page) =>
+    page.$$eval("[data-missions] [data-project]", (els) =>
+      els
+        .map((e) => [e.getAttribute("data-project"), e.getBoundingClientRect().top, e.getBoundingClientRect().left] as const)
+        .sort((a, b) => a[1] - b[1] || a[2] - b[2])[0][0],
+    );
+
+  test("plain view turns tailoring off, survives reload, and turns back on", async ({ page }) => {
+    await page.goto("/projects?as=researcher");
+    await skipBoot(page);
+    expect(await firstShown(page)).toBe("rag-ids-integrity");
+    await expect(page.locator('[data-note-for="researcher"]').first()).toBeVisible();
+
+    await page.locator("[data-plain-toggle]").click();
+    await expect(page.locator("html")).toHaveAttribute("data-plain", "1");
+    expect(await firstShown(page)).toBe("agent-builder-platform");
+    await expect(page.locator(".vt3-note:visible")).toHaveCount(0);
+
+    // set before first paint on the next load, and no narration on module open
+    await page.goto("/projects");
+    await expect(page.locator("html")).toHaveAttribute("data-plain", "1");
+    expect(await firstShown(page)).toBe("agent-builder-platform");
+    await page.goto("/");
+    await expect(page.locator("[data-plain-note]")).toBeVisible();
+    await page.getByRole("link", { name: /^M-04/ }).first().click().catch(() => page.goto("/research"));
+    await expect(page.locator('[data-msg="vt3"]').last()).not.toContainText("Research: the papers");
+
+    // VT-3 still answers when asked
+    await command(page, "Does he know RAG?");
+    await expect(page.locator('[data-msg="vt3"]').last()).toContainText("RAG: yes", { timeout: 10000 });
+
+    await command(page, "turn tailoring back on");
+    await expect(page.locator("html")).not.toHaveAttribute("data-plain", "1");
+    await page.goto("/projects");
+    expect(await firstShown(page)).toBe("rag-ids-integrity");
+  });
+
+  test("undo reverses VT-3's last change", async ({ page }) => {
+    await page.goto("/");
+    await skipBoot(page);
+    await expect(page.locator("[data-undo]")).toHaveCount(0);
+    await command(page, "I'm a recruiter");
+    await expect(page.locator("html")).toHaveAttribute("data-persona", "recruiter");
+    await expect(page.locator("[data-undo]")).toBeVisible();
+    await page.locator("[data-undo]").click();
+    await expect(page.locator("html")).not.toHaveAttribute("data-persona", /.+/);
+    await expect(page.locator('[data-msg="vt3"]').last()).toContainText("Undone: tuned for a recruiter", { timeout: 10000 });
+    await expect(page.locator("[data-undo]")).toHaveCount(0);
+
+    // role tuning, undone by typing
+    await command(page, "hiring for backend");
+    await expect(page).toHaveURL(/\/projects$/);
+    const inlineOrders = () => page.$$eval("[data-missions] [data-project]", (els) => els.filter((e) => (e as HTMLElement).style.order).length);
+    await expect.poll(inlineOrders).toBeGreaterThan(0);
+    await command(page, "undo");
+    await expect(page.locator('[data-msg="vt3"]').last()).toContainText("Undone: tuned the projects for backend roles", { timeout: 10000 });
+    await expect.poll(inlineOrders).toBe(0);
+    await expect(page.locator("html")).not.toHaveAttribute("data-persona", /.+/);
+    await command(page, "undo");
+    await expect(page.locator('[data-msg="vt3"]').last()).toContainText("Nothing to undo", { timeout: 10000 });
+  });
+});
+
+test.describe("agent identity: llms.txt, A2A, MCP", () => {
+  test.describe.configure({ mode: "serial" });
+  test("llms.txt briefs AI tools from the knowledge base", async ({ request }) => {
+    const r = await request.get("/llms.txt");
+    expect(r.status()).toBe(200);
+    expect(r.headers()["content-type"]).toContain("text/markdown");
+    expect(r.headers()["access-control-allow-origin"]).toBe("*");
+    const body = await r.text();
+    expect(body).toMatch(/^# Vrushank Tipnis/);
+    expect(body).toContain("Aug 2028");
+    expect(body).toContain("## Projects");
+    expect(body).toContain("/mcp");
+    expect(body).not.toMatch(/demo co/i);
+  });
+
+  test("A2A agent card follows the 1.0 shape", async ({ request }) => {
+    const card = await (await request.get("/.well-known/agent-card.json")).json();
+    for (const k of ["name", "description", "supportedInterfaces", "version", "capabilities", "defaultInputModes", "defaultOutputModes", "skills"]) expect(card, k).toHaveProperty(k);
+    expect(card.supportedInterfaces[0]).toMatchObject({ protocolBinding: "JSONRPC", protocolVersion: "1.0" });
+    expect(card.supportedInterfaces[0].url).toMatch(/\/a2a$/);
+    for (const s of card.skills) for (const k of ["id", "name", "description", "tags"]) expect(s, k).toHaveProperty(k);
+  });
+
+  test("A2A SendMessage answers from his data (1.0 and 0.3)", async ({ request }) => {
+    const v1 = await request.post("/a2a", {
+      headers: { "A2A-Version": "1.0" },
+      data: { jsonrpc: "2.0", id: 7, method: "SendMessage", params: { message: { messageId: "x", role: "ROLE_USER", parts: [{ text: "When does he graduate?" }] } } },
+    });
+    const b1 = await v1.json();
+    expect(b1.id).toBe(7);
+    expect(b1.result.message.role).toBe("ROLE_AGENT");
+    expect(b1.result.message.parts[0].text).toContain("Aug 2028");
+    const v03 = await (
+      await request.post("/a2a", { data: { jsonrpc: "2.0", id: 8, method: "message/send", params: { message: { kind: "message", messageId: "y", role: "user", parts: [{ kind: "text", text: "Does he know PyTorch?" }] } } } })
+    ).json();
+    expect(v03.result.kind).toBe("message");
+    expect(v03.result.parts[0].text).toContain("won't claim it");
+    const unknown = await (await request.post("/a2a", { data: { jsonrpc: "2.0", id: 9, method: "GetTask", params: {} } })).json();
+    expect(unknown.error.code).toBe(-32601);
+  });
+
+  test("MCP server works with the official MCP client", async ({ baseURL }) => {
+    const client = new Client({ name: "e2e", version: "1.0.0" });
+    await client.connect(new StreamableHTTPClientTransport(new URL("/mcp", baseURL)));
+    const { tools } = await client.listTools();
+    expect(tools.map((t) => t.name).sort()).toEqual(["ask_about_vrushank", "get_profile", "get_project", "list_projects"]);
+    for (const t of tools) expect(t.annotations?.readOnlyHint).toBe(true);
+    const ask = await client.callTool({ name: "ask_about_vrushank", arguments: { question: "Can he work in the UAE?" } });
+    expect((ask.content as { text: string }[])[0].text).toContain("Open to roles in the UAE");
+    const prof = await client.callTool({ name: "get_profile", arguments: {} });
+    expect((prof.structuredContent as { education: { graduation: string } }).education.graduation).toBe("Aug 2028");
+    const list = await client.callTool({ name: "list_projects", arguments: { type: "research" } });
+    expect((list.structuredContent as { projects: { type: string }[] }).projects.every((p) => p.type === "Research")).toBe(true);
+    const bad = await client.callTool({ name: "get_project", arguments: { id: "nope" } }).catch((e) => ({ isError: true, e }));
+    expect(bad.isError).toBe(true);
+    await client.close();
+  });
+
+  test("agent endpoints reject junk", async ({ request }) => {
+    expect((await request.get("/mcp")).status()).toBe(405);
+    expect((await request.get("/a2a")).status()).toBe(405);
+    expect((await request.post("/mcp", { headers: { "content-type": "application/json" }, data: "{not json" })).status()).toBe(400);
+    expect((await request.post("/mcp", { data: "x".repeat(20000) })).status()).toBe(413);
+    expect((await request.post("/a2a", { data: [{ jsonrpc: "2.0", id: 1, method: "SendMessage" }] })).status()).toBe(400);
+    const pre = await request.fetch("/mcp", { method: "OPTIONS" });
+    expect(pre.status()).toBe(204);
+    expect(pre.headers()["access-control-allow-origin"]).toBe("*");
+  });
+});
+
+test.describe("job-description fit check", () => {
+  test("sample JD: band, score, proof links, honest gaps", async ({ page }) => {
+    await page.goto("/fit");
+    await page.getByRole("button", { name: "Try a sample" }).click();
+    const result = page.locator("[data-fit-result]");
+    await expect(result).toBeVisible();
+    expect(["strong", "good"]).toContain(await result.getAttribute("data-fit-result"));
+    await expect(page.locator("[data-fit-score]")).toContainText(/\d+/);
+    await expect(page.locator('[data-req="gap"]', { hasText: "PyTorch" })).toContainText("Not on file");
+    await expect(page.locator('[data-req="proven"]').first()).toBeVisible();
+    await expect(page.locator("[data-fit-facts]")).toContainText("Degree");
+    const proof = page.locator('[data-req="proven"] a[href^="/projects#project-"]').first();
+    const target = (await proof.getAttribute("href"))!.split("#")[1];
+    await proof.click();
+    await expect(page.locator(`#${target}`)).toBeInViewport();
+  });
+
+  test("pasting a job description into VT-3 runs the fit check", async ({ page }) => {
+    await page.goto("/");
+    await skipBoot(page);
+    const jd = "Backend Intern, Abu Dhabi. Requirements: Node.js, MongoDB, OAuth, REST APIs, JWT. Nice to have: Kubernetes, Go. ".repeat(3);
+    await page.locator("#vt3-input").evaluate((el, text) => {
+      const dt = new DataTransfer();
+      dt.setData("text/plain", text);
+      el.dispatchEvent(new ClipboardEvent("paste", { clipboardData: dt, bubbles: true, cancelable: true }));
+    }, jd);
+    await expect(page).toHaveURL(/\/fit$/);
+    await expect(page.locator("[data-fit-result]")).toBeVisible();
+    await expect(page.locator('[data-req="gap"]', { hasText: "Kubernetes" })).toBeVisible();
+    await expect(page.locator("[data-fit-facts]")).toContainText("Abu Dhabi");
+  });
+
+  test("the home card links to the fit check", async ({ page }) => {
+    await page.goto("/");
+    await page.locator("[data-fit-link]").click();
+    await expect(page).toHaveURL(/\/fit$/);
+    await expect(page.getByRole("heading", { name: "Fit check" })).toBeVisible();
+  });
+});
+
+test.describe("link previews", () => {
+  test("every page has its own preview image and description", async ({ page, request }) => {
+    for (const p of ["/", "/projects", "/experience", "/skills", "/research", "/contact"]) {
+      await page.goto(p);
+      const img = await page.locator('meta[property="og:image"]').getAttribute("content");
+      const desc = await page.locator('meta[property="og:description"]').getAttribute("content");
+      expect(img, p).toBeTruthy();
+      expect(desc, p).toBeTruthy();
+      expect(await page.locator('meta[name="twitter:card"]').getAttribute("content")).toBe("summary_large_image");
+      const res = await request.get(new URL(img!).pathname + new URL(img!).search);
+      expect(res.status(), p).toBe(200);
+      expect(res.headers()["content-type"]).toContain("image/png");
+    }
   });
 });
 

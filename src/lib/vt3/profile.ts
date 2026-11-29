@@ -69,7 +69,7 @@ export const profileStore = {
     write({ ...cur, persona: p, interests });
     if (p && cur.persona !== p) track({ t: "persona", p });
     // CSS tunes the page from this attribute (set before paint on load).
-    if (p) document.documentElement.dataset.persona = p;
+    if (p && !document.documentElement.dataset.plain) document.documentElement.dataset.persona = p;
     else delete document.documentElement.dataset.persona;
   },
   /** A project held the visitor's attention: nudge interests toward its roles. */

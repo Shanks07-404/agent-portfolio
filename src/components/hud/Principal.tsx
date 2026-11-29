@@ -46,7 +46,10 @@ export function Principal({ view }: { view: View }) {
             CV
           </a>
         </div>
-        <p className="mt-4 flex gap-5 text-[0.9rem]">
+        <Link href="/fit" className="mt-4 inline-flex items-center gap-2 text-[0.92rem] text-amber hover:underline hover:underline-offset-[3px]" data-fit-link>
+          <span aria-hidden>◆</span> Hiring? Check his fit against your job description
+        </Link>
+        <p className="mt-3 flex gap-5 text-[0.9rem]">
           <a className="link" href={agent.contact.github}>
             GitHub
           </a>

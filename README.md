@@ -12,11 +12,11 @@ returning visitors. Everything it learns stays in the visitor's own browser.
 | 1 | UI: VT-3 HUD (core, scan, principal, command line, module panels) | ✅ |
 | 2 | Entry adaptation: `?as=` persona links, `/for/<company>` tailored links | ✅ |
 | 3 | Behaviour engine: persona tuning, attention learning, session memory, coverage | ✅ |
-| 4 | Reasoning trace + controls: narrated actions, recap, report, forget | ✅ (undo / deterministic mode pending) |
-| 5 | Agent identity layer (A2A card, llms.txt, MCP) | ⏳ |
-| 6 | JD fit report | ⏳ |
+| 4 | Reasoning trace + controls: narrated actions, recap, report, forget, undo, plain view | ✅ |
+| 5 | Agent identity: `/llms.txt`, A2A 1.0 card + `/a2a`, MCP server at `/mcp` | ✅ |
+| 6 | Job-description fit check at `/fit` (rule-based; ML ranker to come) | ✅ |
 | 7 | Analytics + outer loop: anonymous counters, `/admin` dashboard with suggestions | ✅ |
-| 8 | Launch hardening: security headers, rate limits, merge to main | ✅ (OG images pending) |
+| 8 | Launch hardening: security headers, rate limits, link preview images, merge to main | ✅ |
 
 ## Asking VT-3
 
@@ -24,6 +24,14 @@ VT-3 answers questions about Vrushank from `knowledge/` only (`src/lib/vt3/ask.t
 project that proves them, graduation, location and work rights, availability, results, internships,
 hackathons. Skills on the CV that no project shows yet live in `agent.alsoOnCV`. Anything not on file
 gets "I won't claim it" instead of a guess. No LLM, no network call, no cost.
+
+## For other AI tools
+
+- `/llms.txt`: markdown briefing generated from `knowledge/`.
+- `/.well-known/agent-card.json`: A2A 1.0 agent card; JSON-RPC `SendMessage` (and 0.3 `message/send`) at `/a2a`.
+- `/mcp`: stateless Streamable HTTP MCP server with read-only tools `ask_about_vrushank`, `get_profile`,
+  `list_projects`, `get_project`. Checked in e2e with the official MCP client SDK.
+- Both endpoints: 16 KB body cap, 60 requests/min per client, counted on the dashboard as "AI agent calls".
 
 ## Knowledge base
 

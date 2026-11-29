@@ -139,6 +139,8 @@ export const Agent = z.object({
       z.object({
         stat: z.string().min(1).max(6),
         label: z.string().min(1).max(110),
+        /** two to four words for tight spaces (link previews) */
+        short: z.string().min(1).max(40),
         section: z.enum(["projects", "experience", "research"]),
         project: slug.optional(),
       }),

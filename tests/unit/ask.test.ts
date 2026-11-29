@@ -13,6 +13,7 @@ describe("VT-3 answers from the knowledge base", () => {
     expect(r.text).toMatch(/LangGraph\.js: yes/);
     expect(r.links[0].href).toBe("/projects#project-agent-builder-platform");
     expect(a("has he used rag?")!.text).toMatch(/RAG: yes/);
+    expect(a("does he know langgraph?")!.text).toMatch(/\(A2A delegation/);
     expect(a("experience with scikit-learn?")!.text).toMatch(/scikit-learn: yes/i);
     expect(a("is he familiar with oauth")!.text).toMatch(/OAuth/);
   });
@@ -34,6 +35,8 @@ describe("VT-3 answers from the knowledge base", () => {
     expect(a("When does he graduate?")!.text).toMatch(/Aug 2028/);
     expect(a("Does he need a visa?")!.text).toMatch(/UAE/);
     expect(a("where is he based")!.text).toMatch(/Sharjah/);
+    expect(a("Can he work in the UAE?")!.text).toMatch(/Open to roles in the UAE/);
+    expect(a("is he in dubai?")!.text).toMatch(/Sharjah/);
     expect(a("is he available for an internship next summer?")!.text).toMatch(/Summer 2027/);
     expect(a("what's his GPA?")!.text).toMatch(/aren't on file/);
     expect(a("what hackathons has he won?")!.text).toMatch(/^5\+ hackathon wins\. On this site: 1st place/);

@@ -27,6 +27,7 @@ export const Event = z.discriminatedUnion("t", [
   z.object({ t: z.literal("email") }),
   z.object({ t: z.literal("company"), slug }),
   z.object({ t: z.literal("role"), r: z.enum(["ml", "agents", "backend", "research"]) }),
+  z.object({ t: z.literal("fit"), band: z.enum(["strong", "good", "partial", "weak", "unclear"]) }),
   z.object({ t: z.literal("cmd"), k: z.enum(["nav", "persona", "report", "cv", "forget", "company", "role", "who", "ask", "unknown"]) }),
 ]);
 export type Event = z.infer<typeof Event>;
@@ -60,6 +61,8 @@ export function fieldsFor(e: Event): [string, number][] {
       return [[`company:${e.slug}`, 1]];
     case "role":
       return [[`role:${e.r}`, 1]];
+    case "fit":
+      return [["fit", 1], [`fit:${e.band}`, 1]];
     case "cmd":
       return [[`cmd:${e.k}`, 1]];
   }

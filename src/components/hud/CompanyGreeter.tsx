@@ -5,6 +5,7 @@ import { useEffect } from "react";
 import type { Role } from "@/lib/knowledge";
 import { profileStore } from "@/lib/vt3/profile";
 import { companyStore } from "@/lib/vt3/company";
+import { undoStore } from "@/lib/vt3/undo";
 import { assistant } from "./assistant";
 import { oncePerVisit, track } from "@/lib/analytics/client";
 
@@ -14,8 +15,10 @@ type Props = { slug: string; company: string; roleTitle: string; role: Role; why
 export function CompanyGreeter(p: Props) {
   useEffect(() => {
     if (oncePerVisit(`company:${p.slug}`)) track({ t: "company", slug: p.slug });
+    if (companyStore.get()?.slug !== p.slug) undoStore.record(`Pinned the ${p.company} briefing`);
     companyStore.set({ slug: p.slug, company: p.company, roleTitle: p.roleTitle, role: p.role, pin: p.pin });
     if (!profileStore.get().persona) profileStore.setPersona("recruiter");
+    undoStore.settle();
     profileStore.noteView(`for:${p.slug}`, { [p.role]: 0.9 });
     assistant.say(
       `Hello, ${p.company}. I've prepared a briefing for the ${p.roleTitle} role. ${p.why} Start with ${p.pinTitles[0]}; it's pinned at the top of Projects.`,

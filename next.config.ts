@@ -61,6 +61,11 @@ const nextConfig: NextConfig = {
       },
       { source: "/admin", headers: [{ key: "X-Robots-Tag", value: "noindex, nofollow, noarchive" }, { key: "Cache-Control", value: "no-store, max-age=0" }] },
       { source: "/api/:path*", headers: [{ key: "X-Robots-Tag", value: "noindex" }] },
+      // Public, read-only agent endpoints: other sites' tools may fetch them.
+      ...["/llms.txt", "/.well-known/agent-card.json", "/mcp", "/a2a"].map((source) => ({
+        source,
+        headers: [{ key: "Cross-Origin-Resource-Policy", value: "cross-origin" }],
+      })),
       // Tailored company pages are for the people they're sent to, not search engines.
       { source: "/for/:path*", headers: [{ key: "X-Robots-Tag", value: "noindex, nofollow" }] },
     ];

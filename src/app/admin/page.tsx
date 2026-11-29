@@ -158,6 +158,7 @@ async function Dashboard({ searchParams }: { searchParams: PageProps<"/admin">["
     ["CV downloads", t.cv ?? 0],
     ["Emails", t.email ?? 0],
     ["Tailored link opens", companies.reduce((a, [, v]) => a + v, 0)],
+    ["AI agent calls", (t["agent:mcp"] ?? 0) + (t["agent:a2a"] ?? 0)],
   ];
 
   return (
@@ -186,7 +187,7 @@ async function Dashboard({ searchParams }: { searchParams: PageProps<"/admin">["
         </p>
       ) : null}
 
-      <section className="grid grid-cols-2 gap-4 md:grid-cols-3 lg:grid-cols-6">
+      <section className="grid grid-cols-2 gap-4 md:grid-cols-4 lg:grid-cols-7">
         {stats.map(([label, v]) => (
           <div key={label} className="holo-panel p-4">
             <p className="hud-label">{label}</p>
