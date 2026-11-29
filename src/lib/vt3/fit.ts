@@ -43,10 +43,13 @@ const NOT_ASKED = /\b(is an? (company|startup|global|leading|fast-growing)|we ar
 const MUST_HEAD = /\b(requirements?|required|must|minimum|qualifications|what you('ll)? (need|bring)|you have|skills)\b/i;
 
 /** Split into lines, carrying "nice to have" sections forward until the next heading. */
+/** Headings that LinkedIn copies sometimes glue onto the previous line. */
+const INLINE_HEAD = /\s+(?=(?:nice to have|nice-to-have|preferred qualifications|bonus points|requirements|what you('ll)? need|responsibilities|qualifications)\b\s*:?)/gi;
+
 function lines(jd: string) {
   const out: { text: string; nice: boolean }[] = [];
   let section: "must" | "nice" = "must";
-  for (const raw of jd.split(/\r?\n|(?<=[.;])\s+(?=[A-Z•\-*])/)) {
+  for (const raw of jd.replace(INLINE_HEAD, "\n").split(/\r?\n|(?<=[.;])\s+(?=[A-Z•\-*])/)) {
     const text = raw.replace(/^[\s•\-*·–—>]+/, "").trim();
     if (!text) continue;
     const short = text.length < 60;

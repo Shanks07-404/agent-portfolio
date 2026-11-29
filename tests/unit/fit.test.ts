@@ -84,6 +84,14 @@ Nice to have
     expect(b.summary).toMatch(/Check before shortlisting: .*6-month.*recent graduate/);
   });
 
+  it("keeps must and nice apart even when line breaks were lost in the paste", () => {
+    const flat = ML_INTERN.replace(/\s*\n\s*/g, " ");
+    const r2 = checkFit(flat, kb);
+    expect(r2.requirements.find((x) => x.skill === "Python")?.weight).toBe(1);
+    expect(r2.requirements.find((x) => x.skill === "Docker")?.weight).toBe(0.5);
+    expect(r2.score).toBe(r.score);
+  });
+
   it("is honest about senior roles and unrelated text", () => {
     const senior = checkFit("Senior ML Engineer, London. 5+ years of experience. PhD preferred. Kubernetes, Spark, Scala, PyTorch.", kb);
     expect(senior.facts.find((f) => /years/.test(f.label))?.ok).toBe(false);
