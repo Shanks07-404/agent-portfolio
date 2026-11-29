@@ -21,7 +21,10 @@ jobs:
       - run: npm run typecheck
       - run: npm run test:unit
       - run: npm audit --audit-level=high
-      - run: npm run build
+      - name: Build exactly as Vercel does (no demo companies)
+        run: npm run build
+      - name: Build with demo companies for the e2e suite
+        run: npm run build
         env:
           VT3_DEMO: "1"
       - run: npx playwright install --with-deps chromium

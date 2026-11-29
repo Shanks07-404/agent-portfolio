@@ -9,9 +9,11 @@ import { CompanyGreeter } from "@/components/hud/CompanyGreeter";
  * missions chosen for that role.
  */
 export function generateStaticParams() {
-  return Object.entries(knowledge.companies)
+  const slugs = Object.entries(knowledge.companies)
     .filter(([, c]) => c.active)
     .map(([slug]) => ({ slug }));
+  // Cache Components needs at least one param; "_" is never a valid slug, so it renders not found.
+  return slugs.length ? slugs : [{ slug: "_" }];
 }
 
 /** Only real, active entries; never inherited keys like "constructor". */
