@@ -22,6 +22,18 @@ export type SessionRec = {
   commands: number;
 };
 
+const num = (v: unknown) => typeof v === "number" && Number.isFinite(v) && v >= 0;
+const strs = (v: unknown) => Array.isArray(v) && v.length <= 200 && v.every((x) => typeof x === "string" && x.length <= 60);
+
+function validRec(r: unknown): boolean {
+  if (!r || typeof r !== "object") return false;
+  const o = r as Record<string, unknown>;
+  if (typeof o.id !== "string" || !num(o.start) || !num(o.last) || !num(o.commands)) return false;
+  if (!strs(o.missions) || !strs(o.traces)) return false;
+  if (!o.modules || typeof o.modules !== "object" || Array.isArray(o.modules)) return false;
+  return Object.entries(o.modules).every(([k, v]) => (TRACKED_MODULES as readonly string[]).includes(k) && num(v));
+}
+
 const KEY = "vt3_sessions";
 const ACTIVE = "vt3_session_id";
 const GAP = 30 * 60 * 1000;
@@ -35,7 +47,9 @@ const listeners = new Set<() => void>();
 function load(): SessionRec[] {
   if (cache) return cache;
   try {
-    cache = JSON.parse(localStorage.getItem(KEY) || "[]") as SessionRec[];
+    const raw: unknown = JSON.parse(localStorage.getItem(KEY) || "[]");
+    // Drop anything that isn't a well-formed record (stale format, hand-edited storage).
+    cache = Array.isArray(raw) ? (raw.filter(validRec) as SessionRec[]).slice(-KEEP) : [];
   } catch {
     cache = [];
   }

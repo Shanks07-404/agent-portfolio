@@ -16,7 +16,7 @@ returning visitors. Everything it learns stays in the visitor's own browser.
 | 5 | Agent identity layer (A2A card, llms.txt, MCP) | ⏳ |
 | 6 | JD fit report | ⏳ |
 | 7 | Analytics + outer loop: anonymous counters, `/admin` dashboard with suggestions | ✅ |
-| 8 | Launch hardening (merge, OG images, headers) | ⏳ |
+| 8 | Launch hardening: security headers, rate limits, merge to main | ✅ (OG images pending) |
 
 ## Knowledge base
 
@@ -41,7 +41,8 @@ Add an entry to `knowledge/companies.json`, push, and send `https://<site>/for/<
 ```
 
 VT-3 greets the company by name and pins those missions to the top of Projects.
-`demo-ml` is a working example; set it to `"active": false` before launch.
+`demo-ml` is the test-suite example. Companies whose slug starts with `demo-` stay off unless the
+build sets `VT3_DEMO=1` (CI does, Vercel doesn't), so they never appear on the live site.
 
 ## What VT-3 remembers (browser only)
 
@@ -54,11 +55,11 @@ VT-3 greets the company by name and pins those missions to the top of Projects.
 
 ## Your dashboard (`/admin`)
 
-Anonymous totals only: no cookies, no IDs, no IPs, no free text; visitors with Do Not Track or
-Global Privacy Control are never counted. Setup on Vercel:
+Anonymous totals only: no cookies, no IDs, no free text, and IPs are never stored (they are only
+hashed for a one-minute rate limit); visitors with Do Not Track or Global Privacy Control are never counted. Setup on Vercel:
 
 1. **Storage → Create → Upstash (Redis)**, connect it to this project (adds `KV_REST_API_URL` / `KV_REST_API_TOKEN`).
-2. **Settings → Environment Variables**: add `ADMIN_KEY` with a long random value.
+2. **Settings → Environment Variables**: add `ADMIN_KEY` with a long random value (at least 16 characters; shorter keys keep the dashboard locked).
 3. Redeploy, open `/admin` and sign in with that password. The session is an httpOnly signed
    cookie scoped to `/admin`, valid 30 days; changing `ADMIN_KEY` signs every session out.
    Nothing on the public site links to `/admin`.
@@ -70,6 +71,19 @@ Apps like Instagram and WhatsApp hide where a visitor came from. Add `?src=` to 
 anything else shows up under "Your tagged links".
 
 Without storage it still works, but counts live in server memory and reset on each deploy.
+
+## Security
+
+- Headers on every response: CSP (`default-src 'self'`, `object-src 'none'`, `frame-ancestors 'none'`),
+  HSTS, `X-Frame-Options: DENY`, `nosniff`, a strict referrer policy and a locked-down Permissions-Policy.
+  Inline scripts are allowed because static pages can't carry nonces (see Next's CSP guide).
+- `/admin`: constant-time password check, 10 sign-in attempts per 15 minutes per network, signed
+  httpOnly `SameSite=Strict` cookie, `noindex` + `no-store`, not listed in `robots.txt`.
+- `/api/t`: same-origin only, 4 KB body cap, 120 events per minute per client, closed schema,
+  project and company IDs checked against the knowledge base, open-ended counters capped per day.
+- Knowledge links must be `http(s)`; browser memory is validated field by field when read.
+- CI runs `npm audit --audit-level=high` and a security test block (headers, CSP violations,
+  forged cookies, cross-site posts, corrupted local storage).
 
 ## Scripts
 

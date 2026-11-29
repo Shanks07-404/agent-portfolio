@@ -17,7 +17,7 @@ async function command(page: Page, text: string) {
 
 async function signInOwner(page: Page) {
   await page.goto("/admin");
-  await page.getByLabel("Password").fill("test-key");
+  await page.getByLabel("Password").fill("test-key-0123456789");
   await page.getByRole("button", { name: "Sign in" }).click();
   await expect(page.locator("[data-dashboard]")).toBeVisible();
 }
@@ -315,7 +315,7 @@ test.describe("anonymous analytics + dashboard", () => {
   });
 
   test("dashboard is owner-only: password login, httpOnly session, sign out", async ({ page, context }) => {
-    await page.goto("/admin?key=test-key");
+    await page.goto("/admin?key=test-key-0123456789");
     await expect(page.locator("[data-dashboard]")).toHaveCount(0);
     await page.getByLabel("Password").fill("wrong");
     await page.getByRole("button", { name: "Sign in" }).click();
@@ -378,5 +378,79 @@ test.describe("anonymous analytics + dashboard", () => {
     await skipBoot(page);
     await page.waitForTimeout(1500);
     expect(sent).toEqual([]);
+  });
+});
+
+test.describe("security", () => {
+  test("security headers are set on pages", async ({ request }) => {
+    const r = await request.get("/");
+    const h = r.headers();
+    expect(h["content-security-policy"]).toContain("frame-ancestors 'none'");
+    expect(h["content-security-policy"]).toContain("object-src 'none'");
+    expect(h["x-frame-options"]).toBe("DENY");
+    expect(h["x-content-type-options"]).toBe("nosniff");
+    expect(h["strict-transport-security"]).toContain("max-age=");
+    expect(h["referrer-policy"]).toBe("strict-origin-when-cross-origin");
+    expect(h["permissions-policy"]).toContain("camera=()");
+    expect(h["x-powered-by"]).toBeUndefined();
+    const a = await request.get("/admin");
+    expect(a.headers()["x-robots-tag"]).toContain("noindex");
+    expect(a.headers()["cache-control"]).toContain("no-store");
+  });
+
+  test("no CSP violations or console errors on any page", async ({ page }) => {
+    const problems: string[] = [];
+    page.on("console", (m) => m.type() === "error" && problems.push(m.text()));
+    page.on("pageerror", (e) => problems.push(e.message));
+    for (const p of ["/", "/projects", "/experience", "/skills", "/research", "/contact", "/admin"]) {
+      await page.goto(p);
+      await page.waitForLoadState("networkidle");
+    }
+    expect(problems).toEqual([]);
+  });
+
+  test("robots.txt does not advertise the dashboard", async ({ request }) => {
+    const body = await (await request.get("/robots.txt")).text();
+    expect(body).not.toContain("admin");
+    expect(body).toContain("/api/");
+  });
+
+  test("inherited object keys are not company pages", async ({ page }) => {
+    for (const s of ["constructor", "__proto__", "toString"]) {
+      await page.goto(`/for/${s}`);
+      await expect(page.getByText("could not be found")).toBeVisible();
+    }
+  });
+
+  test("event sink refuses cross-site posts and huge bodies", async ({ request }) => {
+    expect((await request.post("/api/t", { data: { t: "cv" }, headers: { origin: "https://evil.example" } })).status()).toBe(403);
+    expect((await request.post("/api/t", { data: "x".repeat(6000) })).status()).toBe(413);
+    expect((await request.get("/api/t")).status()).toBe(405);
+  });
+
+  test("a forged or old session cookie does not open the dashboard", async ({ page, context }) => {
+    await context.addCookies([
+      { name: "vt3_owner", value: `${Date.now() + 86400000}.forged`, domain: "localhost", path: "/admin" },
+    ]);
+    await page.goto("/admin");
+    await expect(page.locator("[data-dashboard]")).toHaveCount(0);
+    await expect(page.getByLabel("Password")).toBeVisible();
+  });
+
+  test("corrupted local memory does not break the page", async ({ page }) => {
+    await page.goto("/");
+    await page.evaluate(() => {
+      localStorage.setItem("vt3_profile", JSON.stringify({ persona: "__proto__", viewed: "nope", interests: 5 }));
+      localStorage.setItem("vt3_sessions", JSON.stringify([{ id: 1 }, "x", null]));
+      localStorage.setItem("vt3_company", JSON.stringify({ slug: "x", pin: "bad" }));
+      localStorage.setItem("vt3_role", "sales");
+    });
+    const errors: string[] = [];
+    page.on("pageerror", (e) => errors.push(e.message));
+    await page.goto("/projects");
+    await expect(page.locator("[data-project]").first()).toBeVisible();
+    await page.goto("/");
+    await expect(page.locator("#vt3-input")).toBeVisible();
+    expect(errors).toEqual([]);
   });
 });

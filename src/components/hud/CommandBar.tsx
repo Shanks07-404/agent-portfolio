@@ -181,6 +181,7 @@ export function CommandBar({ resume, totalMissions, companies }: { resume: strin
               id="vt3-input"
               value={value}
               onChange={(e) => setValue(e.target.value)}
+              maxLength={200}
               placeholder="Ask VT-3: projects, skills, research, contact…"
               autoComplete="off"
               className="h-11 flex-1 bg-transparent text-[0.95rem] text-holo-strong placeholder:text-holo-dim focus:outline-none"

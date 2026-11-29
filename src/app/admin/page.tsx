@@ -4,7 +4,7 @@ import { Suspense } from "react";
 import { connection } from "next/server";
 import { knowledge } from "@/lib/knowledge";
 import { readDays, storeKind, type Day } from "@/lib/analytics/store";
-import { ADMIN_COOKIE, tokenOk } from "@/lib/analytics/auth";
+import { ADMIN_COOKIE, keyStrong, tokenOk } from "@/lib/analytics/auth";
 import { SOURCE_LABEL, type Source } from "@/lib/analytics/sources";
 import { signIn, signOut } from "./actions";
 
@@ -108,11 +108,11 @@ async function Dashboard({ searchParams }: { searchParams: PageProps<"/admin">["
   const authed = tokenOk((await cookies()).get(ADMIN_COOKIE)?.value);
   const range = sp.days === "7" ? 7 : sp.days === "90" ? 90 : 30;
 
-  if (!process.env.ADMIN_KEY) {
+  if (!keyStrong()) {
     return (
       <section className="holo-panel mx-auto mt-16 max-w-xl p-6">
         <h1 className="hud text-xl font-semibold tracking-[0.08em]">Telemetry is not configured</h1>
-        <p className="mt-3 text-holo-dim">Set an <code>ADMIN_KEY</code> environment variable in Vercel (it is your dashboard password), redeploy, then open <code>/admin</code>.</p>
+        <p className="mt-3 text-holo-dim">Set an <code>ADMIN_KEY</code> environment variable of at least 16 characters in Vercel (it is your dashboard password), redeploy, then open <code>/admin</code>.</p>
       </section>
     );
   }
@@ -134,6 +134,7 @@ async function Dashboard({ searchParams }: { searchParams: PageProps<"/admin">["
         />
         <button className="btn btn-solid mt-4">Sign in</button>
         {sp.denied ? <p className="mt-3 text-[0.9rem] text-amber">That password is not right.</p> : null}
+        {sp.locked ? <p className="mt-3 text-[0.9rem] text-amber">Too many attempts. Try again in 15 minutes.</p> : null}
       </form>
     );
   }

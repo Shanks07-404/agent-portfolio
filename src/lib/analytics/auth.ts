@@ -10,18 +10,23 @@ export const SESSION_DAYS = 30;
 
 const secret = () => process.env.ADMIN_KEY ?? "";
 
+// Session signatures use a key derived from ADMIN_KEY, never the password itself.
 function sign(payload: string) {
-  return createHmac("sha256", secret()).update(payload).digest("base64url");
+  const k = createHmac("sha256", secret()).update("vt3-session-v1").digest();
+  return createHmac("sha256", k).update(payload).digest("base64url");
 }
 
+/** Constant-time compare that also hides the length of the secret. */
 function same(a: string, b: string) {
-  const x = Buffer.from(a);
-  const y = Buffer.from(b);
-  return x.length === y.length && timingSafeEqual(x, y);
+  const h = (s: string) => createHmac("sha256", "vt3-compare").update(s).digest();
+  return timingSafeEqual(h(a), h(b));
 }
+
+/** At least 16 characters, so a weak or placeholder key never opens the dashboard. */
+export const keyStrong = () => secret().length >= 16;
 
 export function passwordOk(given: string) {
-  return !!secret() && same(given, secret());
+  return keyStrong() && given.length <= 256 && same(given, secret());
 }
 
 export function issueToken() {
@@ -30,8 +35,10 @@ export function issueToken() {
 }
 
 export function tokenOk(token: string | undefined) {
-  if (!secret() || !token) return false;
-  const [exp, sig] = token.split(".");
-  if (!exp || !sig || Number(exp) < Date.now()) return false;
+  if (!keyStrong() || !token || token.length > 200) return false;
+  const [exp, sig, extra] = token.split(".");
+  if (!exp || !sig || extra !== undefined || !/^\d{13}$/.test(exp)) return false;
+  const t = Number(exp);
+  if (t < Date.now() || t > Date.now() + SESSION_DAYS * 86400000 + 60000) return false;
   return same(sig, sign(`owner:${exp}`));
 }

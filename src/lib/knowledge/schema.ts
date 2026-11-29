@@ -1,7 +1,11 @@
 import { z } from "zod";
 
+/** Only web links: no javascript:, data: or other schemes can reach an href. */
+const webUrl = () => z.url({ protocol: /^https?$/ });
+
 /** The four role dimensions the adaptation engine reasons over. */
-export const ROLES = ["ml", "agents", "backend", "research"] as const;
+import { ROLES } from "./roles";
+export { ROLES };
 export const Role = z.enum(ROLES);
 export type Role = z.infer<typeof Role>;
 
@@ -42,10 +46,10 @@ export const Project = z.object({
   }),
   links: z
     .object({
-      repo: z.url().optional(),
-      demo: z.url().optional(),
-      paper: z.url().optional(),
-      video: z.url().optional(),
+      repo: webUrl().optional(),
+      demo: webUrl().optional(),
+      paper: webUrl().optional(),
+      video: webUrl().optional(),
     })
     .default({}),
 });
@@ -126,9 +130,9 @@ export const Agent = z.object({
   education: z.object({ school: z.string(), degree: z.string(), period: z.string() }),
   contact: z.object({
     email: z.email(),
-    github: z.url(),
-    linkedin: z.url().optional(),
-    cal: z.url().optional(),
+    github: webUrl(),
+    linkedin: webUrl().optional(),
+    cal: webUrl().optional(),
     resume: z.string().startsWith("/"),
   }),
 });

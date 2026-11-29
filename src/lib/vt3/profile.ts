@@ -28,8 +28,17 @@ function read(): Profile {
   if (cache) return cache;
   try {
     const raw = localStorage.getItem(KEY);
-    const parsed = raw ? (JSON.parse(raw) as Partial<Profile>) : {};
-    cache = { ...EMPTY, ...parsed, interests: { ...EMPTY.interests, ...parsed.interests }, persona: asPersona(parsed.persona) };
+    const p = (raw ? JSON.parse(raw) : {}) as Record<string, unknown>;
+    const n = (v: unknown) => (typeof v === "number" && Number.isFinite(v) && v >= 0 ? v : 0);
+    const ints = (p?.interests && typeof p.interests === "object" ? p.interests : {}) as Record<string, unknown>;
+    // Rebuild field by field: stored data may be stale or edited by hand.
+    cache = {
+      persona: asPersona(p?.persona),
+      interests: { ml: n(ints.ml), agents: n(ints.agents), backend: n(ints.backend), research: n(ints.research) },
+      viewed: Array.isArray(p?.viewed) ? p.viewed.filter((x): x is string => typeof x === "string" && x.length <= 60).slice(-200) : [],
+      visits: n(p?.visits),
+      lastSeen: n(p?.lastSeen),
+    };
   } catch {
     cache = EMPTY;
   }
@@ -41,7 +50,7 @@ function write(next: Profile) {
   try {
     localStorage.setItem(KEY, JSON.stringify(next));
     document.cookie = next.persona
-      ? `${PERSONA_COOKIE}=${next.persona}; path=/; max-age=${60 * 60 * 24 * 180}; samesite=lax`
+      ? `${PERSONA_COOKIE}=${next.persona}; path=/; max-age=${60 * 60 * 24 * 180}; samesite=lax${location.protocol === "https:" ? "; secure" : ""}`
       : `${PERSONA_COOKIE}=; path=/; max-age=0`;
   } catch {}
   listeners.forEach((l) => l());

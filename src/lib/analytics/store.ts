@@ -39,7 +39,35 @@ export async function increment(fields: [string, number][], day = today()) {
   await pipeline([...fields.map(([f, n]) => ["HINCRBY", key(day), f, n]), ["EXPIRE", key(day), TTL]]);
 }
 
-export type Day = { day: string; counts: Record<string, number> };
+/** How many distinct counters exist for a day (to cap open-ended ones). */
+export async function fieldCount(day = today()): Promise<number> {
+  if (storeKind === "memory") return Object.keys(mem.get(key(day)) ?? {}).length;
+  const [r] = await pipeline([["HLEN", key(day)]]);
+  return Number(r?.result ?? 0);
+}
+
+const hits = new Map<string, { n: number; until: number }>();
+
+/**
+ * Fixed-window counter for rate limiting. `id` is already a one-way hash,
+ * and the key expires with the window, so nothing lasting is kept.
+ */
+export async function hit(id: string, windowSec: number): Promise<number> {
+  const k = `vt3:rl:${id}`;
+  if (storeKind === "memory") {
+    const now = Date.now();
+    const cur = hits.get(k);
+    const next = cur && cur.until > now ? { n: cur.n + 1, until: cur.until } : { n: 1, until: now + windowSec * 1000 };
+    hits.set(k, next);
+    if (hits.size > 5000) for (const [kk, v] of hits) if (v.until <= now) hits.delete(kk);
+    return next.n;
+  }
+  // Create the key with its expiry first (no-op if it exists), then count: the key can never outlive its window.
+  const out = await pipeline([["SET", k, 0, "EX", windowSec, "NX"], ["INCR", k]]);
+  return Number(out[1]?.result ?? 0);
+}
+
+export type Day ={ day: string; counts: Record<string, number> };
 
 export async function readDays(n: number): Promise<Day[]> {
   const days = Array.from({ length: n }, (_, i) => new Date(Date.now() - (n - 1 - i) * 86400000).toISOString().slice(0, 10));

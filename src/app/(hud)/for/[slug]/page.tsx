@@ -14,15 +14,21 @@ export function generateStaticParams() {
     .map(([slug]) => ({ slug }));
 }
 
+/** Only real, active entries; never inherited keys like "constructor". */
+function find(slug: string) {
+  const c = Object.hasOwn(knowledge.companies, slug) ? knowledge.companies[slug] : undefined;
+  return c?.active ? c : undefined;
+}
+
 export async function generateMetadata({ params }: PageProps<"/for/[slug]">): Promise<Metadata> {
-  const c = knowledge.companies[(await params).slug];
+  const c = find((await params).slug);
   return c ? { title: `For ${c.company}: ${c.roleTitle}`, robots: { index: false } } : {};
 }
 
 export default async function ForCompany({ params }: PageProps<"/for/[slug]">) {
   const { slug } = await params;
-  const c = knowledge.companies[slug];
-  if (!c || !c.active) notFound();
+  const c = find(slug);
+  if (!c) notFound();
   const titles = Object.fromEntries(knowledge.projects.map((p) => [p.id, p.title]));
   return (
     <CompanyGreeter
