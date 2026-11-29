@@ -1,29 +1,23 @@
 import type { Metadata } from "next";
-import { timingSafeEqual } from "node:crypto";
+import { cookies } from "next/headers";
 import { Suspense } from "react";
 import { connection } from "next/server";
 import { knowledge } from "@/lib/knowledge";
 import { readDays, storeKind, type Day } from "@/lib/analytics/store";
+import { ADMIN_COOKIE, tokenOk } from "@/lib/analytics/auth";
+import { SOURCE_LABEL, type Source } from "@/lib/analytics/sources";
+import { signIn, signOut } from "./actions";
 
 export const metadata: Metadata = { title: "VT-3 telemetry", robots: { index: false, follow: false } };
 
 const MODULES = ["projects", "experience", "skills", "research", "contact"] as const;
 const LABEL: Record<string, string> = {
   projects: "Projects", experience: "Experience", skills: "Skills", research: "Research", contact: "Contact",
-  direct: "Direct", linkedin: "LinkedIn", github: "GitHub", google: "Google", company: "Tailored link", other: "Other",
   recruiter: "Recruiter", engineer: "Engineer", researcher: "Researcher", curious: "Just curious",
   ml: "ML", agents: "Agentic AI", backend: "Backend", research_role: "Research",
   nav: "Navigate", persona: "Identify", report: "Report", cv: "Send CV", forget: "Forget", role: "Role", who: "Ask VT-3", unknown: "Not understood",
   desktop: "Desktop", touch: "Touch",
 };
-
-function keyOk(given: string | undefined) {
-  const want = process.env.ADMIN_KEY;
-  if (!want || !given) return false;
-  const a = Buffer.from(given);
-  const b = Buffer.from(want);
-  return a.length === b.length && timingSafeEqual(a, b);
-}
 
 function sum(days: Day[]) {
   const t: Record<string, number> = {};
@@ -54,7 +48,11 @@ function insights(t: Record<string, number>) {
   const cmds = group(t, "cmd:").reduce((a, [, v]) => a + v, 0);
   if (cmds >= 5 && pct(t["cmd:unknown"] ?? 0, cmds) > 25) out.push(`${pct(t["cmd:unknown"] ?? 0, cmds)}% of commands weren't understood. Time to teach VT-3 a few new intents.`);
   const tailored = group(t, "company:").reduce((a, [, v]) => a + v, 0);
-  if (pct(t["src:linkedin"] ?? 0, visits) > 40 && tailored === 0) out.push("Most visits come from LinkedIn but none through tailored links. Put /for/<company> links in your LinkedIn messages.");
+  const [topSrc, topN] = group(t, "src:")[0] ?? [];
+  if (topSrc && topSrc !== "company" && topSrc !== "direct" && pct(topN, visits) > 40 && tailored === 0)
+    out.push(`Most visits come from ${SOURCE_LABEL[topSrc as Source] ?? topSrc} but none through tailored links. Put /for/<company> links in your messages there.`);
+  if (pct(t["src:direct"] ?? 0, visits) > 50)
+    out.push("Over half of visits arrive with no source. Instagram, WhatsApp and many apps hide where people came from: tag your links, e.g. your Instagram bio link as ?src=ig.");
   const top = group(t, "mission:")[0];
   if (top) out.push(`The most-studied mission is ${knowledge.projects.find((p) => p.id === top[0])?.title ?? top[0]}. Make sure it is near the top for every persona.`);
   return out.length ? out : ["Nothing stands out. VT-3's current policy looks fine."];
@@ -107,27 +105,35 @@ function Table({ title, rows, total, fmt }: { title: string; rows: [string, numb
 async function Dashboard({ searchParams }: { searchParams: PageProps<"/admin">["searchParams"] }) {
   await connection(); // per-request data: never prerender
   const sp = await searchParams;
-  const key = typeof sp.key === "string" ? sp.key : undefined;
+  const authed = tokenOk((await cookies()).get(ADMIN_COOKIE)?.value);
   const range = sp.days === "7" ? 7 : sp.days === "90" ? 90 : 30;
 
   if (!process.env.ADMIN_KEY) {
     return (
       <section className="holo-panel mx-auto mt-16 max-w-xl p-6">
         <h1 className="hud text-xl font-semibold tracking-[0.08em]">Telemetry is not configured</h1>
-        <p className="mt-3 text-holo-dim">Set an <code>ADMIN_KEY</code> environment variable in Vercel, redeploy, then open <code>/admin?key=YOUR_KEY</code>.</p>
+        <p className="mt-3 text-holo-dim">Set an <code>ADMIN_KEY</code> environment variable in Vercel (it is your dashboard password), redeploy, then open <code>/admin</code>.</p>
       </section>
     );
   }
-  if (!keyOk(key)) {
+  if (!authed) {
     return (
-      <form className="holo-panel mx-auto mt-16 max-w-sm p-6" method="get">
+      <form className="holo-panel mx-auto mt-16 max-w-sm p-6" action={signIn}>
         <h1 className="hud text-xl font-semibold tracking-[0.08em]">VT-3 telemetry</h1>
-        <label htmlFor="key" className="hud-label mt-4 block">
-          Access key
+        <p className="mt-2 text-[0.9rem] text-holo-dim">Owner access only.</p>
+        <label htmlFor="password" className="hud-label mt-4 block">
+          Password
         </label>
-        <input id="key" name="key" type="password" className="mt-2 h-11 w-full border border-holo-line bg-holo/5 px-3 text-holo-strong focus:border-holo focus:outline-none" />
-        <button className="btn btn-solid mt-4">Open dashboard</button>
-        {key ? <p className="mt-3 text-[0.9rem] text-amber">That key is not right.</p> : null}
+        <input
+          id="password"
+          name="password"
+          type="password"
+          autoComplete="current-password"
+          required
+          className="mt-2 h-11 w-full border border-holo-line bg-holo/5 px-3 text-holo-strong focus:border-holo focus:outline-none"
+        />
+        <button className="btn btn-solid mt-4">Sign in</button>
+        {sp.denied ? <p className="mt-3 text-[0.9rem] text-amber">That password is not right.</p> : null}
       </form>
     );
   }
@@ -139,11 +145,14 @@ async function Dashboard({ searchParams }: { searchParams: PageProps<"/admin">["
   const titles = Object.fromEntries(knowledge.projects.map((p) => [p.id, p.title]));
   const reach = MODULES.map((m) => [m, t[`open:${m}`] ?? 0] as [string, number]);
   const dwell = MODULES.map((m) => [m, Math.round((t[`dwell:${m}`] ?? 0) / Math.max(1, t[`open:${m}`] ?? 0) / 1000)] as [string, number]);
-  const k = (n: number) => `?key=${encodeURIComponent(key!)}&days=${n}`;
+  const k = (n: number) => `/admin?days=${n}`;
 
   const stats: [string, string | number][] = [
     ["Visits", visits],
-    ["From LinkedIn", `${pct(t["src:linkedin"] ?? 0, visits)}%`],
+    ["Top source", (() => {
+      const [src] = group(t, "src:")[0] ?? [];
+      return src ? SOURCE_LABEL[src as Source] ?? src : "–";
+    })()],
     ["Recruiters", t["persona:recruiter"] ?? 0],
     ["CV downloads", t.cv ?? 0],
     ["Emails", t.email ?? 0],
@@ -158,12 +167,15 @@ async function Dashboard({ searchParams }: { searchParams: PageProps<"/admin">["
           <h1 className="hud glow mt-1 text-3xl font-semibold tracking-[0.06em]">Who VT-3 met</h1>
           <p className="mt-1 text-[0.92rem] text-holo-dim">Anonymous totals only: no cookies, no IDs, no IPs. Visitors with Do Not Track are never counted.</p>
         </div>
-        <nav className="ml-auto flex gap-2" aria-label="Range">
+        <nav className="ml-auto flex flex-wrap items-center gap-2" aria-label="Range">
           {[7, 30, 90].map((n) => (
             <a key={n} href={k(n)} aria-current={range === n ? "page" : undefined} className={`btn ${range === n ? "btn-solid" : "btn-line"} !min-h-9 !px-3 !py-1`}>
               {n} days
             </a>
           ))}
+          <form action={signOut}>
+            <button className="hud ml-2 text-[0.75rem] uppercase tracking-[0.16em] text-holo-dim hover:text-amber">Sign out</button>
+          </form>
         </nav>
       </header>
 
@@ -205,7 +217,9 @@ async function Dashboard({ searchParams }: { searchParams: PageProps<"/admin">["
       <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
         <Table title="Module reach (share of visits)" rows={reach} total={visits} />
         <Table title="Average time in module" rows={dwell} fmt={(v) => `${v}s`} />
-        <Table title="Sources" rows={group(t, "src:")} total={visits} />
+        <Table title="Sources" rows={group(t, "src:").map(([k2, v]) => [SOURCE_LABEL[k2 as Source] ?? k2, v])} total={visits} />
+        <Table title="Other sites that linked here" rows={group(t, "site:")} />
+        <Table title="Your tagged links (?src=)" rows={group(t, "tag:")} />
         <Table title="Who they said they were" rows={group(t, "persona:")} total={group(t, "persona:").reduce((a, [, v]) => a + v, 0)} />
         <Table title="Roles they were hiring for" rows={group(t, "role:").map(([r, v]) => [r === "research" ? "research_role" : r, v])} />
         <Table title="Tailored links opened" rows={companies} />

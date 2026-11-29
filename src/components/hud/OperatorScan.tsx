@@ -19,6 +19,17 @@ function Row({ k, v, accent }: { k: string; v: string; accent?: boolean }) {
   );
 }
 
+/** Time on site, ticking on its own so nothing else re-renders. */
+function SessionClock() {
+  const [secs, setSecs] = useState(0);
+  useEffect(() => {
+    const t0 = Date.now();
+    const id = window.setInterval(() => setSecs(Math.floor((Date.now() - t0) / 1000)), 1000);
+    return () => window.clearInterval(id);
+  }, []);
+  return <Row k="Time here" v={`${String(Math.floor(secs / 60)).padStart(2, "0")}:${String(secs % 60).padStart(2, "0")}`} />;
+}
+
 /**
  * What VT-3 can see about the visitor, live and honest. Everything here
  * stays in the visitor's browser.
@@ -30,10 +41,8 @@ export function OperatorScan({ totalMissions }: { totalMissions: number }) {
   const pct = coverage(history, totalMissions);
   const seen = seenModules(history);
   const [scan, setScan] = useState<Scan | null>(null);
-  const [secs, setSecs] = useState(0);
 
   useEffect(() => {
-    const t0 = Date.now();
     const first = window.setTimeout(() => {
       let source = "Direct";
       try {
@@ -44,15 +53,11 @@ export function OperatorScan({ totalMissions }: { totalMissions: number }) {
       } catch {}
       setScan({
         device: matchMedia("(pointer: coarse)").matches ? "Touch" : "Desktop",
-        tz: Intl.DateTimeFormat().resolvedOptions().timeZone?.split("/").pop()?.replace(/_/g, " ") ?? "Unknown",
+        tz: Intl.DateTimeFormat().resolvedOptions().timeZone?.split("/").pop()?.replace(/_/g, " ") ?? "Not sure yet",
         source,
       });
     }, 0);
-    const id = window.setInterval(() => setSecs(Math.floor((Date.now() - t0) / 1000)), 1000);
-    return () => {
-      window.clearTimeout(first);
-      window.clearInterval(id);
-    };
+    return () => window.clearTimeout(first);
   }, []);
 
   const identify = (p: Persona) => {
@@ -69,26 +74,24 @@ export function OperatorScan({ totalMissions }: { totalMissions: number }) {
   };
 
   const interests = topInterests(profile);
-  const mm = String(Math.floor(secs / 60)).padStart(2, "0");
-  const ss = String(secs % 60).padStart(2, "0");
 
   return (
     <div className="space-y-4" data-scan>
-      <section className="holo-panel p-5" aria-label="Operator scan">
-        <p className="hud-label">Operator scan</p>
+      <section className="holo-panel p-5" aria-label="About your visit">
+        <p className="hud-label">About your visit</p>
         <dl className="mt-3 space-y-1.5">
           <Row k="Device" v={scan?.device ?? "…"} />
-          <Row k="Zone" v={scan?.tz ?? "…"} />
-          <Row k="Source" v={scan?.source ?? "…"} />
-          <Row k="Session" v={`${mm}:${ss}`} />
-          <Row k="Identity" v={profile.persona ? PERSONA_CONFIG[profile.persona].label : "Unknown"} accent={!!profile.persona} />
-          <Row k="Interest" v={interests.length ? interests.map((r) => ROLE_WORDS[r]).join(", ") : "Learning"} />
+          <Row k="Time zone" v={scan?.tz ?? "…"} />
+          <Row k="Came from" v={scan?.source ?? "…"} />
+          <SessionClock />
+          <Row k="You are" v={profile.persona ? PERSONA_CONFIG[profile.persona].label : "Not sure yet"} accent={!!profile.persona} />
+          <Row k="Interested in" v={interests.length ? interests.map((r) => ROLE_WORDS[r]).join(", ") : "Still learning"} />
           <Row k="Visits" v={String(Math.max(1, history.length))} />
         </dl>
       </section>
 
-      <section className="holo-panel p-5" aria-label="Identify yourself">
-        <p className="hud-label">Identify yourself</p>
+      <section className="holo-panel p-5" aria-label="Who are you?">
+        <p className="hud-label">Who are you?</p>
         <div className="mt-3 grid grid-cols-2 gap-2">
           {PERSONAS.map((p) => (
             <button
@@ -114,7 +117,7 @@ export function OperatorScan({ totalMissions }: { totalMissions: number }) {
       </section>
       <section className="holo-panel p-5" aria-label="What VT-3 has learned" data-learned>
         <div className="flex items-baseline justify-between">
-          <p className="hud-label">Coverage</p>
+          <p className="hud-label">How much you&apos;ve seen</p>
           <p className="hud num glow text-xl text-holo-strong" data-coverage>
             {pct}%
           </p>
@@ -125,13 +128,12 @@ export function OperatorScan({ totalMissions }: { totalMissions: number }) {
           ))}
         </div>
         <dl className="mt-4 space-y-1.5">
-          <Row k="Modules" v={`${seen.length} / ${TRACKED_MODULES.length} seen`} />
-          <Row k="Missions" v={`${studiedMissions(history).length} / ${totalMissions} studied`} />
-          <Row k="Traces" v={String(new Set(history.flatMap((h) => h.traces)).size)} />
+          <Row k="Sections" v={`${seen.length} of ${TRACKED_MODULES.length}`} />
+          <Row k="Projects read" v={`${studiedMissions(history).length} of ${totalMissions}`} />
         </dl>
         {cur && Object.keys(cur.modules).length ? (
           <>
-            <p className="hud-label mt-4">This visit</p>
+            <p className="hud-label mt-4">This visit, by section</p>
             <ul className="mt-2 space-y-1">
               {TRACKED_MODULES.filter((m) => cur.modules[m]).map((m) => {
                 const s2 = Math.round((cur.modules[m] ?? 0) / 1000);

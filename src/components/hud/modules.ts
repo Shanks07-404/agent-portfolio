@@ -19,7 +19,7 @@ export const OPEN_LINES: Record<ModuleId, (p: Persona | null) => string> = {
         ? "Mission files with execution traces open. Architecture, tools, results."
         : p === "researcher"
           ? "Mission files, research first."
-          : "Mission files. Ten systems; the first three are the ones to read.",
+          : "Mission files. The first few are the ones to read.",
   experience: () => "Service record. Three roles, most recent first.",
   skills: () => "Tool registry. Every tool links to the mission where it was used.",
   research: () => "Lab notes: the papers, the evals, and the incident reports. I keep the failures on file too.",

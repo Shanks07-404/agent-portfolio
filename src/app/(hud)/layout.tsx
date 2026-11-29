@@ -15,7 +15,7 @@ import { SessionTracker } from "@/components/hud/SessionTracker";
 export default function HudLayout({ children }: LayoutProps<"/">) {
   const view = buildView();
   return (
-    <div className="relative z-10 flex min-h-svh flex-col lg:h-svh lg:overflow-hidden">
+    <div className="hud-shell relative z-10 flex min-h-svh flex-col lg:h-svh lg:overflow-hidden">
       <a href="#vt3-input" className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:bg-holo focus:p-3 focus:text-bg">
         Skip to the command line
       </a>
@@ -26,7 +26,7 @@ export default function HudLayout({ children }: LayoutProps<"/">) {
           <OperatorScan totalMissions={view.projects.length} />
         </aside>
         <section className="hud-stage relative order-1 flex min-w-0 flex-col items-center lg:order-2 lg:min-h-0 lg:justify-center" aria-label="VT-3">
-          <div className="core-wrap w-full max-w-[22rem] transition-all duration-500 sm:max-w-[30rem] lg:max-w-[min(100%,calc(100svh-14rem))]">
+          <div className="core-wrap w-full max-w-[22rem] sm:max-w-[30rem] lg:max-w-[min(100%,calc(100svh-14rem))]">
             <Core />
           </div>
           <MobileModules />

@@ -15,7 +15,7 @@ export function Boot() {
   useEffect(() => {
     const root = document.documentElement;
     const end = () => root.removeAttribute("data-boot");
-    const t = window.setTimeout(end, 2800);
+    const t = window.setTimeout(end, 1600);
     return () => window.clearTimeout(t);
   }, []);
 

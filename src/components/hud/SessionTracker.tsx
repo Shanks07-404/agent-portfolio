@@ -5,6 +5,7 @@ import { useEffect } from "react";
 import { MODULE_WORDS, seenModules, sessions, TRACKED_MODULES, type TrackedModule } from "@/lib/vt3/session";
 import { assistant } from "./assistant";
 import { oncePerVisit, track } from "@/lib/analytics/client";
+import { classify } from "@/lib/analytics/sources";
 
 const NUDGE_AFTER_MS = 75_000;
 
@@ -19,14 +20,14 @@ export function SessionTracker() {
   // One anonymous "visit" count per tab session, with a coarse source.
   useEffect(() => {
     if (!oncePerVisit("visit")) return;
-    let src: "direct" | "linkedin" | "github" | "google" | "company" | "other" = "direct";
-    if (location.pathname.startsWith("/for/")) src = "company";
-    else
-      try {
-        const h = new URL(document.referrer).hostname;
-        if (h && h !== location.hostname) src = /linkedin|lnkd/.test(h) ? "linkedin" : /github/.test(h) ? "github" : /google/.test(h) ? "google" : "other";
-      } catch {}
-    track({ t: "visit", src, dev: matchMedia("(pointer: coarse)").matches ? "touch" : "desktop" });
+    const q = new URLSearchParams(location.search);
+    const where = classify({
+      tag: q.get("src") ?? q.get("ref") ?? q.get("utm_source"),
+      referrer: document.referrer,
+      selfHost: location.hostname.replace(/^www\./, ""),
+      path: location.pathname,
+    });
+    track({ t: "visit", ...where, dev: matchMedia("(pointer: coarse)").matches ? "touch" : "desktop" });
   }, []);
 
   // Module dwell time, flushed on leave, on tab hide, and every few seconds.

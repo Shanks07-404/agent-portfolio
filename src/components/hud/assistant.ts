@@ -54,3 +54,9 @@ const SERVER: State = { log: [], speaking: false, typed: "" };
 export function useAssistant() {
   return useSyncExternalStore(assistant.subscribe, assistant.get, () => SERVER);
 }
+
+const speakingNow = () => state.speaking;
+/** Just the speaking flag: components that only need this don't re-render per character. */
+export function useSpeaking() {
+  return useSyncExternalStore(assistant.subscribe, speakingNow, () => false);
+}

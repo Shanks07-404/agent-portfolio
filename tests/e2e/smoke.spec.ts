@@ -15,6 +15,13 @@ async function command(page: Page, text: string) {
   await page.keyboard.press("Enter");
 }
 
+async function signInOwner(page: Page) {
+  await page.goto("/admin");
+  await page.getByLabel("Password").fill("test-key");
+  await page.getByRole("button", { name: "Sign in" }).click();
+  await expect(page.locator("[data-dashboard]")).toBeVisible();
+}
+
 async function skipBoot(page: Page) {
   await page.evaluate(() => document.documentElement.removeAttribute("data-boot"));
 }
@@ -34,7 +41,7 @@ test.describe("HUD home", () => {
     await expect(page.locator('[data-msg="vt3"]').last()).toContainText("VT-3 online", { timeout: 8000 });
   });
 
-  test("boot plays once per session and can be skipped", async ({ page }) => {
+  test("boot plays on the first ever visit only, and can be skipped", async ({ page }) => {
     await page.goto("/");
     await expect(page.locator("html")).toHaveAttribute("data-boot", "play");
     await page.locator(".boot").click();
@@ -60,7 +67,7 @@ test.describe("HUD home", () => {
     await page.locator('[data-scan] [data-persona="engineer"]').click();
     await expect(page.locator("[data-scan]")).toContainText("Engineer");
     await page.getByRole("button", { name: "Forget me" }).click();
-    await expect(page.locator("[data-scan]")).toContainText("Unknown");
+    await expect(page.locator("[data-scan]")).toContainText("Not sure yet");
     expect(await page.evaluate(() => document.cookie)).not.toContain("vt3_persona=engineer");
   });
 
@@ -116,7 +123,9 @@ test.describe("modules", () => {
 
   const firstShown = (page: Page) =>
     page.$$eval("[data-project]", (els) =>
-      els.map((e) => [e.getAttribute("data-project"), e.getBoundingClientRect().top] as const).sort((a, b) => a[1] - b[1])[0][0],
+      els
+        .map((e) => [e.getAttribute("data-project"), e.getBoundingClientRect().top, e.getBoundingClientRect().left] as const)
+        .sort((a, b) => a[1] - b[1] || a[2] - b[2])[0][0],
     );
 
   test("recruiter order: industry first, with VT-3 notes", async ({ page }) => {
@@ -139,7 +148,7 @@ test.describe("modules", () => {
   test("identifying reorders live, no reload", async ({ page }) => {
     await page.goto("/projects");
     await skipBoot(page);
-    await page.locator('[data-scan] [data-persona="researcher"]').click();
+    await command(page, "I'm a researcher");
     await expect.poll(() => firstShown(page)).toBe("rag-ids-integrity");
   });
 
@@ -185,8 +194,8 @@ test.describe("self-learning session memory", () => {
     await page.waitForTimeout(5200);
     await page.goto("/");
     await skipBoot(page);
-    await expect(page.locator("[data-learned]")).toContainText("1 / 5 seen");
-    await expect(page.locator("[data-learned]")).toContainText(/[1-9] \/ \d+ studied/);
+    await expect(page.locator("[data-learned]")).toContainText("1 of 5");
+    await expect(page.locator("[data-learned]")).toContainText(/Projects read\s*[1-9] of \d+/);
     await expect(page.locator("[data-coverage]")).not.toHaveText("0%");
     await command(page, "what have I seen?");
     await expect(page.locator('[data-msg="vt3"]').last()).toContainText("Still unseen", { timeout: 10000 });
@@ -226,7 +235,7 @@ test.describe("matrix transition", () => {
     await expect(page.locator("[data-core]")).toHaveAttribute("data-open", "false");
     await page.goto("/research");
     await expect(page.locator("[data-core]")).toHaveAttribute("data-open", "true");
-    await page.getByRole("link", { name: "Close Research" }).click();
+    await page.getByRole("link", { name: "Back to VT-3" }).click();
     await expect(page.locator("[data-core]")).toHaveAttribute("data-open", "false");
   });
 });
@@ -242,7 +251,9 @@ test.describe("tailored company links", () => {
     await expect(page.locator('[data-project="rag-ids-integrity"] [data-pin-note]')).toBeVisible();
     await expect(page.locator('[data-project="rag-ids-integrity"] [data-pin-note]')).toContainText("Pinned for Demo Co");
     const first = await page.$$eval("[data-project]", (els) =>
-      els.map((e) => [e.getAttribute("data-project"), e.getBoundingClientRect().top] as const).sort((a, b) => a[1] - b[1])[0][0],
+      els
+        .map((e) => [e.getAttribute("data-project"), e.getBoundingClientRect().top, e.getBoundingClientRect().left] as const)
+        .sort((a, b) => a[1] - b[1] || a[2] - b[2])[0][0],
     );
     expect(first).toBe("rag-ids-integrity");
   });
@@ -273,7 +284,9 @@ test.describe("LinkedIn visitors", () => {
     await expect(page).toHaveURL(/\/projects$/);
     await expect(page.locator('[data-msg="vt3"]').last()).toContainText("Tuning for backend roles", { timeout: 10000 });
     const first = await page.$$eval("[data-project]", (els) =>
-      els.map((e) => [e.getAttribute("data-project"), e.getBoundingClientRect().top] as const).sort((a, b) => a[1] - b[1])[0][0],
+      els
+        .map((e) => [e.getAttribute("data-project"), e.getBoundingClientRect().top, e.getBoundingClientRect().left] as const)
+        .sort((a, b) => a[1] - b[1] || a[2] - b[2])[0][0],
     );
     expect(first).toBe("enterprise-sso");
   });
@@ -289,25 +302,48 @@ test.describe("anonymous analytics + dashboard", () => {
 
   test("visits are counted and shown on the dashboard", async ({ page }) => {
     await page.addInitScript(() => localStorage.setItem("vt3_analytics_test", "1"));
-    const before = Number(await (async () => {
-      await page.goto("/admin?key=test-key&days=7");
-      return page.locator('[data-stat="Visits"]').textContent();
-    })());
+    await signInOwner(page);
+    await page.goto("/admin?days=7");
+    const before = Number(await page.locator('[data-stat="Visits"]').textContent());
     await page.goto("/research");
     await skipBoot(page);
-    await page.locator('[data-scan] [data-persona="recruiter"]').click();
+    await command(page, "I'm a recruiter");
     await page.waitForTimeout(800);
-    await page.goto("/admin?key=test-key&days=7");
+    await page.goto("/admin?days=7");
     await expect.poll(async () => Number(await page.locator('[data-stat="Visits"]').textContent())).toBeGreaterThan(before);
     await expect(page.locator("[data-insights]")).toBeVisible();
   });
 
-  test("dashboard is locked without the key", async ({ page }) => {
-    await page.goto("/admin");
+  test("dashboard is owner-only: password login, httpOnly session, sign out", async ({ page, context }) => {
+    await page.goto("/admin?key=test-key");
     await expect(page.locator("[data-dashboard]")).toHaveCount(0);
-    await expect(page.getByLabel("Access key")).toBeVisible();
-    await page.goto("/admin?key=wrong-key");
-    await expect(page.getByText("That key is not right")).toBeVisible();
+    await page.getByLabel("Password").fill("wrong");
+    await page.getByRole("button", { name: "Sign in" }).click();
+    await expect(page.getByText("That password is not right")).toBeVisible();
+    await signInOwner(page);
+    await expect(page.locator("[data-dashboard]")).toBeVisible();
+    const c = (await context.cookies()).find((x) => x.name === "vt3_owner");
+    expect(c?.httpOnly).toBe(true);
+    expect(await page.evaluate(() => document.cookie)).not.toContain("vt3_owner");
+    await page.getByRole("button", { name: "Sign out" }).click();
+    await expect(page.getByLabel("Password")).toBeVisible();
+  });
+
+  test("no link to the dashboard anywhere on the public site", async ({ page }) => {
+    for (const path of ["/", "/projects", "/contact"]) {
+      await page.goto(path);
+      expect(await page.locator('a[href*="admin"]').count()).toBe(0);
+    }
+  });
+
+  test("module pages take the full screen", async ({ page }) => {
+    await page.goto("/projects");
+    await skipBoot(page);
+    await expect(page.locator("[data-scan]")).toBeHidden();
+    await expect(page.getByRole("navigation", { name: "Modules list" })).toBeHidden();
+    await page.getByRole("navigation", { name: "Modules" }).first().getByRole("link", { name: "Skills" }).click();
+    await expect(page).toHaveURL(/\/skills$/);
+    await expect(page.locator("[data-panel]").getByRole("heading", { level: 2, name: "Skills" })).toBeVisible();
   });
 
   test("Do Not Track: nothing is sent", async ({ page }) => {

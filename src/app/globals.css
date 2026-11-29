@@ -99,7 +99,6 @@ body::before {
   background: linear-gradient(180deg, rgba(14, 40, 56, 0.55), rgba(6, 18, 26, 0.72));
   border: 1px solid var(--holo-line);
   clip-path: polygon(0 12px, 12px 0, 100% 0, 100% calc(100% - 12px), calc(100% - 12px) 100%, 0 100%);
-  backdrop-filter: blur(6px);
 }
 .holo-panel::before,
 .holo-panel::after {
@@ -183,7 +182,7 @@ details[open] > summary .chev { transform: rotate(90deg); }
 .spin-slow { animation: spin 70s linear infinite reverse; }
 [data-speaking="true"] .spin-fast { animation-duration: 3s; }
 @keyframes spin { to { transform: rotate(360deg); } }
-.core-glow { filter: drop-shadow(0 0 4px rgba(127, 220, 255, 0.55)) drop-shadow(0 0 18px rgba(127, 220, 255, 0.25)); }
+.core-glow { } /* glow is baked into stroke opacity: a filter here repaints every frame */
 
 .pulse-ring { animation: pulse 3.2s ease-out infinite; }
 [data-speaking="true"] .pulse-ring { animation-duration: 0.9s; }
@@ -194,9 +193,9 @@ details[open] > summary .chev { transform: rotate(90deg); }
 
 /* Boot sequence: first visit per session only, opted in before paint. */
 .boot { display: none; }
-[data-boot="play"] .boot { display: flex; animation: boot-out 400ms ease-in 2300ms forwards; }
-[data-boot="play"] .boot-line { opacity: 0; animation: fade-in 200ms ease-out forwards; animation-delay: calc(var(--i) * 360ms + 100ms); }
-[data-boot="play"] .boot-bar { transform-origin: left; animation: bar 1900ms cubic-bezier(.3,.7,.2,1) forwards; }
+[data-boot="play"] .boot { display: flex; animation: boot-out 300ms ease-in 1250ms forwards; }
+[data-boot="play"] .boot-line { opacity: 0; animation: fade-in 200ms ease-out forwards; animation-delay: calc(var(--i) * 190ms + 60ms); }
+[data-boot="play"] .boot-bar { transform-origin: left; animation: bar 1150ms cubic-bezier(.3,.7,.2,1) forwards; }
 @keyframes fade-in { to { opacity: 1; } }
 @keyframes bar { from { transform: scaleX(0); } to { transform: scaleX(1); } }
 @keyframes boot-out { to { opacity: 0; visibility: hidden; } }
@@ -204,11 +203,11 @@ details[open] > summary .chev { transform: rotate(90deg); }
 /* Panels slide in from the core */
 /* The panel materialises out of the core: an iris opens from the centre, a scan line sweeps it. */
 @media (min-width: 1024px) {
-  .panel-in { animation: panel-iris 600ms cubic-bezier(.2,.8,.2,1) 560ms backwards; background: linear-gradient(180deg, rgba(10, 32, 46, 0.5), rgba(4, 14, 20, 0.62)); }
+  .panel-in { animation: panel-iris 380ms cubic-bezier(.2,.8,.2,1) 60ms backwards; }
   .panel-in::after { animation: none; }
-  .panel-in > header { animation: panel-scan 900ms ease-out 560ms backwards; }
+  .panel-in > header { animation: panel-scan 700ms ease-out 60ms backwards; }
 }
-@keyframes panel-iris { from { clip-path: circle(0% at 50% 50%); transform: scale(0.96); } to { clip-path: circle(75% at 50% 50%); transform: none; } }
+@keyframes panel-iris { from { clip-path: circle(0% at 50% 30%); transform: translateY(12px); } to { clip-path: circle(150% at 50% 30%); transform: none; } }
 @keyframes panel-scan { from { box-shadow: inset 0 -2px 0 var(--holo), 0 30px 60px -30px rgba(127,220,255,.5); } to { box-shadow: inset 0 -1px 0 var(--holo-line); } }
 
 @media (prefers-reduced-motion: reduce) {
@@ -217,24 +216,38 @@ details[open] > summary .chev { transform: rotate(90deg); }
   .panel-in { animation: none; }
 }
 
-/* When a module is open, the core steps back behind it (desktop). */
-@media (min-width: 1024px) {
-  /* Let the matrix unfold first, then step back behind the panel. */
-  .core-wrap { transition: opacity 500ms ease 900ms, transform 700ms ease 700ms; }
-  .hud-stage:has([data-panel]) .core-wrap { opacity: 0.45; transform: scale(0.96); }
-}
 
 /* Phones: drop the expensive filters; the look survives, the main thread breathes. */
-@media (max-width: 1023px) {
-  .core-glow { filter: none; }
-  .holo-panel { backdrop-filter: none; }
-}
 
-/* Phones: when a module is open, the core shrinks to a badge so the content leads. */
+
+/* ---- module pages take the whole screen ---- */
+.hud-shell:has([data-panel]) { height: auto; overflow: visible; }
+.hud-shell:has([data-panel]) main { display: block; }
+.hud-shell:has([data-panel]) main > aside,
+.hud-shell:has([data-panel]) .mobile-modules { display: none; }
+.hud-shell:has([data-panel]) .hud-stage { display: block; }
+.hud-shell:has([data-panel]) .command-bar { position: sticky; bottom: 0; }
+/* phones: on a module page the command bar shrinks to one line so the content leads */
 @media (max-width: 1023px) {
-  .hud-stage:has([data-panel]) .core-wrap { max-width: 8.5rem; }
-  .hud-stage:has([data-panel]) [data-core] .hud { display: none; }
+  .hud-shell:has([data-panel]) [data-cmd-suggest] { display: none; }
+  .hud-shell:has([data-panel]) [data-cmd-log] { min-height: 0; }
+  .hud-shell:has([data-panel]) [data-cmd-log] p { -webkit-line-clamp: 1; line-clamp: 1; }
 }
+/* the core becomes a faint backdrop; its matrix spreads behind the page */
+.core-wrap { transition: opacity 450ms ease, width 600ms cubic-bezier(.2,.8,.2,1); }
+.hud-shell:has([data-panel]) .core-wrap {
+  position: fixed;
+  left: 50%;
+  top: 52%;
+  width: min(120vmin, 1200px);
+  max-width: none;
+  translate: -50% -50%;
+  opacity: 0.18;
+  pointer-events: none;
+  z-index: 0;
+}
+.hud-shell:has([data-panel]) [data-core] nav,
+.hud-shell:has([data-panel]) [data-core] .hud { display: none; }
 
 /* Persona tuning, applied before first paint from <html data-persona>. */
 .mission { order: var(--o-none); }

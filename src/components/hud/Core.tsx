@@ -4,7 +4,7 @@ import dynamic from "next/dynamic";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
-import { useAssistant } from "./assistant";
+import { useSpeaking } from "./assistant";
 import { MODULES } from "./modules";
 import { orbFx } from "./fx";
 
@@ -45,7 +45,7 @@ function Layer({ spin, children }: { spin: string; children: React.ReactNode }) 
 const NODE_ANGLES = [-60, -20, 20, 60, 120];
 
 export function Core() {
-  const { speaking } = useAssistant();
+  const speaking = useSpeaking();
   const path = usePathname();
   const [orb, setOrb] = useState(false);
 
@@ -66,7 +66,14 @@ export function Core() {
       setOrb(true);
     };
     events.forEach((e) => window.addEventListener(e, start, { passive: true, once: true }));
-    return () => events.forEach((e) => window.removeEventListener(e, start));
+    const warm = () => {
+      if (!matchMedia("(pointer: coarse)").matches) void import("./Orb");
+    };
+    const id = typeof window.requestIdleCallback === "function" ? window.requestIdleCallback(warm, { timeout: 3000 }) : setTimeout(warm, 2000);
+    return () => {
+      events.forEach((e) => window.removeEventListener(e, start));
+      if (typeof window.cancelIdleCallback === "function" && typeof id === "number") window.cancelIdleCallback(id);
+    };
   }, []);
 
   return (
@@ -144,7 +151,7 @@ export function Core() {
       ) : null}
 
       <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center">
-        <p className="hud glow mt-[38%] text-[clamp(0.7rem,1.4vw,0.85rem)] tracking-[0.3em] text-holo">
+        <p className="hud glow mt-[38%] text-[clamp(0.75rem,1.4vw,0.85rem)] tracking-[0.3em] text-holo">
           {speaking ? "SPEAKING" : "LISTENING"}
           <span className="blink">_</span>
         </p>
@@ -161,7 +168,7 @@ export function Core() {
             <Link
               key={m.id}
               href={m.href}
-              className={`hud group absolute flex -translate-y-1/2 items-center gap-2 text-[clamp(0.62rem,1.1vw,0.78rem)] tracking-[0.16em] ${
+              className={`hud group absolute flex -translate-y-1/2 items-center gap-2 text-[clamp(0.75rem,1.1vw,0.8rem)] tracking-[0.16em] ${
                 left ? "-translate-x-full flex-row-reverse" : ""
               } ${active ? "text-amber" : "text-holo hover:text-holo-strong"}`}
               style={{ left: `${(x / 600) * 100}%`, top: `${(y / 600) * 100}%` }}

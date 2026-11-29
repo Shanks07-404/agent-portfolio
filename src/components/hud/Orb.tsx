@@ -19,9 +19,7 @@ const N = COLS * ROWS;
 const GRID_W = 5.0;
 const GRID_H = 3.1;
 
-// Built once at module scope and deformed in place every frame.
-const WIRE = new THREE.IcosahedronGeometry(1, 3);
-const WIRE_BASE = Float32Array.from(WIRE.attributes.position.array as Float32Array);
+const WIRE = new THREE.IcosahedronGeometry(1, 2);
 
 const SPHERE = new Float32Array(N * 3);
 const GRID = new Float32Array(N * 3);
@@ -80,31 +78,27 @@ function Scene() {
   const flashMat = useRef<THREE.MeshBasicMaterial>(null);
   const amp = useRef(0);
   const morph = useRef(orbFx.open ? 1 : 0);
+  const lastM = useRef(-1);
 
   useFrame(({ clock, pointer }, dt) => {
     const t = clock.elapsedTime;
 
-    // Voice: the wire core shivers while VT-3 speaks.
+    // Voice: the core pulses while VT-3 speaks (scale only: no per-vertex work).
     amp.current = THREE.MathUtils.damp(amp.current, assistant.get().speaking ? 1 : 0.15, 6, dt);
-    const wp = WIRE.attributes.position as THREE.BufferAttribute;
-    for (let i = 0; i < wp.count; i++) {
-      const x = WIRE_BASE[i * 3];
-      const y = WIRE_BASE[i * 3 + 1];
-      const z = WIRE_BASE[i * 3 + 2];
-      const n = Math.sin(x * 4 + t * 3) * Math.cos(y * 5 - t * 2.4) * Math.sin(z * 3 + t * 1.7);
-      const s = 1 + n * 0.12 * amp.current + Math.sin(t * 1.6) * 0.015;
-      wp.setXYZ(i, x * s, y * s, z * s);
-    }
-    wp.needsUpdate = true;
+    const pulse = 1 + Math.sin(t * 1.6) * 0.015 + amp.current * 0.05 * Math.sin(t * 18);
 
     // Matrix: unfold when a module is open, fold back when it closes.
     const target = orbFx.open ? 1 : 0;
-    morph.current += Math.sign(target - morph.current) * Math.min(Math.abs(target - morph.current), dt * 2.4);
+    morph.current += Math.sign(target - morph.current) * Math.min(Math.abs(target - morph.current), Math.min(dt, 0.05) * 2.6);
     const m = morph.current;
+    const settled = m === 0 || m === 1;
+    // At rest the sphere just rotates as an object; points are only recomputed mid-morph.
+    if (cloud.current) cloud.current.rotation.y = m === 0 ? t * 0.35 : 0;
     const pp = POINTS.attributes.position as THREE.BufferAttribute;
-    const spin = t * 0.35;
+    const spin = m === 0 ? 0 : t * 0.35;
     const cs = Math.cos(spin);
     const sn = Math.sin(spin);
+    if (!settled || lastM.current !== m)
     for (let i = 0; i < N; i++) {
       const k = ease(THREE.MathUtils.clamp((m * 1.45 - DELAY[i]) / 1, 0, 1));
       // rotate the sphere state so it reads as a living globe
@@ -112,21 +106,20 @@ function Scene() {
       const sy = SPHERE[i * 3 + 1];
       const sz = SPHERE[i * 3] * sn + SPHERE[i * 3 + 2] * cs;
       const arc = Math.sin(k * Math.PI) * 1.1;
-      const wave = m > 0.98 ? Math.sin(t * 2 + GRID[i * 3] * 1.3 + GRID[i * 3 + 1]) * 0.05 : 0;
-      pp.setXYZ(i, sx + (GRID[i * 3] - sx) * k, sy + (GRID[i * 3 + 1] - sy) * k, sz + (GRID[i * 3 + 2] - sz) * k + arc + wave);
+      pp.setXYZ(i, sx + (GRID[i * 3] - sx) * k, sy + (GRID[i * 3 + 1] - sy) * k, sz + (GRID[i * 3 + 2] - sz) * k + arc);
     }
-    pp.needsUpdate = true;
+    if (!settled || lastM.current !== m) pp.needsUpdate = true;
+    lastM.current = m;
 
     if (wire.current && wireMat.current) {
       wire.current.rotation.y = t * 0.25 + pointer.x * 0.4;
       wire.current.rotation.x = Math.sin(t * 0.3) * 0.2 - pointer.y * 0.3;
-      wire.current.scale.setScalar(1 - m * 0.65);
+      wire.current.scale.setScalar((1 - m * 0.65) * pulse);
       wireMat.current.opacity = 0.7 * (1 - m * 0.8);
     }
     if (core.current) core.current.scale.setScalar(Math.max(0.001, 1 - m * 0.7));
     if (shell.current) shell.current.scale.setScalar((1.02 + amp.current * 0.08) * (1 - m * 0.6));
     if (latticeMat.current) latticeMat.current.opacity = Math.max(0, (m - 0.55) / 0.45) * 0.38;
-    if (cloud.current) cloud.current.rotation.z = (1 - m) * Math.sin(t * 0.2) * 0.2;
 
     // Flash ring on every open/close.
     if (flash.current && flashMat.current) {
@@ -168,7 +161,7 @@ function Scene() {
 
 export default function Orb() {
   return (
-    <Canvas dpr={[1, 1.5]} gl={{ alpha: true, antialias: true, powerPreference: "low-power" }} camera={{ position: [0, 0, 7.2], fov: 40 }} aria-hidden>
+    <Canvas dpr={[1, 1.25]} gl={{ alpha: true, antialias: true, powerPreference: "low-power" }} camera={{ position: [0, 0, 7.2], fov: 40 }} aria-hidden>
       <Scene />
     </Canvas>
   );

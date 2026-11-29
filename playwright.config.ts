@@ -19,7 +19,7 @@ export default defineConfig({
     command: `npm run start -- -p ${PORT}`,
     url: `http://localhost:${PORT}`,
     reuseExistingServer: !process.env.CI,
-    env: { ADMIN_KEY: "test-key" },
+    env: { ADMIN_KEY: "test-key", VT3_INSECURE_COOKIE: "1" },
     timeout: 60_000,
   },
 });

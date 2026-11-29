@@ -59,7 +59,15 @@ Global Privacy Control are never counted. Setup on Vercel:
 
 1. **Storage → Create → Upstash (Redis)**, connect it to this project (adds `KV_REST_API_URL` / `KV_REST_API_TOKEN`).
 2. **Settings → Environment Variables**: add `ADMIN_KEY` with a long random value.
-3. Redeploy, then open `/admin?key=YOUR_KEY`.
+3. Redeploy, open `/admin` and sign in with that password. The session is an httpOnly signed
+   cookie scoped to `/admin`, valid 30 days; changing `ADMIN_KEY` signs every session out.
+   Nothing on the public site links to `/admin`.
+
+### Tag your links
+
+Apps like Instagram and WhatsApp hide where a visitor came from. Add `?src=` to links you share:
+`/?src=ig` (Instagram bio), `/?src=wa`, `/?src=li`, `/?src=careers-fair`. Known tags map to a source;
+anything else shows up under "Your tagged links".
 
 Without storage it still works, but counts live in server memory and reset on each deploy.
 

@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { HOST_RE, SOURCES, TAG_RE } from "./sources";
 
 /**
  * Anonymous, aggregate-only events. No cookies, no IDs, no IPs, no free text:
@@ -8,7 +9,15 @@ const slug = z.string().regex(/^[a-z0-9]+(?:[-:][a-z0-9]+)*$/).max(60);
 const Module = z.enum(["projects", "experience", "skills", "research", "contact"]);
 
 export const Event = z.discriminatedUnion("t", [
-  z.object({ t: z.literal("visit"), src: z.enum(["direct", "linkedin", "github", "google", "company", "other"]), dev: z.enum(["desktop", "touch"]) }),
+  z.object({
+    t: z.literal("visit"),
+    src: z.enum(SOURCES),
+    dev: z.enum(["desktop", "touch"]),
+    /** only for "other": the referring site's domain, never a full URL */
+    host: z.string().max(60).regex(HOST_RE).optional(),
+    /** a ?src= tag Vrushank put on a link, e.g. "ig-bio" */
+    tag: z.string().regex(TAG_RE).optional(),
+  }),
   z.object({ t: z.literal("open"), m: Module }),
   z.object({ t: z.literal("dwell"), m: Module, ms: z.number().int().min(0).max(30 * 60 * 1000) }),
   z.object({ t: z.literal("persona"), p: z.enum(["recruiter", "engineer", "researcher", "curious"]) }),
@@ -26,7 +35,13 @@ export type Event = z.infer<typeof Event>;
 export function fieldsFor(e: Event): [string, number][] {
   switch (e.t) {
     case "visit":
-      return [["visit", 1], [`src:${e.src}`, 1], [`dev:${e.dev}`, 1]];
+      return [
+        ["visit", 1],
+        [`src:${e.src}`, 1],
+        [`dev:${e.dev}`, 1],
+        ...(e.host && e.src === "other" ? ([[`site:${e.host}`, 1]] as [string, number][]) : []),
+        ...(e.tag ? ([[`tag:${e.tag}`, 1]] as [string, number][]) : []),
+      ];
     case "open":
       return [[`open:${e.m}`, 1]];
     case "dwell":

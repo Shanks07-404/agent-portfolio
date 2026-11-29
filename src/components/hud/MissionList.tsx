@@ -88,7 +88,7 @@ export function MissionList({ view }: { view: View }) {
       <p className="hud-label mb-5">
         <span className="persona-badge text-amber" />
       </p>
-      <div className="flex flex-col gap-5" data-missions>
+      <div className="grid gap-5 lg:grid-cols-2" data-missions>
         {view.projects.map((p, i) => (
           <Mission
             key={p.id}

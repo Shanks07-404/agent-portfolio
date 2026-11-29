@@ -14,7 +14,7 @@ export function Principal({ view }: { view: View }) {
   return (
     <div className="space-y-4">
       <div className="holo-panel p-5">
-        <p className="hud-label">Principal</p>
+        <p className="hud-label">VT-3 works for</p>
         <h1 className="hud glow mt-2 text-[1.9rem] font-semibold leading-tight tracking-[0.04em] text-holo-strong">{agent.name}</h1>
         <p className="mt-1 text-holo">{agent.role}</p>
         <p className="mt-1 text-[0.92rem] text-holo-dim">
@@ -44,7 +44,7 @@ export function Principal({ view }: { view: View }) {
       </div>
 
       <nav aria-label="Modules list" className="holo-panel p-5">
-        <p className="hud-label">Modules</p>
+        <p className="hud-label">Explore</p>
         <ul className="mt-3 space-y-1">
           {MODULES.map((m) => (
             <li key={m.id}>

@@ -8,14 +8,14 @@ import { recap, report, sessions } from "@/lib/vt3/session";
 import { companyStore, roleStore } from "@/lib/vt3/company";
 import { assistant, useAssistant } from "./assistant";
 import { track } from "@/lib/analytics/client";
+import { classify, SOURCE_LABEL } from "@/lib/analytics/sources";
 import { companyMention, intent, MODULES, OPEN_LINES, roleMention, type CompanyRef, type ModuleId } from "./modules";
 
-function fromLinkedIn() {
-  try {
-    return /(^|\.)linkedin\.com$|(^|\.)lnkd\.in$/.test(new URL(document.referrer).hostname);
-  } catch {
-    return false;
-  }
+/** Where the visitor came from, in words VT-3 can say. */
+function arrivedFrom(): string | null {
+  const q = new URLSearchParams(location.search);
+  const { src } = classify({ tag: q.get("src") ?? q.get("ref") ?? q.get("utm_source"), referrer: document.referrer, selfHost: location.hostname });
+  return src === "direct" || src === "company" || src === "other" ? null : SOURCE_LABEL[src];
 }
 
 const SUGGEST = ["Show projects", "I'm a recruiter", "What have I seen?", "Research", "Send CV", "Who are you?"];
@@ -43,9 +43,9 @@ export function CommandBar({ resume, totalMissions, companies }: { resume: strin
         if (prev) {
           const who = p ? ` Still tuned for a ${PERSONA_CONFIG[p].label.toLowerCase()}.` : "";
           assistant.say(`Welcome back.${who} ${recap(prev, sessions.all())}`);
-        } else if (!p && fromLinkedIn()) {
+        } else if (!p && arrivedFrom()) {
           assistant.say(
-            "Hello, visitor from LinkedIn. I'm VT-3, Vrushank's agent. If you're hiring, tell me the company and the role, and I'll tailor what you see.",
+            `Hello, visitor from ${arrivedFrom()}. I'm VT-3, Vrushank's agent. If you're hiring, tell me the company and the role, and I'll tailor what you see.`,
           );
         } else {
           assistant.say(
@@ -55,7 +55,7 @@ export function CommandBar({ resume, totalMissions, companies }: { resume: strin
           );
         }
       },
-      booting ? 2700 : 400,
+      booting ? 1500 : 300,
     );
     return () => window.clearTimeout(t);
   }, []);
@@ -140,9 +140,9 @@ export function CommandBar({ resume, totalMissions, companies }: { resume: strin
   const recent = log.slice(-3);
 
   return (
-    <footer className="sticky bottom-0 z-30 shrink-0 border-t border-holo-line bg-bg/85 px-4 py-3 backdrop-blur-md lg:static lg:px-6" data-command>
+    <footer className="command-bar sticky bottom-0 z-30 shrink-0 border-t border-holo-line bg-bg/92 px-4 py-3 lg:static lg:px-6" data-command>
       <div className="mx-auto grid max-w-[1400px] grid-cols-1 gap-3 lg:grid-cols-[minmax(0,1fr)_minmax(22rem,34rem)] lg:items-end lg:gap-8">
-        <div className="min-h-[2.6rem] min-w-0 space-y-1 lg:min-h-[3.2rem]" aria-live="polite">
+        <div className="min-h-[2.6rem] min-w-0 space-y-1 lg:min-h-[3.2rem]" aria-live="polite" data-cmd-log>
           {recent.map((m, i) => {
             const last = i === recent.length - 1;
             const text = last && m.from === "vt3" ? typed : m.text;
@@ -189,7 +189,7 @@ export function CommandBar({ resume, totalMissions, companies }: { resume: strin
               Send
             </button>
           </form>
-          <div className="mt-2 flex gap-2 overflow-x-auto pb-1 [scrollbar-width:none]">
+          <div className="mt-2 flex gap-2 overflow-x-auto pb-1 [scrollbar-width:none]" data-cmd-suggest>
             {SUGGEST.map((s) => (
               <button
                 key={s}
