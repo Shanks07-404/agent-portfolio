@@ -43,8 +43,6 @@ function write(next: Profile) {
       ? `${PERSONA_COOKIE}=${next.persona}; path=/; max-age=${60 * 60 * 24 * 180}; samesite=lax`
       : `${PERSONA_COOKIE}=; path=/; max-age=0`;
   } catch {}
-  if (next.persona) document.documentElement.dataset.persona = next.persona;
-  else delete document.documentElement.dataset.persona;
   listeners.forEach((l) => l());
 }
 
@@ -59,6 +57,9 @@ export const profileStore = {
     const interests = { ...cur.interests };
     if (p) for (const [r, w] of Object.entries(PERSONA_CONFIG[p].seed)) interests[r as Role] = Math.max(interests[r as Role], w);
     write({ ...cur, persona: p, interests });
+    // CSS tunes the page from this attribute (set before paint on load).
+    if (p) document.documentElement.dataset.persona = p;
+    else delete document.documentElement.dataset.persona;
   },
   /** A project held the visitor's attention: nudge interests toward its roles. */
   noteView(projectId: string, tags: Partial<Record<Role, number>>) {
@@ -77,6 +78,7 @@ export const profileStore = {
   },
   forget() {
     write({ ...EMPTY });
+    delete document.documentElement.dataset.persona;
   },
 };
 

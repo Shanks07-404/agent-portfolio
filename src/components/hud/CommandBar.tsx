@@ -23,6 +23,8 @@ export function CommandBar({ resume }: { resume: string }) {
     const booting = document.documentElement.dataset.boot === "play";
     const t = window.setTimeout(
       () => {
+        // If the visitor already started talking, don't talk over them.
+        if (assistant.get().log.length) return;
         const p = before.persona;
         assistant.say(
           p
