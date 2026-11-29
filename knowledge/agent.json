@@ -25,19 +25,20 @@
   "workRights": "Open to roles in the UAE",
   "highlights": [
     {
-      "stat": "7",
-      "label": "LLM providers behind one adapter in a production multi-agent builder",
-      "project": "agent-builder-platform"
+      "stat": "3",
+      "label": "internships across AI, machine learning and data science",
+      "section": "experience"
+    },
+    {
+      "stat": "2",
+      "label": "research projects, one written up as a full conference paper",
+      "section": "research"
     },
     {
       "stat": "2×",
       "label": "1st place at hackathons (Space Week x Supernova, ThinkAI'24)",
+      "section": "projects",
       "project": "project-hermes"
-    },
-    {
-      "stat": "5",
-      "label": "baseline defenses beaten on false positives in his RAG-poisoning research",
-      "project": "rag-ids-integrity"
     }
   ],
   "alsoOnCV": [

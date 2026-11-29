@@ -21,7 +21,7 @@ export type KB = {
   tools: KBTool[];
   projects: KBProject[];
   experience: KBRole[];
-  highlights: { stat: string; label: string; project: string }[];
+  highlights: { stat: string; label: string; href: string }[];
   alsoOnCV: string[];
   results: { benchmark: string; score: string; context: string; project?: string }[];
   categories: Record<string, string>;
@@ -195,8 +195,8 @@ export function ask(raw: string, kb: KB): Answer | null {
     return { kind: "list", text: `${won.length} hackathon wins: ${list(won.map((p) => `${p.award} with ${p.title}`))}.`, links: won.slice(0, 3).map(projectLink) };
   }
   if (/\b(why (should (we|i) )?hire|best|strongest|proudest|top projects?|most impressive|highlights?|stand ?out)\b/.test(t)) {
-    const ps = kb.highlights.map((h) => kb.projects.find((p) => p.id === h.project)).filter((p) => !!p);
-    return { kind: "list", text: `In short: ${kb.highlights.map((h) => `${h.stat} ${h.label}`).join("; ")}.`, links: ps.slice(0, 3).map(projectLink) };
+    const label = (href: string) => kb.projects.find((p) => href.endsWith(`#project-${p.id}`))?.title ?? href.slice(1).replace(/^\w/, (c) => c.toUpperCase());
+    return { kind: "list", text: `In short: ${kb.highlights.map((h) => `${h.stat} ${h.label}`).join("; ")}.`, links: kb.highlights.slice(0, 3).map((h) => ({ label: label(h.href), href: h.href })) };
   }
   if (/\b(internships?|where (has|did) he work(ed)?|companies|work experience|employers?|jobs?)\b/.test(t) && isQuestion)
     return {

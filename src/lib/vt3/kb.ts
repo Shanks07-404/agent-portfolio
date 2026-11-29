@@ -1,4 +1,4 @@
-import { CATEGORY_NAMES, KIND_NAMES, type View } from "@/lib/view";
+import { CATEGORY_NAMES, highlightTarget, KIND_NAMES, type View } from "@/lib/view";
 import type { KB } from "./ask";
 
 /** The slice of the knowledge base VT-3 answers from, small enough to ship to the browser. */
@@ -46,6 +46,8 @@ export function buildKB(view: View): KB {
     })),
     alsoOnCV: agent.alsoOnCV,
     results: view.evals.map((e) => ({ benchmark: e.benchmark, score: e.score, context: e.context, ...(e.project ? { project: e.project } : {}) })),
-    highlights: agent.highlights.filter((h) => view.projectById.has(h.project)),
+    highlights: agent.highlights
+      .filter((h) => !h.project || view.projectById.has(h.project))
+      .map((h) => ({ stat: h.stat, label: h.label, href: highlightTarget(h, view).href })),
   };
 }

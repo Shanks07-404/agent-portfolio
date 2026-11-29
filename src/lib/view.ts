@@ -64,3 +64,11 @@ export const KIND_NAMES: Record<Project["kind"], string> = {
   personal: "Personal",
   hackathon: "Hackathon",
 };
+
+/** Where a highlight points, and the colour of what backs it. */
+export function highlightTarget(h: View["agent"]["highlights"][number], view: View) {
+  const p = h.project ? view.projectById.get(h.project) : undefined;
+  if (p) return { href: `/projects#project-${p.id}`, c: p.kind };
+  return { href: `/${h.section}`, c: h.section === "experience" ? "work" : h.section === "research" ? "research" : "agents" };
+}
+
