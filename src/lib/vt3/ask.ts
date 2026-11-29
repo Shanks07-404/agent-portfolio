@@ -192,7 +192,9 @@ export function ask(raw: string, kb: KB): Answer | null {
     return { kind: "fact", text: `${kb.degree} at ${kb.school}, graduating ${kb.graduation}.`, links: [email] };
   if (/\b(hackathons?|awards?|won|wins|prizes?|competitions?)\b/.test(t)) {
     const won = kb.projects.filter((p) => p.award);
-    return { kind: "list", text: `${won.length} hackathon wins: ${list(won.map((p) => `${p.award} with ${p.title}`))}.`, links: won.slice(0, 3).map(projectLink) };
+    const total = kb.highlights.find((h) => /hackathon/i.test(h.label))?.stat;
+    const lead = total ? `${total} hackathon wins. On this site` : `${won.length} hackathon wins`;
+    return { kind: "list", text: `${lead}: ${list(won.map((p) => `${p.award} with ${p.title}`))}.`, links: won.slice(0, 3).map(projectLink) };
   }
   if (/\b(why (should (we|i) )?hire|best|strongest|proudest|top projects?|most impressive|highlights?|stand ?out)\b/.test(t)) {
     const label = (href: string) => kb.projects.find((p) => href.endsWith(`#project-${p.id}`))?.title ?? href.slice(1).replace(/^\w/, (c) => c.toUpperCase());

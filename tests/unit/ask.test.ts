@@ -36,7 +36,7 @@ describe("VT-3 answers from the knowledge base", () => {
     expect(a("where is he based")!.text).toMatch(/Sharjah/);
     expect(a("is he available for an internship next summer?")!.text).toMatch(/Summer 2027/);
     expect(a("what's his GPA?")!.text).toMatch(/aren't on file/);
-    expect(a("what hackathons has he won?")!.text).toMatch(/1st place/);
+    expect(a("what hackathons has he won?")!.text).toMatch(/^5\+ hackathon wins\. On this site: 1st place/);
     expect(a("why should we hire him?")!.text).toMatch(/internships across AI/);
     expect(a("where has he worked?")!.text).toMatch(/TechnoCIT/);
   });
