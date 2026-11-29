@@ -76,6 +76,10 @@ body::before {
   mask-image: radial-gradient(ellipse 80% 75% at 50% 50%, #000 40%, transparent 100%);
 }
 
+/* No visible scrollbars anywhere; scrolling, wheel, touch and keyboard still work. */
+* { scrollbar-width: none; }
+*::-webkit-scrollbar { display: none; width: 0; height: 0; }
+
 ::selection { background: var(--holo); color: var(--bg); }
 :focus-visible { outline: 2px solid var(--amber); outline-offset: 3px; }
 
@@ -203,12 +207,10 @@ details[open] > summary .chev { transform: rotate(90deg); }
 /* Panels slide in from the core */
 /* The panel materialises out of the core: an iris opens from the centre, a scan line sweeps it. */
 @media (min-width: 1024px) {
-  .panel-in { animation: panel-iris 380ms cubic-bezier(.2,.8,.2,1) 60ms backwards; }
+  .panel-in { animation: panel-iris 420ms cubic-bezier(.2,.8,.2,1) 80ms backwards; }
   .panel-in::after { animation: none; }
-  .panel-in > header { animation: panel-scan 700ms ease-out 60ms backwards; }
 }
-@keyframes panel-iris { from { clip-path: circle(0% at 50% 30%); transform: translateY(12px); } to { clip-path: circle(150% at 50% 30%); transform: none; } }
-@keyframes panel-scan { from { box-shadow: inset 0 -2px 0 var(--holo), 0 30px 60px -30px rgba(127,220,255,.5); } to { box-shadow: inset 0 -1px 0 var(--holo-line); } }
+@keyframes panel-iris { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: none; } }
 
 @media (prefers-reduced-motion: reduce) {
   .spin-cw, .spin-ccw, .spin-fast, .spin-slow, .pulse-ring, .blink { animation: none !important; }
@@ -221,33 +223,42 @@ details[open] > summary .chev { transform: rotate(90deg); }
 
 
 /* ---- module pages take the whole screen ---- */
-.hud-shell:has([data-panel]) { height: auto; overflow: visible; }
-.hud-shell:has([data-panel]) main { display: block; }
-.hud-shell:has([data-panel]) main > aside,
-.hud-shell:has([data-panel]) .mobile-modules { display: none; }
-.hud-shell:has([data-panel]) .hud-stage { display: block; }
-.hud-shell:has([data-panel]) .command-bar { position: sticky; bottom: 0; }
+html[data-module] .hud-shell { height: auto; overflow: visible; }
+html[data-module] .hud-shell main { display: block; }
+html[data-module] .hud-shell main > aside,
+html[data-module] .hud-shell .mobile-modules { display: none; }
+html[data-module] .hud-shell .hud-stage { display: block; }
+html[data-module] .hud-shell .command-bar { position: sticky; bottom: 0; }
 /* phones: on a module page the command bar shrinks to one line so the content leads */
 @media (max-width: 1023px) {
-  .hud-shell:has([data-panel]) [data-cmd-suggest] { display: none; }
-  .hud-shell:has([data-panel]) [data-cmd-log] { min-height: 0; }
-  .hud-shell:has([data-panel]) [data-cmd-log] p { -webkit-line-clamp: 1; line-clamp: 1; }
+  html[data-module] .hud-shell [data-cmd-suggest] { display: none; }
+  html[data-module] .hud-shell [data-cmd-log] { min-height: 0; }
+  html[data-module] .hud-shell [data-cmd-log] p { -webkit-line-clamp: 1; line-clamp: 1; }
 }
 /* the core becomes a faint backdrop; its matrix spreads behind the page */
-.core-wrap { transition: opacity 450ms ease, width 600ms cubic-bezier(.2,.8,.2,1); }
-.hud-shell:has([data-panel]) .core-wrap {
+/* Only opacity animates: animating size would resize the WebGL canvas every frame. */
+.core-wrap { transition: opacity 450ms ease; }
+html[data-module] .hud-shell .core-wrap {
   position: fixed;
   left: 50%;
   top: 52%;
-  width: min(120vmin, 1200px);
+  /* same pixel size as on the home page, so the WebGL canvas never resizes; grow with scale */
+  width: 22rem;
+  scale: 2.4;
   max-width: none;
   translate: -50% -50%;
   opacity: 0.18;
   pointer-events: none;
   z-index: 0;
 }
-.hud-shell:has([data-panel]) [data-core] nav,
-.hud-shell:has([data-panel]) [data-core] .hud { display: none; }
+@media (min-width: 640px) {
+  html[data-module] .hud-shell .core-wrap { width: 30rem; scale: 2; }
+}
+@media (min-width: 1024px) {
+  html[data-module] .hud-shell .core-wrap { width: min(100%, calc(100svh - 14rem)); scale: 1.5; }
+}
+html[data-module] .hud-shell [data-core] nav,
+html[data-module] .hud-shell [data-core] .hud { display: none; }
 
 /* Persona tuning, applied before first paint from <html data-persona>. */
 .mission { order: var(--o-none); }

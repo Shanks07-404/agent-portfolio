@@ -7,6 +7,7 @@ import { Principal } from "@/components/hud/Principal";
 import { CommandBar } from "@/components/hud/CommandBar";
 import { MobileModules } from "@/components/hud/MobileModules";
 import { SessionTracker } from "@/components/hud/SessionTracker";
+import { RouteState } from "@/components/hud/RouteState";
 
 /**
  * The HUD frame stays mounted across every page: the core keeps spinning and
@@ -44,6 +45,7 @@ export default function HudLayout({ children }: LayoutProps<"/">) {
           .map(([slug, c]) => ({ slug, name: c.company }))}
       />
       <SessionTracker />
+      <RouteState />
     </div>
   );
 }

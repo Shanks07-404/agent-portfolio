@@ -346,6 +346,25 @@ test.describe("anonymous analytics + dashboard", () => {
     await expect(page.locator("[data-panel]").getByRole("heading", { level: 2, name: "Skills" })).toBeVisible();
   });
 
+  test("going back from a module restores the home layout (link and browser back)", async ({ page }) => {
+    await page.goto("/");
+    await skipBoot(page);
+    await page.goto("/projects");
+    await page.mouse.wheel(0, 1500);
+    await page.getByRole("link", { name: "Back to VT-3" }).click();
+    await expect(page).toHaveURL(/\/$/);
+    await expect(page.locator("[data-scan]")).toBeVisible();
+    await expect(page.locator("html")).not.toHaveAttribute("data-module", /.*/);
+    await page.goto("/skills");
+    await page.goBack();
+    await expect(page.locator("[data-scan]")).toBeVisible();
+  });
+
+  test("no visible scrollbars", async ({ page }) => {
+    await page.goto("/projects");
+    expect(await page.evaluate(() => innerWidth - document.documentElement.clientWidth)).toBe(0);
+  });
+
   test("Do Not Track: nothing is sent", async ({ page }) => {
     await page.addInitScript(() => {
       localStorage.setItem("vt3_analytics_test", "1");
