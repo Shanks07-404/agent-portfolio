@@ -90,7 +90,7 @@ function facts(jd: string, kb: KB): Fact[] {
     out.push({
       label: what.charAt(0).toUpperCase() + what.slice(1),
       ok: null,
-      note: `He's a full-time student until ${kb.graduation} and lists ${kb.availability.replace(/^Open to /, "").toLowerCase()}. Ask him whether this length and schedule fit his studies.`,
+      note: `He's a full-time student until ${kb.graduation} (${kb.availability.charAt(0).toLowerCase()}${kb.availability.slice(1)}). Ask him whether this length and schedule fit his studies.`,
     });
   }
   if (/\b(recent|fresh|new) (stem |cs |computer science |engineering )?(graduates?|grads?)\b|\bgraduated (in|from)\b|\bfreshers?\b/.test(t))
