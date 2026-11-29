@@ -8,7 +8,7 @@
  */
 import { COMMON, display, mentions, toolsIn, word, type KB, type KBTool } from "./ask";
 
-export type Evidence = "proven" | "in-work" | "on-cv" | "gap";
+export type Evidence = "proven" | "in-work" | "related" | "on-cv" | "gap";
 export type Requirement = {
   /** what the job asked for, in display form */
   skill: string;
@@ -18,6 +18,8 @@ export type Requirement = {
   /** where his evidence is */
   proof: { label: string; href: string }[];
   note?: string;
+  /** a capability ("Dashboards and reporting") rather than a named tool */
+  capability?: boolean;
 };
 export type Fact = { label: string; ok: boolean | null; note: string };
 export type FitReport = {
@@ -33,9 +35,11 @@ export type FitReport = {
 };
 
 /** Credit per kind of evidence. Proof in a project beats a line on a CV. */
-export const CREDIT: Record<Evidence, number> = { proven: 1, "in-work": 0.7, "on-cv": 0.5, gap: 0 };
+export const CREDIT: Record<Evidence, number> = { proven: 1, "in-work": 0.8, related: 0.4, "on-cv": 0.5, gap: 0 };
 
 const NICE = /\b(nice to have|nice-to-have|preferred|bonus|a plus|plus:|good to have|desirable|optional)\b/i;
+/** Lines about the company or the perks, not about the candidate. */
+const NOT_ASKED = /\b(is an? (company|startup|global|leading|fast-growing)|we are (a|an)\b|founded in|award(ed)? for|you('ll| will) gain|we offer|benefits|perks|exposure to|great place to|our mission|about us|clear path to)\b/i;
 const MUST_HEAD = /\b(requirements?|required|must|minimum|qualifications|what you('ll)? (need|bring)|you have|skills)\b/i;
 
 /** Split into lines, carrying "nice to have" sections forward until the next heading. */
@@ -78,7 +82,19 @@ function facts(jd: string, kb: KB): Fact[] {
       note: n <= 1 ? "He has three internships." : `He's a student (graduating ${kb.graduation}) with three internships, so this is a stretch for a full-time role. Fine for an internship.`,
     });
   }
+  const months = t.match(/\b(\d{1,2})[- ]months?\b/);
+  const fullTime = /\bfull[- ]time\b/.test(t);
   if (/\b(intern(ship)?s?)\b/.test(t)) out.push({ label: "Internship", ok: true, note: kb.availability + "." });
+  if (fullTime || (months && Number(months[1]) >= 4)) {
+    const what = [months ? `${months[1]}-month` : "", fullTime ? "full-time" : "", /\bon-?site\b/.test(t) ? "on-site" : ""].filter(Boolean).join(", ");
+    out.push({
+      label: what.charAt(0).toUpperCase() + what.slice(1),
+      ok: null,
+      note: `He's a full-time student until ${kb.graduation} and lists ${kb.availability.replace(/^Open to /, "").toLowerCase()}. Ask him whether this length and schedule fit his studies.`,
+    });
+  }
+  if (/\b(recent|fresh|new) (stem |cs |computer science |engineering )?(graduates?|grads?)\b|\bgraduated (in|from)\b|\bfreshers?\b/.test(t))
+    out.push({ label: "Recent graduate", ok: false, note: `He's a current student, graduating ${kb.graduation}, not a recent graduate.` });
   if (/\b(bachelor'?s?|b\.?\s?e\.?|b\.?\s?tech|b\.?\s?sc|undergraduate|degree|computer science|cs student)\b/.test(t))
     out.push({ label: "Degree", ok: true, note: `${kb.degree}, ${kb.school}; graduating ${kb.graduation}.` });
   const grad = t.match(/graduat\w*\s+(?:in|by|between)?\s*(?:\w+\s+)?(20\d\d)/);
@@ -97,6 +113,38 @@ function facts(jd: string, kb: KB): Fact[] {
   return out;
 }
 
+/**
+ * What a job actually asks for is often a capability ("build dashboards",
+ * "validate data quality"), not a tool name. Each capability lists the
+ * projects and internships that show it. Evidence is named, never inferred.
+ */
+type Capability = { name: string; jd: RegExp; projects?: string[]; roles?: string[]; related?: string };
+const CAPABILITIES: Capability[] = [
+  { name: "AI agents and LLM tools", jd: /\b(ai agents?|agentic|llms?|ai tools?|ai-powered|genai|generative ai|ai-native|ai-first|multi-agent)\b/, projects: ["agent-builder-platform", "adaptive-iot-agent"], roles: ["TechnoCIT"] },
+  { name: "Automated workflows", jd: /\b(automat\w+|workflows?|orchestrat\w+)\b/, projects: ["agent-builder-platform"], roles: ["TechnoCIT"] },
+  { name: "Dashboards and reporting", jd: /\b(dashboards?|reports?|reporting|business intelligence|visuali[sz]\w+|visual summar\w*)\b/, projects: ["car-price-pipeline", "senselink"], roles: ["Krutanic"] },
+  { name: "Data analysis and insight", jd: /\b(data analysis|analy[sz]e|analytics|insights?|trends|kpis?|business metrics|eda)\b/, projects: ["car-price-pipeline"], roles: ["Krutanic"] },
+  { name: "Data cleaning and pipelines", jd: /\b(data cleaning|cleaning|data collection|etl|data pipelines?|pre-?process\w*|wrangling|normali[sz]\w*)\b/, projects: ["car-price-pipeline"], roles: ["Smartlife", "Krutanic"] },
+  { name: "Data quality and validation", jd: /\b(data quality|validat\w+|accuracy|inconsistenc\w+|data integrity|cross-?check\w*|anomal\w+)\b/, projects: ["rag-ids-integrity", "senselink"] },
+  { name: "Machine learning models", jd: /\b(machine learning|ml models?|predictive model\w*|regression|classification|model training)\b/, projects: ["car-price-pipeline", "rag-ids-integrity", "gradscope"], roles: ["Krutanic"] },
+  {
+    name: "Telecom or network data",
+    jd: /\b(telecom\w*|e-?sim|network data|connectivity|mobile network\w*|isp)\b/,
+    projects: ["rag-ids-integrity"],
+    related: "Network-traffic datasets in his research; no telecom industry experience",
+  },
+];
+
+function capability(c: Capability, kb: KB): Requirement {
+  const ps = (c.projects ?? []).map((id) => kb.projects.find((p) => p.id === id)).filter((p) => !!p);
+  const rs = (c.roles ?? []).map((org) => kb.experience.find((r) => r.org.startsWith(org))).filter((r) => !!r);
+  const proof = [...rs.slice(0, 1).map((r) => ({ label: `${r.org.split(" ")[0]} internship`, href: "/experience" })), ...ps.slice(0, 2).map((p) => ({ label: p.title, href: `/projects#project-${p.id}` }))];
+  if (c.related && ps.length) return { skill: c.name, weight: 1, evidence: "related", proof, note: c.related, capability: true };
+  if (ps.length) return { skill: c.name, weight: 1, evidence: "proven", proof, capability: true };
+  if (rs.length) return { skill: c.name, weight: 1, evidence: "in-work", proof, capability: true };
+  return { skill: c.name, weight: 1, evidence: "gap", proof: [], capability: true };
+}
+
 export function checkFit(jdRaw: string, kb: KB): FitReport {
   const jd = jdRaw.slice(0, 12000);
   const reqs = new Map<string, Requirement>();
@@ -108,9 +156,11 @@ export function checkFit(jdRaw: string, kb: KB): FitReport {
   };
 
   for (const { text, nice } of lines(jd)) {
+    if (NOT_ASKED.test(text)) continue;
     const t = text.toLowerCase().replace(/[’]/g, "'");
     const weight: 1 | 0.5 = nice ? 0.5 : 1;
     for (const tool of toolsIn(t, kb)) add(`tool:${tool.id}`, { skill: tool.name, weight, ...toolEvidence(tool) });
+    for (const c of CAPABILITIES) if (c.jd.test(t)) add(`cap:${c.name}`, { ...capability(c, kb), weight });
     for (const s of cvHits(t, kb)) add(`cv:${s}`, { skill: s, weight, evidence: "on-cv", proof: [{ label: "CV", href: kb.resume }] });
     for (const c of COMMON) {
       if (!word(c).test(t)) continue;
@@ -148,11 +198,12 @@ export function checkFit(jdRaw: string, kb: KB): FitReport {
     .map(([id, h]) => ({ id, title: h.title, href: `/projects#project-${id}`, hits: h.hits }));
 
   const gaps = requirements.filter((r) => r.evidence === "gap").map((r) => r.skill);
-  const bandWords = { strong: "Strong fit", good: "Good fit", partial: "Partial fit", weak: "Weak fit", unclear: "Not enough to go on" }[band];
+  const bandWords = { strong: "Strong skills match", good: "Good skills match", partial: "Partial skills match", weak: "Weak skills match", unclear: "Not enough to go on" }[band];
+  const checks = facts(jd, kb).filter((f) => f.ok !== true).map((f) => f.label.toLowerCase());
   const summary =
     band === "unclear"
       ? "VT-3 couldn't find enough skills it recognises in this job description to judge the fit. Read his projects directly, or ask him."
-      : `${bandWords} (${score}/100). ${proven} of ${requirements.length} requested skills are proven in his projects${bestProjects[0] ? `; start with ${bestProjects[0].title}` : ""}.${gaps.length ? ` Not on file: ${gaps.slice(0, 4).join(", ")}.` : ""}`;
+      : `${bandWords} (${score}/100). ${proven} of ${requirements.length} things it asks for are proven in his projects${bestProjects[0] ? `; start with ${bestProjects[0].title}` : ""}.${gaps.length ? ` Not on file: ${gaps.slice(0, 4).join(", ")}.` : ""}${checks.length ? ` Check before shortlisting: ${checks.join("; ")}.` : ""}`;
 
   return { requirements, facts: facts(jd, kb), score, band, proven, total: requirements.length, bestProjects, summary };
 }

@@ -25,15 +25,16 @@ Nice to have
 
 const EVIDENCE: Record<Evidence, { label: string; c: string }> = {
   proven: { label: "Proven in a project", c: "data" },
-  "in-work": { label: "Comes up in his work", c: "agents" },
+  "in-work": { label: "Shown in his internships", c: "agents" },
+  related: { label: "Related, not direct", c: "work" },
   "on-cv": { label: "On his CV", c: "language" },
   gap: { label: "Not on file", c: "backend" },
 };
 const BAND: Record<FitReport["band"], { label: string; c: string }> = {
-  strong: { label: "Strong fit", c: "data" },
-  good: { label: "Good fit", c: "agents" },
-  partial: { label: "Partial fit", c: "work" },
-  weak: { label: "Weak fit", c: "backend" },
+  strong: { label: "Strong skills match", c: "data" },
+  good: { label: "Good skills match", c: "agents" },
+  partial: { label: "Partial skills match", c: "work" },
+  weak: { label: "Weak skills match", c: "backend" },
   unclear: { label: "Not enough to go on", c: "infra" },
 };
 
@@ -190,16 +191,17 @@ export function FitCheck({ kb, email }: { kb: KB; email: string }) {
           {report.requirements.length ? (
             <div>
               <h3 className="hud-label mb-3">
-                Skills asked for: {report.proven} of {report.total} proven in projects
+                What it asks for: {report.proven} of {report.total} proven in his projects
               </h3>
               <ul className="divide-y divide-holo-line border-y border-holo-line" data-fit-reqs>
                 {report.requirements.map((r) => (
-                  <li key={r.skill} className="grid gap-1 py-3 md:grid-cols-[13rem_9rem_1fr] md:gap-4" data-req={r.evidence}>
+                  <li key={r.skill} className="grid gap-1 py-3 md:grid-cols-[15rem_11rem_1fr] md:gap-4" data-req={r.evidence}>
                     <p className="font-semibold text-holo-strong">
                       {r.skill} <span className="hud-label ml-1 !tracking-[0.08em]">{r.weight === 1 ? "must" : "nice"}</span>
                     </p>
                     <p data-c={EVIDENCE[r.evidence].c} className="text-[0.92rem]" style={{ color: "var(--c)" }}>
                       {EVIDENCE[r.evidence].label}
+                      {r.note ? <span className="mt-0.5 block text-[0.82rem] text-holo-dim">{r.note}</span> : null}
                     </p>
                     <p className="flex flex-wrap gap-x-4 gap-y-1 text-[0.92rem]">
                       {r.proof.map((p) =>
