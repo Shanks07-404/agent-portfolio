@@ -1,0 +1,68 @@
+[
+  {
+    "id": "twintik",
+    "title": "Twintik",
+    "oneLiner": "Browser-based AI agent builder with agent-to-agent (A2A) communication.",
+    "status": "draft",
+    "tags": { "agents": 0.95, "backend": 0.75, "ml": 0.3 },
+    "summary": {
+      "recruiter": "A SaaS platform for creating AI agents through a guided wizard, with agents that can talk to each other.",
+      "engineer": "LangGraph.js three-node StateGraph on Node/Express, multi-provider LLM calls via LangChain, MongoDB for templates."
+    },
+    "trace": {
+      "goal": "Let non-technical teams configure and deploy role-specific AI agents.",
+      "plan": [
+        "5-step agent configuration wizard",
+        "Role prompt generator over an 85-role / 17-industry dataset",
+        "A2A orchestration with LangGraph.js"
+      ],
+      "tools": ["langgraph", "nodejs", "mongodb", "langchain"],
+      "result": "Working builder with A2A messaging across six LLM providers."
+    },
+    "links": {}
+  },
+  {
+    "id": "adaptive-iot-agent",
+    "title": "Agentic AI System for Adaptive Smart IoT",
+    "oneLiner": "MAPE-K control loop with a tri-layer memory for self-adaptive smart traffic.",
+    "status": "draft",
+    "tags": { "agents": 0.85, "ml": 0.7, "research": 0.8, "backend": 0.3 },
+    "summary": {
+      "recruiter": "An AI system that monitors traffic sensors and adapts its decisions using memory of past incidents.",
+      "engineer": "MAPE-K loop with episodic (SQLite+FAISS), semantic (scikit-learn clustering) and procedural (JSON playbook) memory on a Raspberry Pi 4B."
+    },
+    "trace": {
+      "goal": "Close the underspecified Knowledge layer gap in MAPE-K for IoT traffic.",
+      "plan": [
+        "Episodic → incident knowledge-graph pipeline",
+        "LLM-assisted semantic rule summarisation",
+        "Playbook scoring for procedural memory"
+      ],
+      "tools": ["python", "faiss", "scikit-learn", "opencv", "raspberry-pi"],
+      "result": "Working MAPE-K skeleton with tri-layer memory on a traffic testbed."
+    },
+    "links": {}
+  },
+  {
+    "id": "rag-ids-integrity",
+    "title": "Data-Integrity Verification for RAG-based Intrusion Detection",
+    "oneLiner": "Defending LLM intrusion detectors against knowledge-base poisoning over network telemetry.",
+    "status": "draft",
+    "tags": { "research": 0.95, "ml": 0.85, "agents": 0.3 },
+    "summary": {
+      "recruiter": "Research paper on keeping AI-based network security tools trustworthy when their data is tampered with.",
+      "engineer": "126-run sweep across 2 datasets × 3 poison rates × 3 strategies × 7 defenses, incl. a structure-aware defense with four weighted validation modules."
+    },
+    "trace": {
+      "goal": "Detect poisoned entries in RAG knowledge bases built from structured telemetry.",
+      "plan": [
+        "Poison injection on CICIDS2017 and UNSW-NB15",
+        "Seven defenses incl. structure-aware validation",
+        "Scalability and downstream detection evaluation"
+      ],
+      "tools": ["python", "pytorch", "ollama", "sentence-transformers"],
+      "result": "Full experimental pipeline and IEEE manuscript; reviews feeding a journal extension."
+    },
+    "links": {}
+  }
+]

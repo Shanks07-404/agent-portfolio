@@ -1,0 +1,14 @@
+[
+  { "id": "python", "name": "Python", "category": "language", "roles": { "ml": 0.9, "research": 0.8, "backend": 0.6, "agents": 0.7 } },
+  { "id": "pytorch", "name": "PyTorch", "category": "ml", "roles": { "ml": 0.95, "research": 0.8 } },
+  { "id": "scikit-learn", "name": "scikit-learn", "category": "ml", "roles": { "ml": 0.85, "research": 0.6 } },
+  { "id": "faiss", "name": "FAISS", "category": "data", "roles": { "agents": 0.7, "ml": 0.6 } },
+  { "id": "sentence-transformers", "name": "Sentence Transformers", "category": "ml", "roles": { "ml": 0.7, "agents": 0.6, "research": 0.6 } },
+  { "id": "ollama", "name": "Ollama", "category": "ml", "roles": { "agents": 0.6, "ml": 0.6 } },
+  { "id": "langgraph", "name": "LangGraph", "category": "agents", "roles": { "agents": 0.95, "backend": 0.4 } },
+  { "id": "langchain", "name": "LangChain", "category": "agents", "roles": { "agents": 0.85 } },
+  { "id": "nodejs", "name": "Node.js / Express", "category": "backend", "roles": { "backend": 0.9, "agents": 0.4 } },
+  { "id": "mongodb", "name": "MongoDB", "category": "backend", "roles": { "backend": 0.8 } },
+  { "id": "opencv", "name": "OpenCV", "category": "ml", "roles": { "ml": 0.6, "research": 0.4 } },
+  { "id": "raspberry-pi", "name": "Raspberry Pi", "category": "hardware", "roles": { "research": 0.5, "backend": 0.2 } }
+]

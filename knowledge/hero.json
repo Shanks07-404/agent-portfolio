@@ -1,0 +1,7 @@
+{
+  "default": { "subtitle": "ML & Agentic AI Engineer · data → models → agents", "boot": "operator unknown · default policy" },
+  "ml": { "subtitle": "ML Engineer · telemetry → models → production", "boot": "operator profile · ML engineering" },
+  "agents": { "subtitle": "Agentic AI Engineer · MAPE-K loops, memory, A2A", "boot": "operator profile · agentic systems" },
+  "backend": { "subtitle": "Backend Engineer · APIs and orchestration for AI systems", "boot": "operator profile · backend" },
+  "research": { "subtitle": "AI Researcher · robust retrieval and self-adaptive systems", "boot": "operator profile · research" }
+}

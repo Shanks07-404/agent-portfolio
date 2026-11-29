@@ -1,0 +1,17 @@
+{
+  "langgraph": [{ "project": "twintik", "label": "Three-node StateGraph powering A2A messaging" }],
+  "langchain": [{ "project": "twintik", "label": "Multi-provider LLM calls (6 providers)" }],
+  "nodejs": [{ "project": "twintik", "label": "Express backend for agent orchestration" }],
+  "mongodb": [{ "project": "twintik", "label": "Template storage" }],
+  "faiss": [{ "project": "adaptive-iot-agent", "label": "Episodic memory vector index" }],
+  "scikit-learn": [{ "project": "adaptive-iot-agent", "label": "Semantic memory clustering" }],
+  "opencv": [{ "project": "adaptive-iot-agent", "label": "Traffic camera pipeline on Raspberry Pi" }],
+  "raspberry-pi": [{ "project": "adaptive-iot-agent", "label": "Edge testbed (Pi 4B + GPIO)" }],
+  "pytorch": [{ "project": "rag-ids-integrity", "label": "Activation-analysis defense baseline" }],
+  "ollama": [{ "project": "rag-ids-integrity", "label": "Local LLM for the RAG detector" }],
+  "sentence-transformers": [{ "project": "rag-ids-integrity", "label": "all-MiniLM-L6-v2 retrieval embeddings" }],
+  "python": [
+    { "project": "adaptive-iot-agent", "label": "MAPE-K skeleton" },
+    { "project": "rag-ids-integrity", "label": "126-run experiment pipeline" }
+  ]
+}
