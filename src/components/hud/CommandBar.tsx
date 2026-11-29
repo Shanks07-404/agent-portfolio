@@ -10,6 +10,8 @@ import { assistant, useAssistant } from "./assistant";
 import { track } from "@/lib/analytics/client";
 import { classify, SOURCE_LABEL } from "@/lib/analytics/sources";
 import { companyMention, intent, MODULES, OPEN_LINES, roleMention, type CompanyRef, type ModuleId } from "./modules";
+import { ask, type KB } from "@/lib/vt3/ask";
+import Link from "next/link";
 
 /** Where the visitor came from, in words VT-3 can say. */
 function arrivedFrom(): string | null {
@@ -18,10 +20,10 @@ function arrivedFrom(): string | null {
   return src === "direct" || src === "company" || src === "other" ? null : SOURCE_LABEL[src];
 }
 
-const SUGGEST = ["Show projects", "I'm a recruiter", "What have I seen?", "Research", "Send CV", "Who are you?"];
+const SUGGEST = ["Does he know RAG?", "When does he graduate?", "I'm a recruiter", "Show projects", "What have I seen?", "Send CV"];
 
 /** VT-3's voice and the visitor's command line. */
-export function CommandBar({ resume, totalMissions, companies }: { resume: string; totalMissions: number; companies: CompanyRef[] }) {
+export function CommandBar({ resume, totalMissions, companies, kb }: { resume: string; totalMissions: number; companies: CompanyRef[]; kb: KB }) {
   const router = useRouter();
   const path = usePathname();
   const { log, typed, speaking } = useAssistant();
@@ -90,6 +92,13 @@ export function CommandBar({ resume, totalMissions, companies }: { resume: strin
       assistant.say(`Noted: ${named}. I don't have a briefing prepared for ${named} yet. Which role are you hiring for: ML, agents, backend or research? I'll tune everything to it.`);
       return;
     }
+    // Questions about him: answered from his knowledge base, never guessed.
+    const answer = ask(t, kb);
+    if (answer) {
+      track({ t: "cmd", k: answer.kind === "unknown" ? "unknown" : "ask" });
+      assistant.say(answer.text, answer.links);
+      return;
+    }
     const role = roleMention(t);
     if (role) {
       track({ t: "cmd", k: "role" });
@@ -147,18 +156,31 @@ export function CommandBar({ resume, totalMissions, companies }: { resume: strin
             const last = i === recent.length - 1;
             const text = last && m.from === "vt3" ? typed : m.text;
             return (
-              <p
-                key={m.id}
-                className={`text-[0.95rem] leading-snug ${last ? "line-clamp-3 text-holo-strong lg:line-clamp-none" : "hidden text-holo-dim lg:block"}`}
-                data-msg={m.from}
-              >
-                <span className={`hud mr-2 text-[0.75rem] tracking-[0.16em] ${m.from === "you" ? "text-amber" : "text-holo"}`}>
-                  {m.from === "you" ? "YOU" : "VT-3"} ›
-                </span>
-                <span aria-hidden={last && m.from === "vt3"}>{text}</span>
-                {last && m.from === "vt3" ? <span className="sr-only">{m.text}</span> : null}
-                {last && speaking ? <span className="blink ml-0.5 text-holo">▍</span> : null}
-              </p>
+              <div key={m.id} data-msg={m.from} className={last ? "" : "hidden lg:block"}>
+                <p className={`text-[0.95rem] leading-snug ${last ? "line-clamp-4 text-holo-strong lg:line-clamp-none" : "text-holo-dim"}`}>
+                  <span className={`hud mr-2 text-[0.75rem] tracking-[0.16em] ${m.from === "you" ? "text-amber" : "text-holo"}`}>
+                    {m.from === "you" ? "YOU" : "VT-3"} ›
+                  </span>
+                  <span aria-hidden={last && m.from === "vt3"}>{text}</span>
+                  {last && m.from === "vt3" ? <span className="sr-only">{m.text}</span> : null}
+                  {last && speaking ? <span className="blink ml-0.5 text-holo">▍</span> : null}
+                </p>
+                {last && !speaking && m.links?.length ? (
+                  <p className="mt-1.5 flex flex-wrap gap-x-4 gap-y-1" data-msg-links>
+                    {m.links.map((l) =>
+                      l.href.startsWith("/") && !l.href.endsWith(".pdf") ? (
+                        <Link key={l.href} href={l.href} className="link text-[0.88rem]">
+                          {l.label}
+                        </Link>
+                      ) : (
+                        <a key={l.href} href={l.href} className="link text-[0.88rem]" {...(l.href.endsWith(".pdf") ? { download: "" } : {})}>
+                          {l.label}
+                        </a>
+                      ),
+                    )}
+                  </p>
+                ) : null}
+              </div>
             );
           })}
         </div>
@@ -182,9 +204,9 @@ export function CommandBar({ resume, totalMissions, companies }: { resume: strin
               value={value}
               onChange={(e) => setValue(e.target.value)}
               maxLength={200}
-              placeholder="Ask VT-3: projects, skills, research, contact…"
+              placeholder="Ask about Vrushank: skills, projects, graduation…"
               autoComplete="off"
-              className="h-11 flex-1 bg-transparent text-[0.95rem] text-holo-strong placeholder:text-holo-dim focus:outline-none"
+              className="h-11 flex-1 bg-transparent text-[0.95rem] text-holo-strong placeholder:text-holo-dim focus:outline-none focus-visible:outline-none"
             />
             <button type="submit" className="hud text-[0.75rem] uppercase tracking-[0.16em] text-holo hover:text-amber">
               Send

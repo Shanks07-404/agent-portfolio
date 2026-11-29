@@ -1,4 +1,5 @@
-import { CATEGORY_NAMES, type View } from "@/lib/view";
+import { CATEGORY_NAMES, KIND_NAMES, type View } from "@/lib/view";
+import { ProjectLink, ToolChip } from "@/components/ui/Tags";
 
 export function About({ view }: { view: View }) {
   return (
@@ -12,85 +13,107 @@ export function About({ view }: { view: View }) {
 
 export function Experience({ view }: { view: View }) {
   return (
-    <ol className="space-y-10">
-      {view.experience.map((e) => (
-        <li key={e.id} className="grid gap-2 md:grid-cols-[10rem_1fr] md:gap-8">
-          <p className="w-condensed num pt-1 text-ink-soft">
-            {e.period}
-            {e.mode ? <span className="block">{e.mode}</span> : null}
-          </p>
-          <div>
-            <h3 className="w-semi text-xl font-bold leading-tight">{e.role}</h3>
-            <p className="font-medium">{e.org}</p>
-            <ul className="mt-3 max-w-[70ch] list-[square] space-y-2 pl-5 marker:text-ink-soft">
-              {e.bullets.map((b) => (
-                <li key={b}>{b}</li>
-              ))}
-            </ul>
-            {e.projects.length ? (
-              <p className="mt-3 text-[0.95rem]">
-                Traces:{" "}
-                {e.projects.map((pid, i) => (
-                  <span key={pid}>
-                    {i ? ", " : ""}
-                    <a className="link" href={`#project-${pid}`}>
-                      {view.projectById.get(pid)?.title}
-                    </a>
-                  </span>
+    <ol className="space-y-12">
+      {view.experience.map((e) => {
+        const linked = e.projects.map((pid) => view.projectById.get(pid)).filter((p) => !!p);
+        const stack = [...new Set(linked.flatMap((p) => p.trace.tools))];
+        return (
+          <li key={e.id} data-experience={e.id} data-c="work" className="rail grid gap-2 pl-5 md:grid-cols-[10rem_1fr] md:gap-8">
+            <div className="pt-1">
+              <p className="num text-holo">{e.period}</p>
+              {e.mode ? <p className="text-holo-dim">{e.mode}</p> : null}
+            </div>
+            <div>
+              <h3 className="hud text-[1.3rem] font-semibold leading-tight tracking-[0.03em] text-holo-strong">{e.role}</h3>
+              <p className="mt-0.5 font-medium" style={{ color: "var(--c)" }}>{e.org}</p>
+              <ul className="mt-3 max-w-[70ch] list-[square] space-y-2 pl-5 marker:text-holo-dim">
+                {e.bullets.map((b) => (
+                  <li key={b}>{b}</li>
                 ))}
-              </p>
-            ) : null}
-          </div>
-        </li>
-      ))}
+              </ul>
+              {stack.length ? (
+                <div className="mt-4">
+                  <p className="hud-label mb-2">Used</p>
+                  <div className="flex flex-wrap gap-1.5">
+                    {stack.map((t) => (
+                      <ToolChip key={t} id={t} view={view} />
+                    ))}
+                  </div>
+                </div>
+              ) : null}
+              {linked.length ? (
+                <div className="mt-4">
+                  <p className="hud-label mb-2">Projects from this role</p>
+                  <ul className="flex flex-wrap gap-x-6 gap-y-1">
+                    {linked.map((p) => (
+                      <li key={p.id}>
+                        <ProjectLink p={p} />
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              ) : null}
+            </div>
+          </li>
+        );
+      })}
     </ol>
   );
 }
 
 export function Skills({ view }: { view: View }) {
   return (
-    <div className="space-y-10">
-      {view.toolsByCategory.map(([cat, tools]) => (
-        <div key={cat}>
-          <h3 className="w-semi mb-2 text-lg font-bold">{CATEGORY_NAMES[cat]}</h3>
-          <div className="overflow-x-auto">
-            <table className="spec">
-              <thead>
-                <tr>
-                  <th scope="col" className="w-[34%]">Tool</th>
-                  <th scope="col">Used in</th>
-                </tr>
-              </thead>
-              <tbody>
-                {tools.map((t) => {
-                  const uses = view.usage.get(t.id) ?? [];
-                  return (
-                    <tr key={t.id} id={`tool-${t.id}`} data-tool={t.id} className="target:bg-sheet">
-                      <th scope="row" className="font-semibold">{t.name}</th>
-                      <td>
-                        {uses.length ? (
-                          <ul className="space-y-0.5">
-                            {uses.map(({ project, label }) => (
-                              <li key={project.id}>
-                                <a className="link" href={`#project-${project.id}`}>
-                                  {project.title}
-                                </a>
-                                {label ? <span className="text-ink-soft">: {label}</span> : null}
-                              </li>
-                            ))}
-                          </ul>
-                        ) : (
-                          <span className="text-ink-soft">Listed on CV; no public trace yet</span>
-                        )}
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
-        </div>
-      ))}
+    <div>
+      {/* Legend: what each colour means, and a jump to that group. */}
+      <nav aria-label="Skill categories" className="flex flex-wrap gap-2" data-skill-legend>
+        {view.toolsByCategory.map(([cat, tools]) => (
+          <a key={cat} href={`#cat-${cat}`} data-c={cat} className="chip !text-[0.8rem]">
+            {CATEGORY_NAMES[cat]} <span className="num opacity-70">{tools.length}</span>
+          </a>
+        ))}
+      </nav>
+      <p className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-[0.85rem] text-holo-dim" data-kind-key>
+        <span>Square next to a project = its type:</span>
+        {(["work", "research", "personal", "hackathon"] as const).map((k) => (
+          <span key={k} data-c={k} className="inline-flex items-center gap-1.5">
+            <span className="swatch !size-2" aria-hidden />
+            {KIND_NAMES[k]}
+          </span>
+        ))}
+      </p>
+
+      <div className="mt-10 space-y-12">
+        {view.toolsByCategory.map(([cat, tools]) => (
+          <section key={cat} id={`cat-${cat}`} data-c={cat} data-skill-cat={cat} className="rail scroll-mt-28 pl-5">
+            <h3 className="hud flex items-center gap-3 text-[1.15rem] font-semibold tracking-[0.06em]" style={{ color: "var(--c)" }}>
+              <span className="swatch" aria-hidden /> {CATEGORY_NAMES[cat]}
+              <span className="hud-label !tracking-[0.12em]">{tools.length} tools</span>
+            </h3>
+            <ul className="mt-4 divide-y divide-holo-line border-y border-holo-line">
+              {tools.map((t) => {
+                const uses = view.usage.get(t.id) ?? [];
+                return (
+                  <li key={t.id} id={`tool-${t.id}`} data-tool={t.id} className="grid scroll-mt-28 gap-1 py-3 target:bg-[color-mix(in_oklab,var(--c)_10%,transparent)] md:grid-cols-[14rem_1fr] md:gap-6">
+                    <p className="font-semibold" style={{ color: "var(--c)" }}>{t.name}</p>
+                    {uses.length ? (
+                      <ul className="space-y-1 text-[0.95rem]">
+                        {uses.map(({ project, label }) => (
+                          <li key={project.id}>
+                            <ProjectLink p={project} />
+                            {label ? <span className="text-holo-dim">: {label}</span> : null}
+                          </li>
+                        ))}
+                      </ul>
+                    ) : (
+                      <p className="text-[0.95rem] text-holo-dim">On his CV; no public project shows it yet.</p>
+                    )}
+                  </li>
+                );
+              })}
+            </ul>
+          </section>
+        ))}
+      </div>
     </div>
   );
 }
@@ -111,7 +134,7 @@ export function Evals({ view }: { view: View }) {
             <tr key={e.benchmark}>
               <th scope="row" className="font-normal">
                 {e.project ? (
-                  <a className="link" href={`#project-${e.project}`}>{e.benchmark}</a>
+                  <a className="link" href={`/projects#project-${e.project}`}>{e.benchmark}</a>
                 ) : (
                   e.benchmark
                 )}
@@ -143,10 +166,10 @@ export function Limitations({ view }: { view: View }) {
               <dd className="inline">{l.fix}</dd>
             </div>
           </dl>
-          {l.project ? (
-            <a className="link mt-3 inline-block text-[0.95rem]" href={`#project-${l.project}`}>
-              {view.projectById.get(l.project)?.title}
-            </a>
+          {l.project && view.projectById.get(l.project) ? (
+            <p className="mt-3 text-[0.95rem]">
+              <ProjectLink p={view.projectById.get(l.project)!} />
+            </p>
           ) : null}
         </li>
       ))}

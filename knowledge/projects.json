@@ -41,7 +41,7 @@
     "id": "rag-ids-integrity",
     "title": "Data-integrity verification for RAG intrusion detection",
     "kind": "research",
-    "org": "MSN 2026 submission, not accepted",
+    "org": "Undergraduate research",
     "period": "2026",
     "oneLiner": "A structure-aware detector that catches poisoned entries in RAG knowledge bases built from network telemetry.",
     "status": "final",

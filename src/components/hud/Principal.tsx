@@ -17,9 +17,24 @@ export function Principal({ view }: { view: View }) {
         <p className="hud-label">VT-3 works for</p>
         <h1 className="hud glow mt-2 text-[1.9rem] font-semibold leading-tight tracking-[0.04em] text-holo-strong">{agent.name}</h1>
         <p className="mt-1 text-holo">{agent.role}</p>
-        <p className="mt-1 text-[0.92rem] text-holo-dim">
-          {agent.education.degree}, {agent.education.school}
-        </p>
+        <dl className="mt-3 space-y-1 text-[0.92rem]" data-facts>
+          <div className="flex gap-2">
+            <dt className="sr-only">Education</dt>
+            <dd className="text-holo-strong/90">
+              {agent.education.degree}, {agent.education.school}
+            </dd>
+          </div>
+          <div className="flex gap-2">
+            <dt className="text-holo-dim">Graduates</dt>
+            <dd className="text-holo-strong/90">{agent.education.graduation}</dd>
+          </div>
+          <div className="flex gap-2">
+            <dt className="text-holo-dim">Location</dt>
+            <dd className="text-holo-strong/90">
+              {agent.location}. {agent.workRights}.
+            </dd>
+          </div>
+        </dl>
         <p className="hud mt-4 flex items-center gap-2 text-[0.8rem] uppercase tracking-[0.14em] text-amber">
           <span className="size-2 rotate-45 bg-amber" /> {agent.availability}
         </p>

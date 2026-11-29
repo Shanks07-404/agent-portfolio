@@ -1,38 +1,24 @@
 "use client";
 
-import { useEffect, useState } from "react";
 import { PERSONA_CONFIG, PERSONAS, type Persona } from "@/lib/vt3/personas";
 import { profileStore, ROLE_WORDS, topInterests, useProfile } from "@/lib/vt3/profile";
 import { coverage, MODULE_WORDS, seenModules, sessions, studiedMissions, TRACKED_MODULES, useSessions } from "@/lib/vt3/session";
 import { companyStore, roleStore } from "@/lib/vt3/company";
 import { assistant } from "./assistant";
 
-type Scan = { device: string; tz: string; source: string };
-
 function Row({ k, v, accent }: { k: string; v: string; accent?: boolean }) {
   return (
-    <div className="flex items-baseline gap-2 text-[0.82rem]">
-      <dt className="hud shrink-0 uppercase tracking-[0.12em] text-holo-dim">{k}</dt>
+    <div className="flex items-baseline gap-2 text-[0.85rem]">
+      <dt className="hud shrink-0 uppercase tracking-[0.08em] text-holo-dim">{k}</dt>
       <span aria-hidden className="mb-1 flex-1 border-b border-dotted border-holo-line" />
-      <dd className={`hud num text-right uppercase tracking-[0.08em] ${accent ? "text-amber" : "text-holo"}`}>{v}</dd>
+      <dd className={`hud num text-right uppercase tracking-[0.06em] ${accent ? "text-amber" : "text-holo"}`}>{v}</dd>
     </div>
   );
 }
 
-/** Time on site, ticking on its own so nothing else re-renders. */
-function SessionClock() {
-  const [secs, setSecs] = useState(0);
-  useEffect(() => {
-    const t0 = Date.now();
-    const id = window.setInterval(() => setSecs(Math.floor((Date.now() - t0) / 1000)), 1000);
-    return () => window.clearInterval(id);
-  }, []);
-  return <Row k="Time here" v={`${String(Math.floor(secs / 60)).padStart(2, "0")}:${String(secs % 60).padStart(2, "0")}`} />;
-}
-
 /**
- * What VT-3 can see about the visitor, live and honest. Everything here
- * stays in the visitor's browser.
+ * Who the visitor is (if they say) and what they've covered so far.
+ * Everything here stays in the visitor's browser.
  */
 export function OperatorScan({ totalMissions }: { totalMissions: number }) {
   const profile = useProfile();
@@ -40,26 +26,6 @@ export function OperatorScan({ totalMissions }: { totalMissions: number }) {
   const cur = history.at(-1);
   const pct = coverage(history, totalMissions);
   const seen = seenModules(history);
-  const [scan, setScan] = useState<Scan | null>(null);
-
-  useEffect(() => {
-    const first = window.setTimeout(() => {
-      let source = "Direct";
-      try {
-        if (document.referrer) {
-          const host = new URL(document.referrer).hostname.replace(/^www\./, "");
-          if (host !== location.hostname) source = host;
-        }
-      } catch {}
-      setScan({
-        device: matchMedia("(pointer: coarse)").matches ? "Touch" : "Desktop",
-        tz: Intl.DateTimeFormat().resolvedOptions().timeZone?.split("/").pop()?.replace(/_/g, " ") ?? "Not sure yet",
-        source,
-      });
-    }, 0);
-    return () => window.clearTimeout(first);
-  }, []);
-
   const identify = (p: Persona) => {
     profileStore.setPersona(p);
     assistant.say(PERSONA_CONFIG[p].ack);
@@ -77,19 +43,6 @@ export function OperatorScan({ totalMissions }: { totalMissions: number }) {
 
   return (
     <div className="space-y-4" data-scan>
-      <section className="holo-panel p-5" aria-label="About your visit">
-        <p className="hud-label">About your visit</p>
-        <dl className="mt-3 space-y-1.5">
-          <Row k="Device" v={scan?.device ?? "…"} />
-          <Row k="Time zone" v={scan?.tz ?? "…"} />
-          <Row k="Came from" v={scan?.source ?? "…"} />
-          <SessionClock />
-          <Row k="You are" v={profile.persona ? PERSONA_CONFIG[profile.persona].label : "Not sure yet"} accent={!!profile.persona} />
-          <Row k="Interested in" v={interests.length ? interests.map((r) => ROLE_WORDS[r]).join(", ") : "Still learning"} />
-          <Row k="Visits" v={String(Math.max(1, history.length))} />
-        </dl>
-      </section>
-
       <section className="holo-panel p-5" aria-label="Who are you?">
         <p className="hud-label">Who are you?</p>
         <div className="mt-3 grid grid-cols-2 gap-2">
@@ -128,8 +81,11 @@ export function OperatorScan({ totalMissions }: { totalMissions: number }) {
           ))}
         </div>
         <dl className="mt-4 space-y-1.5">
+          <Row k="You are" v={profile.persona ? PERSONA_CONFIG[profile.persona].label : "Not sure yet"} accent={!!profile.persona} />
+          <Row k="Interested in" v={interests.length ? interests.map((r) => ROLE_WORDS[r]).join(", ") : "Still learning"} />
           <Row k="Sections" v={`${seen.length} of ${TRACKED_MODULES.length}`} />
           <Row k="Projects read" v={`${studiedMissions(history).length} of ${totalMissions}`} />
+          <Row k="Visits" v={String(Math.max(1, history.length))} />
         </dl>
         {cur && Object.keys(cur.modules).length ? (
           <>

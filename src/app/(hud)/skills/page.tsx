@@ -8,7 +8,7 @@ export const metadata: Metadata = { title: "Skills" };
 export default function SkillsPage() {
   const view = buildView();
   return (
-    <Panel code="M-03" title="Skills" agent="tool registry">
+    <Panel code="M-03" title="Skills" agent="grouped by area, with where each was used">
       <Skills view={view} />
     </Panel>
   );

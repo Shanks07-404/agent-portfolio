@@ -43,7 +43,7 @@ export const PERSONA_CONFIG: Record<Persona, PersonaConfig> = {
   engineer: {
     label: "Engineer",
     chip: "I'm an engineer",
-    ack: "Engineer. I'll skip the adjectives and open the execution traces: architecture, tools, what broke.",
+    ack: "Engineer. I'll skip the adjectives and open how each project was built: architecture, tools, what broke.",
     briefIntro: "Traces are open by default. Repos are linked where the code is public.",
     order: ["agent-builder-platform", "gradscope", "rag-ids-integrity", "fourierlens", "enterprise-sso"],
     notes: {

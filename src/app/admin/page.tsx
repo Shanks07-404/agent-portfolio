@@ -46,7 +46,7 @@ function insights(t: Record<string, number>) {
   const rec = t["persona:recruiter"] ?? 0;
   if (rec >= 3 && pct(t.cv ?? 0, rec) < 30) out.push(`Recruiters identify themselves but few download the CV (${t.cv ?? 0} downloads for ${rec} recruiters). Put the CV button in VT-3's reply to recruiters.`);
   const cmds = group(t, "cmd:").reduce((a, [, v]) => a + v, 0);
-  if (cmds >= 5 && pct(t["cmd:unknown"] ?? 0, cmds) > 25) out.push(`${pct(t["cmd:unknown"] ?? 0, cmds)}% of commands weren't understood. Time to teach VT-3 a few new intents.`);
+  if (cmds >= 5 && pct(t["cmd:unknown"] ?? 0, cmds) > 25) out.push(`${pct(t["cmd:unknown"] ?? 0, cmds)}% of questions weren't answerable from your data. Add the missing facts to the knowledge base.`);
   const tailored = group(t, "company:").reduce((a, [, v]) => a + v, 0);
   const [topSrc, topN] = group(t, "src:")[0] ?? [];
   if (topSrc && topSrc !== "company" && topSrc !== "direct" && pct(topN, visits) > 40 && tailored === 0)
@@ -225,7 +225,7 @@ async function Dashboard({ searchParams }: { searchParams: PageProps<"/admin">["
         <Table title="Roles they were hiring for" rows={group(t, "role:").map(([r, v]) => [r === "research" ? "research_role" : r, v])} />
         <Table title="Tailored links opened" rows={companies} />
         <Table title="Most-studied missions" rows={group(t, "mission:").map(([id, v]) => [titles[id] ?? id, v])} />
-        <Table title="Execution traces opened" rows={group(t, "trace:").map(([id, v]) => [titles[id] ?? id, v])} />
+        <Table title="Build details opened" rows={group(t, "trace:").map(([id, v]) => [titles[id] ?? id, v])} />
         <Table title="What they asked VT-3" rows={group(t, "cmd:")} total={group(t, "cmd:").reduce((a, [, v]) => a + v, 0)} />
         <Table title="Devices" rows={group(t, "dev:")} total={visits} />
       </div>

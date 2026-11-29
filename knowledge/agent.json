@@ -13,12 +13,45 @@
   "education": {
     "school": "BITS Pilani, Dubai Campus",
     "degree": "B.E. Computer Science",
-    "period": "2024 – present"
+    "period": "2024 – Aug 2028",
+    "graduation": "Aug 2028"
   },
   "contact": {
     "email": "vrushank.works@gmail.com",
     "github": "https://github.com/Shanks07-404",
     "linkedin": "https://www.linkedin.com/in/vrushanktipnis13",
     "resume": "/Vrushank_Tipnis_CV.pdf"
-  }
+  },
+  "workRights": "Open to roles in the UAE",
+  "highlights": [
+    {
+      "stat": "7",
+      "label": "LLM providers behind one adapter in a production multi-agent builder",
+      "project": "agent-builder-platform"
+    },
+    {
+      "stat": "2×",
+      "label": "1st place at hackathons (Space Week x Supernova, ThinkAI'24)",
+      "project": "project-hermes"
+    },
+    {
+      "stat": "5",
+      "label": "baseline defenses beaten on false positives in his RAG-poisoning research",
+      "project": "rag-ids-integrity"
+    }
+  ],
+  "alsoOnCV": [
+    "Multi-agent orchestration",
+    "Regression",
+    "Feature engineering",
+    "EDA",
+    "Outlier detection",
+    "Hyperparameter tuning",
+    "CNNs",
+    "Sensor fusion",
+    "Matplotlib",
+    "Seaborn",
+    "Jupyter",
+    "RESTful APIs"
+  ]
 }

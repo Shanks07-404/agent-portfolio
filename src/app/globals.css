@@ -16,6 +16,19 @@
   --amber: #ffb547;
   --glow: 0 0 12px rgba(127, 220, 255, 0.35);
 
+  /* Category colours. Skills by area; projects by type. Labels always carry the meaning too. */
+  --cat-agents: #7fdcff;
+  --cat-ml: #b9a3ff;
+  --cat-data: #5fe3b0;
+  --cat-backend: #ff9f73;
+  --cat-frontend: #ff86be;
+  --cat-language: #dbe4ec;
+  --cat-infra: #98a9b8;
+  --kind-work: #ffb547;
+  --kind-research: #b9a3ff;
+  --kind-personal: #5fe3b0;
+  --kind-hackathon: #ff86be;
+
   /* legacy token names used by shared components */
   --vellum: var(--bg);
   --sheet: var(--panel);
@@ -82,6 +95,7 @@ body::before {
 
 ::selection { background: var(--holo); color: var(--bg); }
 :focus-visible { outline: 2px solid var(--amber); outline-offset: 3px; }
+#vt3-input:focus-visible { outline: none; } /* the command box shows focus with its own glowing border */
 
 /* Component classes live in the components layer so Tailwind utilities can override them. */
 @layer components {
@@ -89,8 +103,8 @@ body::before {
 .hud { font-family: var(--font-hud), var(--font-archivo), sans-serif; letter-spacing: 0.06em; }
 .hud-label {
   font-family: var(--font-hud), sans-serif;
-  font-size: 0.75rem;
-  letter-spacing: 0.18em;
+  font-size: 0.78rem;
+  letter-spacing: 0.14em;
   text-transform: uppercase;
   color: var(--holo-dim);
 }
@@ -171,6 +185,54 @@ button.link { color: var(--holo); text-decoration: underline; text-underline-off
 .spec th, .spec td { text-align: left; vertical-align: top; padding: 0.55rem 0.75rem 0.55rem 0; border-bottom: 1px solid var(--holo-line); }
 .spec thead th { font-family: var(--font-hud), sans-serif; font-weight: 500; font-size: 0.72rem; letter-spacing: 0.16em; text-transform: uppercase; color: var(--holo-dim); }
 
+/* ---- category colour system: set data-c on any element, children read var(--c) ---- */
+[data-c] { --c: var(--holo); }
+[data-c="agents"] { --c: var(--cat-agents); }
+[data-c="ml"] { --c: var(--cat-ml); }
+[data-c="data"] { --c: var(--cat-data); }
+[data-c="backend"] { --c: var(--cat-backend); }
+[data-c="frontend"] { --c: var(--cat-frontend); }
+[data-c="language"] { --c: var(--cat-language); }
+[data-c="infra"] { --c: var(--cat-infra); }
+[data-c="work"] { --c: var(--kind-work); }
+[data-c="research"] { --c: var(--kind-research); }
+[data-c="personal"] { --c: var(--kind-personal); }
+[data-c="hackathon"] { --c: var(--kind-hackathon); }
+
+/* Skill / tool chip: outlined, with a dot. */
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  border: 1px solid color-mix(in oklab, var(--c) 45%, transparent);
+  background: color-mix(in oklab, var(--c) 10%, transparent);
+  color: var(--c);
+  padding: 0 0.5rem;
+  font-family: var(--font-hud), sans-serif;
+  font-size: 0.75rem;
+  letter-spacing: 0.06em;
+  line-height: 1.6rem;
+  transition: background-color 150ms;
+}
+.chip::before { content: ""; width: 0.45rem; height: 0.45rem; border-radius: 50%; background: var(--c); flex: none; }
+a.chip:hover { background: color-mix(in oklab, var(--c) 24%, transparent); }
+
+/* Project type badge: solid, so it never reads as a skill chip. */
+.badge {
+  display: inline-block;
+  background: var(--c);
+  color: var(--bg);
+  padding: 0 0.5rem;
+  font-family: var(--font-hud), sans-serif;
+  font-weight: 600;
+  font-size: 0.72rem;
+  letter-spacing: 0.1em;
+  line-height: 1.4rem;
+  text-transform: uppercase;
+}
+.swatch { display: inline-block; width: 0.7rem; height: 0.7rem; background: var(--c); box-shadow: 0 0 8px color-mix(in oklab, var(--c) 60%, transparent); flex: none; }
+.rail { box-shadow: inset 3px 0 0 var(--c); }
+
 details > summary { cursor: pointer; list-style: none; }
 details > summary::-webkit-details-marker { display: none; }
 details > summary .chev { transition: transform 150ms; display: inline-block; }
@@ -243,8 +305,8 @@ html[data-module] .hud-shell .core-wrap {
   left: 50%;
   top: 52%;
   /* same pixel size as on the home page, so the WebGL canvas never resizes; grow with scale */
-  width: 22rem;
-  scale: 2.4;
+  width: 11rem;
+  scale: 4.8;
   max-width: none;
   translate: -50% -50%;
   opacity: 0.18;
@@ -252,10 +314,10 @@ html[data-module] .hud-shell .core-wrap {
   z-index: 0;
 }
 @media (min-width: 640px) {
-  html[data-module] .hud-shell .core-wrap { width: 30rem; scale: 2; }
+  html[data-module] .hud-shell .core-wrap { width: 26rem; scale: 2.3; }
 }
 @media (min-width: 1024px) {
-  html[data-module] .hud-shell .core-wrap { width: min(100%, calc(100svh - 14rem)); scale: 1.5; }
+  html[data-module] .hud-shell .core-wrap { width: min(100%, calc(100svh - 16rem), 40rem); scale: 1.6; }
 }
 html[data-module] .hud-shell [data-core] nav,
 html[data-module] .hud-shell [data-core] .hud { display: none; }
@@ -275,3 +337,14 @@ html[data-persona="recruiter"] .persona-badge::before { content: "Sorted for: re
 html[data-persona="engineer"] .persona-badge::before { content: "Sorted for: engineer · traces open"; }
 html[data-persona="researcher"] .persona-badge::before { content: "Sorted for: researcher"; }
 html[data-persona="curious"] .persona-badge::before { content: "Sorted for: the curious"; }
+
+/* Projects filter (KindFilter sets data-filter on the grid). */
+[data-missions][data-filter="work"] .mission:not([data-c="work"]),
+[data-missions][data-filter="research"] .mission:not([data-c="research"]),
+[data-missions][data-filter="personal"] .mission:not([data-c="personal"]),
+[data-missions][data-filter="hackathon"] .mission:not([data-c="hackathon"]) { display: none; }
+
+/* Briefly highlight the target of an in-site link. */
+@keyframes target-flash { from { box-shadow: inset 0 0 0 1.5px var(--c, var(--holo)), 0 0 18px color-mix(in oklab, var(--c, var(--holo)) 45%, transparent); } to { box-shadow: inset 0 0 0 0 transparent; } }
+.target-flash { animation: target-flash 1.5s ease-out; }
+@media (prefers-reduced-motion: reduce) { .target-flash { animation: none; } }

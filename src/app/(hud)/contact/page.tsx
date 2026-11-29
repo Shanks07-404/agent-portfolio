@@ -9,7 +9,7 @@ export const metadata: Metadata = { title: "Contact" };
 export default function ContactPage() {
   const view = buildView();
   return (
-    <Panel code="M-05" title="Contact" agent="uplink">
+    <Panel code="M-05" title="Contact" agent="email is fastest">
       <About view={view} />
       <div className="mt-10">
         <Contact view={view} />

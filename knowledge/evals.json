@@ -24,13 +24,6 @@
     "project": "rag-ids-integrity"
   },
   {
-    "benchmark": "MSN 2026 (Mobility, Sensing and Networking)",
-    "score": "Not accepted",
-    "context": "Reviews now shaping the next version, built on a physical IoT testbed",
-    "project": "rag-ids-integrity",
-    "status": "final"
-  },
-  {
     "benchmark": "LLM providers behind one adapter",
     "score": "7",
     "context": "OpenAI, Anthropic, Gemini, Groq, Mistral, Azure OpenAI, DeepSeek",

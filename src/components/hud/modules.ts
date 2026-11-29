@@ -1,11 +1,11 @@
 import type { Persona } from "@/lib/vt3/personas";
 
 export const MODULES = [
-  { id: "projects", href: "/projects", label: "Projects", code: "M-01", agent: "mission files" },
-  { id: "experience", href: "/experience", label: "Experience", code: "M-02", agent: "service record" },
-  { id: "skills", href: "/skills", label: "Skills", code: "M-03", agent: "tool registry" },
-  { id: "research", href: "/research", label: "Research", code: "M-04", agent: "lab notes" },
-  { id: "contact", href: "/contact", label: "Contact", code: "M-05", agent: "uplink" },
+  { id: "projects", href: "/projects", label: "Projects", code: "M-01", agent: "what he has built" },
+  { id: "experience", href: "/experience", label: "Experience", code: "M-02", agent: "internships" },
+  { id: "skills", href: "/skills", label: "Skills", code: "M-03", agent: "by area" },
+  { id: "research", href: "/research", label: "Research", code: "M-04", agent: "papers and results" },
+  { id: "contact", href: "/contact", label: "Contact", code: "M-05", agent: "email" },
 ] as const;
 
 export type ModuleId = (typeof MODULES)[number]["id"];
@@ -14,16 +14,16 @@ export type ModuleId = (typeof MODULES)[number]["id"];
 export const OPEN_LINES: Record<ModuleId, (p: Persona | null) => string> = {
   projects: (p) =>
     p === "recruiter"
-      ? "Mission files, sorted for a recruiter: industry work and wins first."
+      ? "Projects, sorted for a recruiter: industry work and wins first."
       : p === "engineer"
-        ? "Mission files with execution traces open. Architecture, tools, results."
+        ? "Projects, with how each was built open: architecture, tools, results."
         : p === "researcher"
-          ? "Mission files, research first."
-          : "Mission files. The first few are the ones to read.",
-  experience: () => "Service record. Three roles, most recent first.",
-  skills: () => "Tool registry. Every tool links to the mission where it was used.",
-  research: () => "Lab notes: the papers, the evals, and the incident reports. I keep the failures on file too.",
-  contact: () => "Uplink open. Email is the fastest route to him.",
+          ? "Projects, research first."
+          : "His projects. The first few are the ones to read.",
+  experience: () => "His internships, most recent first.",
+  skills: () => "Skills, colour-coded by area. Each one links to the project where he used it.",
+  research: () => "Research: the papers, the results, and what went wrong along the way.",
+  contact: () => "Email is the fastest way to reach him.",
 };
 
 export type Intent = {
@@ -39,7 +39,11 @@ export type CompanyRef = { slug: string; name: string };
 
 /** "I'm from Acme", "we're at Acme", "I work for Acme" -> "Acme" */
 export function companyMention(raw: string): string | null {
-  const m = raw.match(/\b(?:i'?m|i am|we'?re|we are|recruiting|hiring)?\s*(?:from|at|with|for|work(?:ing)?\s+(?:at|for))\s+([A-Za-z0-9][A-Za-z0-9 .&'-]{1,40})$/i);
+  // Only when the visitor is talking about themselves: "I'm from Acme", "we're at Acme",
+  // "recruiting for Acme", "I work at Acme", or just "from Acme". Never "has he worked with X".
+  const m = raw
+    .trim()
+    .match(/^(?:(?:hi|hello|hey)[,!.]?\s+)?(?:(?:i'?m|i am|we'?re|we are)(?:\s+an?\s+\w+)?\s+(?:from|at|with)|(?:i|we)\s+work(?:ing)?\s+(?:at|for)|(?:i'?m|i am|we'?re|we are)\s+(?:recruiting|hiring)\s+(?:for|at)|recruiting\s+(?:for|at)|from)\s+([A-Za-z0-9][A-Za-z0-9 .&'-]{1,40})$/i);
   if (!m) return null;
   const name = m[1].trim().replace(/[.!?]+$/, "");
   const generic = ["linkedin", "github", "google search", "a company", "work", "fun", "ml", "agents", "backend", "research", "ml roles"];
@@ -70,16 +74,16 @@ export function intent(raw: string): Intent {
   const t = raw.toLowerCase().trim();
   if (!t) return { reply: "Say something and I'll act on it. Try: projects, skills, research, contact." };
   if (has(t, "recruit", "hiring", "talent")) return { persona: "recruiter", reply: "Recruiter. I'll keep things short and put industry work first." };
-  if (has(t, "engineer", "developer", "dev ")) return { persona: "engineer", reply: "Engineer. Execution traces will open by default." };
+  if (has(t, "engineer", "developer", "dev ")) return { persona: "engineer", reply: "Engineer. How each project was built will open by default." };
   if (has(t, "research", "professor", "phd", "paper")) {
     if (has(t, "i'm", "i am", "im ")) return { persona: "researcher", reply: "Researcher. Papers and method first." };
-    return { href: "/research", reply: "Opening the lab notes." };
+    return { href: "/research", reply: "Here is his research." };
   }
   if (has(t, "curious", "just looking", "browsing")) return { persona: "curious", reply: "Fair. I'll show you the interesting parts." };
-  if (has(t, "project", "work", "mission", "built", "portfolio")) return { href: "/projects", reply: "Pulling the mission files." };
-  if (has(t, "experience", "intern", "job", "career", "history")) return { href: "/experience", reply: "Opening the service record." };
-  if (has(t, "skill", "tool", "stack", "tech", "language")) return { href: "/skills", reply: "Opening the tool registry." };
-  if (has(t, "contact", "email", "hire", "reach", "linkedin")) return { href: "/contact", reply: "Opening the uplink." };
+  if (has(t, "project", "work", "mission", "built", "portfolio")) return { href: "/projects", reply: "Here are his projects." };
+  if (has(t, "experience", "intern", "job", "career", "history")) return { href: "/experience", reply: "Here is his experience." };
+  if (has(t, "skill", "tool", "stack", "tech", "language")) return { href: "/skills", reply: "Here are his skills." };
+  if (has(t, "contact", "email", "hire", "reach", "linkedin")) return { href: "/contact", reply: "Here is how to reach him." };
   if (has(t, "what have i seen", "what did i see", "my session", "report", "coverage", "how much", "what do you know"))
     return { action: "report", reply: "" };
   if (has(t, "cv", "resume", "résumé")) return { action: "cv", reply: "Sending his CV now." };

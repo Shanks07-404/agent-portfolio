@@ -6,7 +6,8 @@ import { useSyncExternalStore } from "react";
  * VT-3's voice: a tiny store for the conversation log and whether it is
  * speaking. The core, the command line and the scan panel all read it.
  */
-export type Msg = { id: number; from: "vt3" | "you"; text: string };
+export type MsgLink = { label: string; href: string };
+export type Msg = { id: number; from: "vt3" | "you"; text: string; links?: MsgLink[] };
 
 type State = { log: Msg[]; speaking: boolean; typed: string };
 
@@ -29,10 +30,10 @@ export const assistant = {
   you(text: string) {
     set({ log: [...state.log, { id: ++id, from: "you" as const, text }].slice(-12) });
   },
-  say(text: string) {
+  say(text: string, links?: MsgLink[]) {
     window.clearTimeout(timer);
     const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const log = [...state.log, { id: ++id, from: "vt3" as const, text }].slice(-12);
+    const log = [...state.log, { id: ++id, from: "vt3" as const, text, ...(links?.length ? { links } : {}) }].slice(-12);
     if (reduce) {
       set({ log, typed: text, speaking: false });
       return;

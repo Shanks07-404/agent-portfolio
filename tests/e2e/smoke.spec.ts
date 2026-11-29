@@ -60,7 +60,7 @@ test.describe("HUD home", () => {
     await command(page, "show projects");
     await expect(page).toHaveURL(/\/projects$/);
     await expect(page.locator("html")).toHaveAttribute("data-persona", "recruiter");
-    await expect(page.locator('[data-msg="vt3"]').last()).toContainText("Mission files", { timeout: 8000 });
+    await expect(page.locator('[data-msg="vt3"]').last()).toContainText("Projects, sorted for a recruiter", { timeout: 8000 });
   });
 
   test("identity buttons and forget", async ({ page }) => {
@@ -164,15 +164,52 @@ test.describe("modules", () => {
 
   test("the failure log is published on Research", async ({ page }) => {
     await page.goto("/research");
-    await expect(page.getByRole("heading", { name: "Incident reports" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "What went wrong, and the fix" })).toBeVisible();
     for (const l of (limitations as { title: string; status?: string }[]).filter((l) => l.status !== "draft"))
       await expect(page.getByText(l.title)).toBeVisible();
   });
 
-  test("skill rows link to missions that exist", async ({ page }) => {
+  test("skill rows link to projects that exist", async ({ page }) => {
     await page.goto("/skills");
-    const hrefs = await page.$$eval('[data-tool] a[href^="#project-"]', (as) => as.map((a) => a.getAttribute("href")));
+    const hrefs = await page.$$eval('[data-tool] a[href^="/projects#project-"]', (as) => as.map((a) => a.getAttribute("href")!));
     expect(hrefs.length).toBeGreaterThan(10);
+    await page.goto("/projects");
+    for (const h of new Set(hrefs)) await expect(page.locator(h.replace("/projects", ""))).toHaveCount(1);
+    // and clicking one lands on that project
+    await page.goto("/skills");
+    const a = page.locator('[data-tool="flask"] a[href^="/projects#project-"]').first();
+    const target = (await a.getAttribute("href"))!.split("#")[1];
+    await a.click();
+    await expect(page.locator(`#${target}`)).toBeInViewport();
+  });
+
+  test("categories are colour-coded with a legend", async ({ page }) => {
+    await page.goto("/skills");
+    const legend = page.locator("[data-skill-legend] a");
+    await expect(legend.first()).toBeVisible();
+    const sections = page.locator("[data-skill-cat]");
+    expect(await legend.count()).toBe(await sections.count());
+    // every category gets its own colour
+    const colours = await sections.evaluateAll((els) => els.map((e) => getComputedStyle(e).getPropertyValue("--c").trim()));
+    expect(new Set(colours).size).toBe(colours.length);
+    // project tool chips use the same colour as their skill category
+    await page.goto("/projects");
+    const chip = page.locator("[data-tool-chip]").first();
+    const id = await chip.getAttribute("data-tool-chip");
+    const chipColour = await chip.evaluate((e) => getComputedStyle(e).color);
+    await page.goto(`/skills#tool-${id}`);
+    const rowColour = await page.locator(`[data-tool="${id}"] p`).first().evaluate((e) => getComputedStyle(e).color);
+    expect(chipColour).toBe(rowColour);
+  });
+
+  test("project type filter shows only that type", async ({ page }) => {
+    await page.goto("/projects");
+    await page.locator("[data-kind-filter] button", { hasText: "Industry" }).click();
+    const visible = page.locator("[data-project]:visible");
+    expect(await visible.count()).toBeGreaterThan(0);
+    for (const k of await visible.evaluateAll((els) => els.map((e) => e.getAttribute("data-c")))) expect(k).toBe("work");
+    await page.locator("[data-kind-filter] button", { hasText: "All" }).click();
+    await expect(page.locator("[data-project]:visible")).toHaveCount(await page.locator("[data-project]").count());
   });
 });
 
@@ -249,6 +286,36 @@ test.describe("matrix transition", () => {
     await expect(page.locator("[data-core]")).toHaveAttribute("data-open", "true");
     await page.getByRole("link", { name: "Back to VT-3" }).click();
     await expect(page.locator("[data-core]")).toHaveAttribute("data-open", "false");
+  });
+});
+
+test.describe("VT-3 answers questions", () => {
+  test("answers from his data, links the proof, and refuses to make things up", async ({ page }) => {
+    await page.goto("/");
+    await skipBoot(page);
+    await command(page, "Does he know RAG?");
+    const last = page.locator('[data-msg="vt3"]').last();
+    await expect(last).toContainText("RAG: yes", { timeout: 10000 });
+    await expect(last.locator("[data-msg-links] a").first()).toBeVisible({ timeout: 10000 });
+    await command(page, "Does he know PyTorch?");
+    await expect(page.locator('[data-msg="vt3"]').last()).toContainText("won't claim it", { timeout: 10000 });
+    await command(page, "When does he graduate?");
+    await expect(page.locator('[data-msg="vt3"]').last()).toContainText("Aug 2028", { timeout: 10000 });
+    // a question naming a tool is not a company
+    await command(page, "has he worked with LangGraph?");
+    await expect(page.locator('[data-msg="vt3"]').last()).toContainText("LangGraph.js: yes", { timeout: 10000 });
+    await expect(page).toHaveURL(/\/$/);
+  });
+
+  test("answer links open the project", async ({ page }) => {
+    await page.goto("/");
+    await skipBoot(page);
+    await command(page, "tell me about hermes");
+    const link = page.locator('[data-msg="vt3"]').last().locator("[data-msg-links] a").first();
+    await expect(link).toBeVisible({ timeout: 10000 });
+    await link.click();
+    await expect(page).toHaveURL(/\/projects#project-project-hermes$/);
+    await expect(page.locator("#project-project-hermes")).toBeInViewport();
   });
 });
 

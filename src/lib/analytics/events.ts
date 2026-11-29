@@ -27,7 +27,7 @@ export const Event = z.discriminatedUnion("t", [
   z.object({ t: z.literal("email") }),
   z.object({ t: z.literal("company"), slug }),
   z.object({ t: z.literal("role"), r: z.enum(["ml", "agents", "backend", "research"]) }),
-  z.object({ t: z.literal("cmd"), k: z.enum(["nav", "persona", "report", "cv", "forget", "company", "role", "who", "unknown"]) }),
+  z.object({ t: z.literal("cmd"), k: z.enum(["nav", "persona", "report", "cv", "forget", "company", "role", "who", "ask", "unknown"]) }),
 ]);
 export type Event = z.infer<typeof Event>;
 

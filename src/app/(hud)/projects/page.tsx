@@ -7,7 +7,7 @@ export const metadata: Metadata = { title: "Projects" };
 
 export default function ProjectsPage() {
   return (
-    <Panel code="M-01" title="Projects" agent="mission files">
+    <Panel code="M-01" title="Projects" agent="what he has built">
       <MissionList view={buildView()} />
     </Panel>
   );

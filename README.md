@@ -18,6 +18,13 @@ returning visitors. Everything it learns stays in the visitor's own browser.
 | 7 | Analytics + outer loop: anonymous counters, `/admin` dashboard with suggestions | ✅ |
 | 8 | Launch hardening: security headers, rate limits, merge to main | ✅ (OG images pending) |
 
+## Asking VT-3
+
+VT-3 answers questions about Vrushank from `knowledge/` only (`src/lib/vt3/ask.ts`): skills with the
+project that proves them, graduation, location and work rights, availability, results, internships,
+hackathons. Skills on the CV that no project shows yet live in `agent.alsoOnCV`. Anything not on file
+gets "I won't claim it" instead of a guess. No LLM, no network call, no cost.
+
 ## Knowledge base
 
 All content lives in `knowledge/*.json`, validated by a Zod schema (`src/lib/knowledge/schema.ts`)

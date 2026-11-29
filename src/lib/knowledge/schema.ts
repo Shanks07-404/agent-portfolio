@@ -127,7 +127,13 @@ export const Agent = z.object({
   systemPrompt: z.array(z.string().min(1)).min(1).max(4),
   location: z.string().min(1),
   availability: z.string().min(1),
-  education: z.object({ school: z.string(), degree: z.string(), period: z.string() }),
+  education: z.object({ school: z.string(), degree: z.string(), period: z.string(), graduation: z.string().min(1) }),
+  /** where he can work, in plain words */
+  workRights: z.string().min(1),
+  /** the 2–4 facts a recruiter should leave with; each must link to a mission that backs it */
+  /** skills on his CV that no project shows yet: VT-3 can say "on his CV" instead of "not on file" */
+  alsoOnCV: z.array(z.string().min(1)).max(40).default([]),
+  highlights: z.array(z.object({ stat: z.string().min(1).max(6), label: z.string().min(1).max(110), project: slug })).min(2).max(4),
   contact: z.object({
     email: z.email(),
     github: webUrl(),
@@ -182,6 +188,7 @@ export const Knowledge = z
     k.experience.forEach((e, i) => e.projects.forEach((p, j) => checkProject(p, ["experience", i, "projects", j])));
     k.evals.forEach((e, i) => checkProject(e.project, ["evals", i, "project"]));
     k.limitations.forEach((l, i) => checkProject(l.project, ["limitations", i, "project"]));
+    k.agent.highlights.forEach((h, i) => checkProject(h.project, ["agent", "highlights", i, "project"]));
     for (const [s, c] of Object.entries(k.companies)) {
       c.pin.forEach((pid, j) => {
         if (!projectIds.has(pid)) issue(["companies", s, "pin", j], `pins unknown project "${pid}"`);

@@ -9,6 +9,13 @@ describe("VT-3 intent matching", () => {
     expect(companyMention("recruiting for Careem")).toBe("Careem");
     expect(companyMention("I'm from LinkedIn")).toBeNull();
     expect(companyMention("show projects")).toBeNull();
+    expect(companyMention("I'm a recruiter at Careem")).toBe("Careem");
+    expect(companyMention("hi, I'm from Noon")).toBe("Noon");
+  });
+
+  it("never mistakes a question about him for a company", () => {
+    for (const q of ["has he worked with LangGraph", "what did he do at TechnoCIT?", "does he have experience with docker", "is he good with React"])
+      expect(companyMention(q), q).toBeNull();
   });
 
   it("finds hiring roles", () => {

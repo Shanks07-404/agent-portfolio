@@ -15,6 +15,7 @@ export type View = Knowledge & {
   /** tool id -> projects whose trace used it (with optional evidence label) */
   usage: Map<string, { project: Project; label?: string }[]>;
   toolsByCategory: [Tool["category"], Tool[]][];
+  toolById: Map<string, Tool>;
 };
 
 export function buildView(k: Knowledge = knowledge): View {
@@ -43,11 +44,12 @@ export function buildView(k: Knowledge = knowledge): View {
     projectById,
     usage,
     toolsByCategory,
+    toolById: new Map(k.tools.map((t) => [t.id, t])),
   };
 }
 
 export const CATEGORY_NAMES: Record<Tool["category"], string> = {
-  agents: "Agents and LLM systems",
+  agents: "Agents and LLMs",
   ml: "Machine learning",
   data: "Data",
   backend: "Backend and auth",
