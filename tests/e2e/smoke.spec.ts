@@ -253,3 +253,75 @@ test.describe("tailored company links", () => {
     await expect(page.locator("[data-company]")).toHaveCount(0);
   });
 });
+
+test.describe("LinkedIn visitors", () => {
+  test("greets LinkedIn traffic and routes a known company to its briefing", async ({ page }) => {
+    await page.goto("/", { referer: "https://www.linkedin.com/feed/" });
+    await skipBoot(page);
+    await expect(page.locator('[data-msg="vt3"]').last()).toContainText("visitor from LinkedIn", { timeout: 10000 });
+    await command(page, "I'm from Demo Co");
+    await expect(page).toHaveURL(/\/for\/demo-ml$/);
+    await expect(page.locator('[data-msg="vt3"]').last()).toContainText("Hello, Demo Co", { timeout: 10000 });
+  });
+
+  test("unknown company: asks for the role, then tunes to it", async ({ page }) => {
+    await page.goto("/");
+    await skipBoot(page);
+    await command(page, "I'm from Initech");
+    await expect(page.locator('[data-msg="vt3"]').last()).toContainText("Which role are you hiring for", { timeout: 10000 });
+    await command(page, "hiring for backend");
+    await expect(page).toHaveURL(/\/projects$/);
+    await expect(page.locator('[data-msg="vt3"]').last()).toContainText("Tuning for backend roles", { timeout: 10000 });
+    const first = await page.$$eval("[data-project]", (els) =>
+      els.map((e) => [e.getAttribute("data-project"), e.getBoundingClientRect().top] as const).sort((a, b) => a[1] - b[1])[0][0],
+    );
+    expect(first).toBe("enterprise-sso");
+  });
+});
+
+test.describe("anonymous analytics + dashboard", () => {
+  test("event sink validates strictly", async ({ request }) => {
+    expect((await request.post("/api/t", { data: "not json" })).status()).toBe(400);
+    expect((await request.post("/api/t", { data: JSON.stringify({ t: "visit", src: "evil.com", dev: "desktop" }) })).status()).toBe(400);
+    expect((await request.post("/api/t", { data: JSON.stringify({ t: "mission", id: "<script>" }) })).status()).toBe(400);
+    expect((await request.post("/api/t", { data: JSON.stringify({ t: "cv" }) })).status()).toBe(204);
+  });
+
+  test("visits are counted and shown on the dashboard", async ({ page }) => {
+    await page.addInitScript(() => localStorage.setItem("vt3_analytics_test", "1"));
+    const before = Number(await (async () => {
+      await page.goto("/admin?key=test-key&days=7");
+      return page.locator('[data-stat="Visits"]').textContent();
+    })());
+    await page.goto("/research");
+    await skipBoot(page);
+    await page.locator('[data-scan] [data-persona="recruiter"]').click();
+    await page.waitForTimeout(800);
+    await page.goto("/admin?key=test-key&days=7");
+    await expect.poll(async () => Number(await page.locator('[data-stat="Visits"]').textContent())).toBeGreaterThan(before);
+    await expect(page.locator("[data-insights]")).toBeVisible();
+  });
+
+  test("dashboard is locked without the key", async ({ page }) => {
+    await page.goto("/admin");
+    await expect(page.locator("[data-dashboard]")).toHaveCount(0);
+    await expect(page.getByLabel("Access key")).toBeVisible();
+    await page.goto("/admin?key=wrong-key");
+    await expect(page.getByText("That key is not right")).toBeVisible();
+  });
+
+  test("Do Not Track: nothing is sent", async ({ page }) => {
+    await page.addInitScript(() => {
+      localStorage.setItem("vt3_analytics_test", "1");
+      Object.defineProperty(Navigator.prototype, "doNotTrack", { get: () => "1" });
+    });
+    const sent: string[] = [];
+    page.on("request", (r) => {
+      if (r.url().endsWith("/api/t")) sent.push(r.url());
+    });
+    await page.goto("/research");
+    await skipBoot(page);
+    await page.waitForTimeout(1500);
+    expect(sent).toEqual([]);
+  });
+});

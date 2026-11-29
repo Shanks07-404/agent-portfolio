@@ -5,19 +5,30 @@ import { useEffect, useRef, useState } from "react";
 import { PERSONA_CONFIG } from "@/lib/vt3/personas";
 import { profileStore } from "@/lib/vt3/profile";
 import { recap, report, sessions } from "@/lib/vt3/session";
-import { companyStore } from "@/lib/vt3/company";
+import { companyStore, roleStore } from "@/lib/vt3/company";
 import { assistant, useAssistant } from "./assistant";
-import { intent, MODULES, OPEN_LINES, type ModuleId } from "./modules";
+import { track } from "@/lib/analytics/client";
+import { companyMention, intent, MODULES, OPEN_LINES, roleMention, type CompanyRef, type ModuleId } from "./modules";
+
+function fromLinkedIn() {
+  try {
+    return /(^|\.)linkedin\.com$|(^|\.)lnkd\.in$/.test(new URL(document.referrer).hostname);
+  } catch {
+    return false;
+  }
+}
 
 const SUGGEST = ["Show projects", "I'm a recruiter", "What have I seen?", "Research", "Send CV", "Who are you?"];
 
 /** VT-3's voice and the visitor's command line. */
-export function CommandBar({ resume, totalMissions }: { resume: string; totalMissions: number }) {
+export function CommandBar({ resume, totalMissions, companies }: { resume: string; totalMissions: number; companies: CompanyRef[] }) {
   const router = useRouter();
   const path = usePathname();
   const { log, typed, speaking } = useAssistant();
   const [value, setValue] = useState("");
   const first = useRef(true);
+  /** set when a command navigates and speaks for itself */
+  const quiet = useRef(false);
 
   // Greet once, after the boot sequence if it is playing.
   useEffect(() => {
@@ -32,6 +43,10 @@ export function CommandBar({ resume, totalMissions }: { resume: string; totalMis
         if (prev) {
           const who = p ? ` Still tuned for a ${PERSONA_CONFIG[p].label.toLowerCase()}.` : "";
           assistant.say(`Welcome back.${who} ${recap(prev, sessions.all())}`);
+        } else if (!p && fromLinkedIn()) {
+          assistant.say(
+            "Hello, visitor from LinkedIn. I'm VT-3, Vrushank's agent. If you're hiring, tell me the company and the role, and I'll tailor what you see.",
+          );
         } else {
           assistant.say(
             p
@@ -47,8 +62,9 @@ export function CommandBar({ resume, totalMissions }: { resume: string; totalMis
 
   // Narrate module changes, whichever way the visitor navigated.
   useEffect(() => {
-    if (first.current) {
+    if (first.current || quiet.current) {
       first.current = false;
+      quiet.current = false;
       return;
     }
     const m = MODULES.find((x) => x.href === path);
@@ -61,7 +77,37 @@ export function CommandBar({ resume, totalMissions }: { resume: string; totalMis
     assistant.you(t);
     setValue("");
     sessions.command();
+    // "I'm from Acme": use a prepared briefing if there is one.
+    const named = companyMention(t);
+    if (named) {
+      const hit = companies.find((c) => c.name.toLowerCase() === named.toLowerCase() || named.toLowerCase().includes(c.name.toLowerCase()));
+      track({ t: "cmd", k: "company" });
+      if (hit) {
+        router.push(`/for/${hit.slug}`);
+        return;
+      }
+      if (!profileStore.get().persona) profileStore.setPersona("recruiter");
+      assistant.say(`Noted: ${named}. I don't have a briefing prepared for ${named} yet. Which role are you hiring for: ML, agents, backend or research? I'll tune everything to it.`);
+      return;
+    }
+    const role = roleMention(t);
+    if (role) {
+      track({ t: "cmd", k: "role" });
+      track({ t: "role", r: role });
+      if (!profileStore.get().persona) profileStore.setPersona("recruiter");
+      roleStore.set(role);
+      profileStore.noteView(`role:${role}`, { [role]: 1 });
+      const words = { ml: "ML", agents: "agentic AI", backend: "backend", research: "research" }[role];
+      if (path !== "/projects") quiet.current = true;
+      router.push("/projects");
+      assistant.say(`Tuning for ${words} roles. The missions that fit best are first; the rest are one scroll away.`);
+      return;
+    }
     const it = intent(t);
+    track({
+      t: "cmd",
+      k: it.action === "report" ? "report" : it.action === "cv" ? "cv" : it.action === "forget" ? "forget" : it.persona ? "persona" : it.href ? "nav" : /don't have that/.test(it.reply) ? "unknown" : "who",
+    });
     if (it.action === "report") {
       assistant.say(report(sessions.all(), totalMissions));
       return;
@@ -73,8 +119,10 @@ export function CommandBar({ resume, totalMissions }: { resume: string; totalMis
       profileStore.forget();
       sessions.forget();
       companyStore.forget();
+      roleStore.forget();
     }
     if (it.action === "cv") {
+      track({ t: "cv" });
       const a = document.createElement("a");
       a.href = resume;
       a.download = "";

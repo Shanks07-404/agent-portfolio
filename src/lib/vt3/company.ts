@@ -26,3 +26,25 @@ export const companyStore = {
     } catch {}
   },
 };
+
+/** A hiring focus the visitor stated ("hiring for backend"). Browser-only. */
+const ROLE_KEY = "vt3_role";
+export const roleStore = {
+  get(): Role | null {
+    try {
+      return (localStorage.getItem(ROLE_KEY) as Role | null) ?? null;
+    } catch {
+      return null;
+    }
+  },
+  set(r: Role) {
+    try {
+      localStorage.setItem(ROLE_KEY, r);
+    } catch {}
+  },
+  forget() {
+    try {
+      localStorage.removeItem(ROLE_KEY);
+    } catch {}
+  },
+};

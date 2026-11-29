@@ -31,7 +31,37 @@ export type Intent = {
   reply: string;
   persona?: Persona;
   action?: "cv" | "forget" | "report";
+  /** a hiring focus the visitor stated, e.g. "hiring for ML" */
+  role?: "ml" | "agents" | "backend" | "research";
 };
+
+export type CompanyRef = { slug: string; name: string };
+
+/** "I'm from Acme", "we're at Acme", "I work for Acme" -> "Acme" */
+export function companyMention(raw: string): string | null {
+  const m = raw.match(/\b(?:i'?m|i am|we'?re|we are|recruiting|hiring)?\s*(?:from|at|with|for|work(?:ing)?\s+(?:at|for))\s+([A-Za-z0-9][A-Za-z0-9 .&'-]{1,40})$/i);
+  if (!m) return null;
+  const name = m[1].trim().replace(/[.!?]+$/, "");
+  const generic = ["linkedin", "github", "google search", "a company", "work", "fun", "ml", "agents", "backend", "research", "ml roles"];
+  return generic.includes(name.toLowerCase()) ? null : name;
+}
+
+const ROLE_WORDS: [Intent["role"], string[]][] = [
+  ["ml", ["machine learning", "ml engineer", "ml role", "ml intern", "data scien", "ml"]],
+  ["agents", ["agent", "agentic", "llm", "genai", "ai engineer"]],
+  ["backend", ["backend", "back-end", "api", "platform engineer"]],
+  ["research", ["research role", "research intern", "research assistant"]],
+];
+
+/** "hiring for backend", "ML", "agentic AI role" */
+export function roleMention(raw: string): Intent["role"] | null {
+  const t = raw.toLowerCase().trim();
+  const hiring = /hiring|role|position|intern|looking for/.test(t);
+  for (const [role, words] of ROLE_WORDS) {
+    if (words.some((w) => (w === "ml" ? /\bml\b/.test(t) : t.includes(w))) && (hiring || t.split(/\s+/).length <= 3)) return role;
+  }
+  return null;
+}
 
 const has = (t: string, ...words: string[]) => words.some((w) => t.includes(w));
 

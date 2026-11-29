@@ -6,12 +6,14 @@ import type { Role } from "@/lib/knowledge";
 import { profileStore } from "@/lib/vt3/profile";
 import { companyStore } from "@/lib/vt3/company";
 import { assistant } from "./assistant";
+import { oncePerVisit, track } from "@/lib/analytics/client";
 
 type Props = { slug: string; company: string; roleTitle: string; role: Role; why: string; pin: string[]; pinTitles: string[] };
 
 /** Arriving via a tailored link: VT-3 already knows who is asking. */
 export function CompanyGreeter(p: Props) {
   useEffect(() => {
+    if (oncePerVisit(`company:${p.slug}`)) track({ t: "company", slug: p.slug });
     companyStore.set({ slug: p.slug, company: p.company, roleTitle: p.roleTitle, role: p.role, pin: p.pin });
     if (!profileStore.get().persona) profileStore.setPersona("recruiter");
     profileStore.noteView(`for:${p.slug}`, { [p.role]: 0.9 });

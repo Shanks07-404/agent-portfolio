@@ -20,7 +20,11 @@ export function Contact({ view }: { view: View }) {
               <tr key={k}>
                 <th scope="row" className="w-32 font-semibold">{k}</th>
                 <td>
-                  <a className="link break-all" href={href} {...(k.startsWith("CV") ? { download: true } : {})}>
+                  <a
+                    className="link break-all"
+                    href={href}
+                    {...(k.startsWith("CV") ? { download: true, "data-track": "cv" } : k === "Email" ? { "data-track": "email" } : {})}
+                  >
                     {label}
                   </a>
                 </td>

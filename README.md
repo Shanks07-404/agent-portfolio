@@ -15,7 +15,7 @@ returning visitors. Everything it learns stays in the visitor's own browser.
 | 4 | Reasoning trace + controls: narrated actions, recap, report, forget | ✅ (undo / deterministic mode pending) |
 | 5 | Agent identity layer (A2A card, llms.txt, MCP) | ⏳ |
 | 6 | JD fit report | ⏳ |
-| 7 | Analytics + outer loop (aggregate, privacy-safe) | ⏳ |
+| 7 | Analytics + outer loop: anonymous counters, `/admin` dashboard with suggestions | ✅ |
 | 8 | Launch hardening (merge, OG images, headers) | ⏳ |
 
 ## Knowledge base
@@ -51,6 +51,17 @@ VT-3 greets the company by name and pins those missions to the top of Projects.
 - `vt3_persona` cookie: persona, first-party
 
 "Forget me" (or typing `forget`) clears all of it.
+
+## Your dashboard (`/admin`)
+
+Anonymous totals only: no cookies, no IDs, no IPs, no free text; visitors with Do Not Track or
+Global Privacy Control are never counted. Setup on Vercel:
+
+1. **Storage → Create → Upstash (Redis)**, connect it to this project (adds `KV_REST_API_URL` / `KV_REST_API_TOKEN`).
+2. **Settings → Environment Variables**: add `ADMIN_KEY` with a long random value.
+3. Redeploy, then open `/admin?key=YOUR_KEY`.
+
+Without storage it still works, but counts live in server memory and reset on each deploy.
 
 ## Scripts
 

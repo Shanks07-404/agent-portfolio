@@ -36,7 +36,7 @@ export const PERSONA_CONFIG: Record<Persona, PersonaConfig> = {
     notes: {
       "agent-builder-platform": "Shipped in industry. Start here.",
       "project-hermes": "1st place at Space Week x Supernova.",
-      "rag-ids-integrity": "Research paper, submitted to an international conference.",
+      "rag-ids-integrity": "Full research pipeline; now moving onto a physical IoT testbed.",
     },
     seed: { agents: 0.4, ml: 0.4, backend: 0.3 },
   },

@@ -1,8 +1,39 @@
 [
-  { "benchmark": "Space Week x Supernova Hackathon", "score": "1st place", "context": "Lunar landing-zone hazard assessment", "project": "project-hermes" },
-  { "benchmark": "ThinkAI'24 Hackathon", "score": "1st place", "context": "Accessible learning tool with OCR and voice navigation", "project": "team-noor" },
-  { "benchmark": "False-positive rate vs. 5 baseline defenses", "score": "Lowest among effective defenses", "context": "CICIDS2017 and UNSW-NB15, three poisoning strategies and rates", "project": "rag-ids-integrity" },
-  { "benchmark": "Audit throughput", "score": "Tens of thousands of records/s", "context": "Structure-aware verification with no embedding or LLM inference", "project": "rag-ids-integrity" },
-  { "benchmark": "MSN 2026 (Mobility, Sensing and Networking)", "score": "Submitted", "context": "Data-integrity verification for RAG intrusion detection", "project": "rag-ids-integrity", "status": "draft" },
-  { "benchmark": "LLM providers behind one adapter", "score": "7", "context": "OpenAI, Anthropic, Gemini, Groq, Mistral, Azure OpenAI, DeepSeek", "project": "agent-builder-platform" }
+  {
+    "benchmark": "Space Week x Supernova Hackathon",
+    "score": "1st place",
+    "context": "Lunar landing-zone hazard assessment",
+    "project": "project-hermes"
+  },
+  {
+    "benchmark": "ThinkAI'24 Hackathon",
+    "score": "1st place",
+    "context": "Accessible learning tool with OCR and voice navigation",
+    "project": "team-noor"
+  },
+  {
+    "benchmark": "False-positive rate vs. 5 baseline defenses",
+    "score": "Lowest among effective defenses",
+    "context": "CICIDS2017 and UNSW-NB15, three poisoning strategies and rates",
+    "project": "rag-ids-integrity"
+  },
+  {
+    "benchmark": "Audit throughput",
+    "score": "Tens of thousands of records/s",
+    "context": "Structure-aware verification with no embedding or LLM inference",
+    "project": "rag-ids-integrity"
+  },
+  {
+    "benchmark": "MSN 2026 (Mobility, Sensing and Networking)",
+    "score": "Not accepted",
+    "context": "Reviews now shaping the next version, built on a physical IoT testbed",
+    "project": "rag-ids-integrity",
+    "status": "final"
+  },
+  {
+    "benchmark": "LLM providers behind one adapter",
+    "score": "7",
+    "context": "OpenAI, Anthropic, Gemini, Groq, Mistral, Azure OpenAI, DeepSeek",
+    "project": "agent-builder-platform"
+  }
 ]

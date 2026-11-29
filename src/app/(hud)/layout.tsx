@@ -36,7 +36,13 @@ export default function HudLayout({ children }: LayoutProps<"/">) {
           <Principal view={view} />
         </aside>
       </main>
-      <CommandBar resume={view.agent.contact.resume} totalMissions={view.projects.length} />
+      <CommandBar
+        resume={view.agent.contact.resume}
+        totalMissions={view.projects.length}
+        companies={Object.entries(view.companies)
+          .filter(([, c]) => c.active)
+          .map(([slug, c]) => ({ slug, name: c.company }))}
+      />
       <SessionTracker />
     </div>
   );

@@ -3,6 +3,7 @@
 import { useSyncExternalStore } from "react";
 import type { Role } from "@/lib/knowledge";
 import { asPersona, PERSONA_CONFIG, PERSONA_COOKIE, type Persona } from "./personas";
+import { track } from "@/lib/analytics/client";
 
 /**
  * What VT-3 has learned about this visitor. Lives only in this browser
@@ -57,6 +58,7 @@ export const profileStore = {
     const interests = { ...cur.interests };
     if (p) for (const [r, w] of Object.entries(PERSONA_CONFIG[p].seed)) interests[r as Role] = Math.max(interests[r as Role], w);
     write({ ...cur, persona: p, interests });
+    if (p && cur.persona !== p) track({ t: "persona", p });
     // CSS tunes the page from this attribute (set before paint on load).
     if (p) document.documentElement.dataset.persona = p;
     else delete document.documentElement.dataset.persona;

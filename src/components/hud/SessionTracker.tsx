@@ -4,6 +4,7 @@ import { usePathname } from "next/navigation";
 import { useEffect } from "react";
 import { MODULE_WORDS, seenModules, sessions, TRACKED_MODULES, type TrackedModule } from "@/lib/vt3/session";
 import { assistant } from "./assistant";
+import { oncePerVisit, track } from "@/lib/analytics/client";
 
 const NUDGE_AFTER_MS = 75_000;
 
@@ -15,20 +16,44 @@ const NUDGE_AFTER_MS = 75_000;
 export function SessionTracker() {
   const path = usePathname();
 
+  // One anonymous "visit" count per tab session, with a coarse source.
+  useEffect(() => {
+    if (!oncePerVisit("visit")) return;
+    let src: "direct" | "linkedin" | "github" | "google" | "company" | "other" = "direct";
+    if (location.pathname.startsWith("/for/")) src = "company";
+    else
+      try {
+        const h = new URL(document.referrer).hostname;
+        if (h && h !== location.hostname) src = /linkedin|lnkd/.test(h) ? "linkedin" : /github/.test(h) ? "github" : /google/.test(h) ? "google" : "other";
+      } catch {}
+    track({ t: "visit", src, dev: matchMedia("(pointer: coarse)").matches ? "touch" : "desktop" });
+  }, []);
+
   // Module dwell time, flushed on leave, on tab hide, and every few seconds.
   useEffect(() => {
     const mod = TRACKED_MODULES.find((m) => path === `/${m}`) as TrackedModule | undefined;
     sessions.begin();
     if (!mod) return;
+    if (oncePerVisit(`open:${mod}`)) track({ t: "open", m: mod });
     let since = Date.now();
+    let total = 0;
     const flush = () => {
       if (document.visibilityState === "hidden") return;
-      sessions.addModuleTime(mod, Date.now() - since);
+      const d = Date.now() - since;
+      sessions.addModuleTime(mod, d);
+      total += d;
       since = Date.now();
+    };
+    const send = () => {
+      if (total > 500) track({ t: "dwell", m: mod, ms: Math.min(Math.round(total), 30 * 60 * 1000) });
+      total = 0;
     };
     const onHide = () => {
       if (document.visibilityState === "hidden") {
-        sessions.addModuleTime(mod, Date.now() - since);
+        const d = Date.now() - since;
+        sessions.addModuleTime(mod, d);
+        total += d;
+        send();
       } else since = Date.now();
     };
     const id = window.setInterval(flush, 5000);
@@ -36,6 +61,7 @@ export function SessionTracker() {
     window.addEventListener("pagehide", flush);
     return () => {
       flush();
+      send();
       window.clearInterval(id);
       document.removeEventListener("visibilitychange", onHide);
       window.removeEventListener("pagehide", flush);
@@ -47,10 +73,23 @@ export function SessionTracker() {
     const onToggle = (e: Event) => {
       const d = e.target as HTMLDetailsElement;
       const id = d.closest<HTMLElement>("[data-project]")?.dataset.project;
-      if (id && d.open && e.isTrusted) sessions.trace(id);
+      if (id && d.open && e.isTrusted) {
+        sessions.trace(id);
+        if (oncePerVisit(`trace:${id}`)) track({ t: "trace", id });
+      }
+    };
+    // CV downloads and email clicks, wherever they happen.
+    const onClick = (e: MouseEvent) => {
+      const a = (e.target as HTMLElement).closest<HTMLElement>("[data-track]");
+      const k = a?.dataset.track;
+      if (k === "cv" || k === "email") track({ t: k });
     };
     document.addEventListener("toggle", onToggle, true);
-    return () => document.removeEventListener("toggle", onToggle, true);
+    document.addEventListener("click", onClick, true);
+    return () => {
+      document.removeEventListener("toggle", onToggle, true);
+      document.removeEventListener("click", onClick, true);
+    };
   }, []);
 
   // One nudge per visit toward the first unseen module.

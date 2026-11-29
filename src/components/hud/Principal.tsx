@@ -24,10 +24,10 @@ export function Principal({ view }: { view: View }) {
           <span className="size-2 rotate-45 bg-amber" /> {agent.availability}
         </p>
         <div className="mt-5 flex flex-wrap gap-2">
-          <a className="btn btn-solid" href={`mailto:${agent.contact.email}`}>
+          <a className="btn btn-solid" href={`mailto:${agent.contact.email}`} data-track="email">
             Email him
           </a>
-          <a className="btn btn-line" href={agent.contact.resume} download>
+          <a className="btn btn-line" href={agent.contact.resume} download data-track="cv">
             CV
           </a>
         </div>

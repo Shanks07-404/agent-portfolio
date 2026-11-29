@@ -7,7 +7,11 @@
     "period": "Jun – Aug 2026",
     "oneLiner": "Multi-agent orchestration and LLM backend for a platform that turns company documents into working agents.",
     "status": "final",
-    "tags": { "agents": 0.95, "backend": 0.75, "ml": 0.3 },
+    "tags": {
+      "agents": 0.95,
+      "backend": 0.75,
+      "ml": 0.3
+    },
     "summary": {
       "recruiter": "Built the backend that lets a company upload its documents and get AI agents that pass questions to each other when something is outside their expertise.",
       "engineer": "LangGraph.js A2A delegation layer, a LangChain.js document-to-prompt pipeline with chunked SSE streaming under a sliding-window token budget, and one adapter over 7 LLM providers."
@@ -20,7 +24,15 @@
         "Normalise request formats across 7 LLM providers behind one adapter",
         "Stream responses via chunked SSE within a sliding-window token budget"
       ],
-      "tools": ["langgraph-js", "langchain-js", "a2a", "nodejs-express", "sse", "prompt-engineering", "typescript"],
+      "tools": [
+        "langgraph-js",
+        "langchain-js",
+        "a2a",
+        "nodejs-express",
+        "sse",
+        "prompt-engineering",
+        "typescript"
+      ],
       "result": "Specialist handoffs that answer in the original agent's voice; delegation loops and prompt-parsing failures resolved."
     },
     "links": {}
@@ -29,11 +41,15 @@
     "id": "rag-ids-integrity",
     "title": "Data-integrity verification for RAG intrusion detection",
     "kind": "research",
-    "org": "Submitted to MSN 2026",
+    "org": "MSN 2026 submission, not accepted",
     "period": "2026",
     "oneLiner": "A structure-aware detector that catches poisoned entries in RAG knowledge bases built from network telemetry.",
     "status": "final",
-    "tags": { "research": 0.95, "ml": 0.8, "agents": 0.4 },
+    "tags": {
+      "research": 0.95,
+      "ml": 0.8,
+      "agents": 0.4
+    },
     "summary": {
       "recruiter": "Research on keeping AI-powered network security tools trustworthy when someone tampers with the data they rely on.",
       "engineer": "Four verification modules (field-range validation, cross-field correlation, feature-space label consistency, protocol consistency) that check entries without embedding or LLM inference."
@@ -45,8 +61,15 @@
         "Design a four-module structure-aware detector that needs no embeddings or LLM calls",
         "Benchmark against five baseline defenses"
       ],
-      "tools": ["python", "rag", "ollama", "vector-embeddings", "pandas", "numpy"],
-      "result": "Lowest false-positive rate among effective defenses, auditing tens of thousands of records per second."
+      "tools": [
+        "python",
+        "rag",
+        "ollama",
+        "vector-embeddings",
+        "pandas",
+        "numpy"
+      ],
+      "result": "Lowest false-positive rate among effective defenses, auditing tens of thousands of records per second. Not accepted at MSN 2026; now building a physical IoT testbed to demonstrate the defense live."
     },
     "links": {}
   },
@@ -58,7 +81,11 @@
     "period": "Jan 2026 – present",
     "oneLiner": "An agentic controller that replaces a static MAPE-K loop with memory-informed adaptation.",
     "status": "final",
-    "tags": { "agents": 0.9, "research": 0.85, "ml": 0.5 },
+    "tags": {
+      "agents": 0.9,
+      "research": 0.85,
+      "ml": 0.5
+    },
     "summary": {
       "recruiter": "An AI controller for smart IoT systems that learns from past incidents instead of following fixed rules.",
       "engineer": "Three-tier agentic memory (episodic, semantic, procedural) over vector embeddings, feeding the Analyze and Plan stages of a MAPE-K loop."
@@ -70,7 +97,12 @@
         "Semantic memory that generalises incidents into rules",
         "Procedural memory of playbooks the controller selects and refines"
       ],
-      "tools": ["python", "agentic-memory", "vector-embeddings", "scikit-learn"],
+      "tools": [
+        "python",
+        "agentic-memory",
+        "vector-embeddings",
+        "scikit-learn"
+      ],
       "result": "In progress: memory module and controller under active development."
     },
     "links": {}
@@ -82,7 +114,11 @@
     "period": "2026",
     "oneLiner": "A from-scratch autograd engine with a live view of a neural network untangling 2D data.",
     "status": "final",
-    "tags": { "ml": 0.9, "research": 0.5, "backend": 0.3 },
+    "tags": {
+      "ml": 0.9,
+      "research": 0.5,
+      "backend": 0.3
+    },
     "summary": {
       "recruiter": "A teaching tool that shows, live, how a neural network learns to separate data.",
       "engineer": "Dependency-free Python reverse-mode autograd (topological sort, chain rule), a FastAPI WebSocket training stream, and a React + D3 view of the graph and each layer's manifold."
@@ -94,10 +130,18 @@
         "Stream full-batch training over WebSockets",
         "Animate the backward pass and the manifold layer by layer"
       ],
-      "tools": ["python", "fastapi", "websockets", "react", "d3"],
+      "tools": [
+        "python",
+        "fastapi",
+        "websockets",
+        "react",
+        "d3"
+      ],
       "result": "Interactive visualiser for spirals, moons and XOR datasets."
     },
-    "links": { "repo": "https://github.com/Shanks07-404/GradScope" }
+    "links": {
+      "repo": "https://github.com/Shanks07-404/GradScope"
+    }
   },
   {
     "id": "fourierlens",
@@ -106,7 +150,10 @@
     "period": "Sep 2026",
     "oneLiner": "An oscilloscope-style playground linking Fourier epicycles to spectral bias in neural networks.",
     "status": "final",
-    "tags": { "ml": 0.8, "research": 0.6 },
+    "tags": {
+      "ml": 0.8,
+      "research": 0.6
+    },
     "summary": {
       "recruiter": "An interactive tool that shows why some AI models capture fine detail while others blur it.",
       "engineer": "DFT epicycle reconstruction plus a spectral-bias race between two identical MLPs, one with Fourier feature encoding. FastAPI backend, React + D3 frontend, unit-tested core math."
@@ -118,10 +165,18 @@
         "Race a raw-coordinate MLP against a Fourier-feature MLP",
         "Show which harmonics carry the energy"
       ],
-      "tools": ["python", "numpy", "fastapi", "react", "d3"],
+      "tools": [
+        "python",
+        "numpy",
+        "fastapi",
+        "react",
+        "d3"
+      ],
       "result": "v1.0.0 released with CI and a tested core."
     },
-    "links": { "repo": "https://github.com/Shanks07-404/FourierLens" }
+    "links": {
+      "repo": "https://github.com/Shanks07-404/FourierLens"
+    }
   },
   {
     "id": "car-price-pipeline",
@@ -131,7 +186,10 @@
     "period": "Jan – Mar 2026",
     "oneLiner": "Random Forest regression pipeline with a real-time Streamlit dashboard.",
     "status": "final",
-    "tags": { "ml": 0.85, "backend": 0.2 },
+    "tags": {
+      "ml": 0.85,
+      "backend": 0.2
+    },
     "summary": {
       "recruiter": "A model that estimates a car's price from its details, with a live dashboard for the business team.",
       "engineer": "Feature-engineered Random Forest regressor on 2,500+ records served through a real-time Streamlit dashboard, alongside KPI and seasonality BI dashboards."
@@ -144,7 +202,12 @@
         "Random Forest regression",
         "Real-time Streamlit dashboard"
       ],
-      "tools": ["python", "pandas", "scikit-learn", "streamlit"],
+      "tools": [
+        "python",
+        "pandas",
+        "scikit-learn",
+        "streamlit"
+      ],
       "result": "Automated real-time price estimates and executive KPI dashboards."
     },
     "links": {}
@@ -158,7 +221,11 @@
     "award": "1st place",
     "oneLiner": "Lunar landing-zone hazard assessment from elevation data, classifying regions as Safe, Divert or Abort.",
     "status": "final",
-    "tags": { "ml": 0.6, "research": 0.4, "backend": 0.3 },
+    "tags": {
+      "ml": 0.6,
+      "research": 0.4,
+      "backend": 0.3
+    },
     "summary": {
       "recruiter": "Won first place with a tool that picks safe landing spots on the Moon from terrain data.",
       "engineer": "Flask app scoring DEM terrain with a weighted risk model: Sobel slope proxy, local roughness, boulder and crater indicators, shadow fraction."
@@ -170,10 +237,18 @@
         "Combine five terrain indicators into a weighted risk score",
         "Click-to-scan map with a Safe, Divert and Abort breakdown"
       ],
-      "tools": ["python", "flask", "opencv", "scipy", "numpy"],
+      "tools": [
+        "python",
+        "flask",
+        "opencv",
+        "scipy",
+        "numpy"
+      ],
       "result": "1st place at the Space Week x Supernova Hackathon."
     },
-    "links": { "repo": "https://github.com/Shanks07-404/Project-Hermes" }
+    "links": {
+      "repo": "https://github.com/Shanks07-404/Project-Hermes"
+    }
   },
   {
     "id": "enterprise-sso",
@@ -183,15 +258,24 @@
     "period": "Jun – Aug 2026",
     "oneLiner": "OIDC/OAuth 2.0 login portal on Keycloak with domain-based identity-provider routing.",
     "status": "final",
-    "tags": { "backend": 0.9 },
+    "tags": {
+      "backend": 0.9
+    },
     "summary": {
       "recruiter": "A single sign-on page that sends each employee to their company's own login system automatically.",
       "engineer": "Keycloak-backed OIDC flow with domain-based IdP routing and silent token refresh."
     },
     "trace": {
       "goal": "Route users to the right identity provider and keep their sessions in sync.",
-      "plan": ["Domain-based IdP routing at login", "Silent token refresh"],
-      "tools": ["oauth-oidc", "keycloak", "jwt"],
+      "plan": [
+        "Domain-based IdP routing at login",
+        "Silent token refresh"
+      ],
+      "tools": [
+        "oauth-oidc",
+        "keycloak",
+        "jwt"
+      ],
       "result": "Resolved a recurring session-desync issue."
     },
     "links": {}
@@ -203,7 +287,10 @@
     "period": "Prototype",
     "oneLiner": "Prototype that estimates early Parkinson's risk from wearable tremor data and voice recordings.",
     "status": "draft",
-    "tags": { "ml": 0.7, "research": 0.5 },
+    "tags": {
+      "ml": 0.7,
+      "research": 0.5
+    },
     "summary": {
       "recruiter": "An early-warning prototype that analyses tremor and voice data and shows results on a doctor-facing dashboard.",
       "engineer": "Signal-based anomaly detection over wearable tremor and voice data, with a full-stack real-time demo and clinician dashboard."
@@ -215,7 +302,10 @@
         "Voice recording analysis",
         "Real-time doctor-facing dashboard"
       ],
-      "tools": ["python", "signal-processing"],
+      "tools": [
+        "python",
+        "signal-processing"
+      ],
       "result": "Full-stack demo with real-time analysis and visual graphs."
     },
     "links": {}
@@ -229,15 +319,25 @@
     "award": "1st place",
     "oneLiner": "Accessible learning tool with real-time OCR, voice navigation and adaptive learning paths.",
     "status": "final",
-    "tags": { "ml": 0.5, "agents": 0.3 },
+    "tags": {
+      "ml": 0.5,
+      "agents": 0.3
+    },
     "summary": {
       "recruiter": "Won first place with a learning tool built for visually and hearing-impaired users.",
       "engineer": "Real-time OCR and a voice-navigable UI, with adaptive algorithms that generate learning paths from live interaction data."
     },
     "trace": {
       "goal": "Make self-paced learning usable for visually and hearing-impaired students.",
-      "plan": ["Real-time OCR", "Voice-navigable interface", "Adaptive learning paths from interaction data"],
-      "tools": ["python", "ocr"],
+      "plan": [
+        "Real-time OCR",
+        "Voice-navigable interface",
+        "Adaptive learning paths from interaction data"
+      ],
+      "tools": [
+        "python",
+        "ocr"
+      ],
       "result": "1st place at the ThinkAI'24 Hackathon."
     },
     "links": {}

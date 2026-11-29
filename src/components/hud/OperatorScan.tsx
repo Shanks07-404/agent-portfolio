@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { PERSONA_CONFIG, PERSONAS, type Persona } from "@/lib/vt3/personas";
 import { profileStore, ROLE_WORDS, topInterests, useProfile } from "@/lib/vt3/profile";
 import { coverage, MODULE_WORDS, seenModules, sessions, studiedMissions, TRACKED_MODULES, useSessions } from "@/lib/vt3/session";
-import { companyStore } from "@/lib/vt3/company";
+import { companyStore, roleStore } from "@/lib/vt3/company";
 import { assistant } from "./assistant";
 
 type Scan = { device: string; tz: string; source: string };
@@ -64,6 +64,7 @@ export function OperatorScan({ totalMissions }: { totalMissions: number }) {
     profileStore.forget();
     sessions.forget();
     companyStore.forget();
+    roleStore.forget();
     assistant.say("Done. I've forgotten everything about you.");
   };
 
@@ -105,7 +106,7 @@ export function OperatorScan({ totalMissions }: { totalMissions: number }) {
           ))}
         </div>
         <p className="mt-4 text-[0.8rem] leading-snug text-holo-dim">
-          VT-3 tunes what it shows to you. It all stays in this browser.{" "}
+          What VT-3 learns about you stays in this browser. Vrushank only sees anonymous totals.{" "}
           <button type="button" className="link" onClick={forget}>
             Forget me
           </button>

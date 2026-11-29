@@ -5,19 +5,32 @@ import type { Role } from "@/lib/knowledge";
 import { asPersona } from "@/lib/vt3/personas";
 import { profileStore, useProfile } from "@/lib/vt3/profile";
 import { sessions } from "@/lib/vt3/session";
-import { companyStore } from "@/lib/vt3/company";
+import { companyStore, roleStore } from "@/lib/vt3/company";
+import { oncePerVisit, track } from "@/lib/analytics/client";
 
 /**
  * Client half of the mission list: adopts a persona from a tailored link,
  * opens execution traces for engineers, and learns from what holds attention.
  */
 export function MissionTuner({ tags }: { tags: Record<string, Partial<Record<Role, number>>> }) {
-  const { persona } = useProfile();
+  const profile = useProfile();
+  const { persona } = profile;
 
   useEffect(() => {
     const fromUrl = asPersona(new URLSearchParams(location.search).get("as"));
     if (fromUrl && profileStore.get().persona !== fromUrl) profileStore.setPersona(fromUrl);
   }, []);
+
+  // A stated hiring role reorders missions by fit for that role.
+  useEffect(() => {
+    const role = roleStore.get();
+    if (!role || companyStore.get()) return;
+    const ranked = Object.entries(tags).sort((a, b) => (b[1][role] ?? 0) - (a[1][role] ?? 0));
+    ranked.forEach(([id], i) => {
+      const el = document.querySelector<HTMLElement>(`[data-project="${id}"]`);
+      if (el) el.style.order = String(-50 + i);
+    });
+  }, [profile, tags]);
 
   // Tailored link: pin the company's missions to the top, with a note.
   useEffect(() => {
@@ -53,6 +66,7 @@ export function MissionTuner({ tags }: { tags: Record<string, Partial<Record<Rol
               window.setTimeout(() => {
                 profileStore.noteView(id, tags[id] ?? {});
                 sessions.mission(id);
+                if (oncePerVisit(`mission:${id}`)) track({ t: "mission", id });
               }, 2500),
             );
           else window.clearTimeout(timers.get(e.target));
