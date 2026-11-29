@@ -8,7 +8,7 @@ A self-adaptive portfolio. The site presents its author as a deployable agent an
 | Phase | Scope | Status |
 |---|---|---|
 | 0 | Foundation: Next.js, knowledge schema, CI | ✅ |
-| 1 | Static Agent Datasheet (default layout) | ⏳ |
+| 1 | Static Agent Datasheet (default layout) | ✅ |
 | 2 | Entry adaptation at the edge (`/for/<slug>`, `?role=`) | |
 | 3 | Client behavior engine (MAPE loop) | |
 | 4 | Reasoning trace + operator controls | |
@@ -37,6 +37,11 @@ Add an entry to `knowledge/companies.json`, push, and send `https://<site>/for/<
   "jdKeywords": ["PyTorch"]
 }
 ```
+
+## Draft content
+
+Any project, eval or failure-log entry with `"status": "draft"` is shown in local dev and Vercel preview
+deploys but never in production. Flip it to `"final"` once the claim is confirmed.
 
 ## Scripts
 

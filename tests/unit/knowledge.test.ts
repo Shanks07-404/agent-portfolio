@@ -2,12 +2,12 @@ import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { parseKnowledge } from "@/lib/knowledge/parse";
+import { KNOWLEDGE_FILES } from "@/lib/knowledge/files";
 
-const FILES = ["agent", "projects", "tools", "evidence", "hero", "companies"] as const;
 const load = () =>
   Object.fromEntries(
-    FILES.map((f) => [f, JSON.parse(readFileSync(join("knowledge", `${f}.json`), "utf8"))]),
-  ) as Record<(typeof FILES)[number], any>; // eslint-disable-line @typescript-eslint/no-explicit-any
+    KNOWLEDGE_FILES.map((f) => [f, JSON.parse(readFileSync(join("knowledge", `${f}.json`), "utf8"))]),
+  ) as Record<(typeof KNOWLEDGE_FILES)[number], any>; // eslint-disable-line @typescript-eslint/no-explicit-any
 
 describe("knowledge base", () => {
   it("real knowledge base is valid", () => {
@@ -52,6 +52,24 @@ describe("knowledge base", () => {
   it("rejects role weights outside 0..1", () => {
     const k = load();
     k.tools[0].roles.ml = 1.5;
+    expect(parseKnowledge(k).ok).toBe(false);
+  });
+
+  it("rejects experience linking an unknown project", () => {
+    const k = load();
+    k.experience[0].projects.push("ghost");
+    expect(parseKnowledge(k).ok).toBe(false);
+  });
+
+  it("rejects an eval linking an unknown project", () => {
+    const k = load();
+    k.evals[0].project = "ghost";
+    expect(parseKnowledge(k).ok).toBe(false);
+  });
+
+  it("requires the resume path to be site-relative", () => {
+    const k = load();
+    k.agent.contact.resume = "cv.pdf";
     expect(parseKnowledge(k).ok).toBe(false);
   });
 

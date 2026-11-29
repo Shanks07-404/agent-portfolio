@@ -12,16 +12,19 @@
     "validate:knowledge": "tsx scripts/validate-knowledge.ts",
     "test:unit": "vitest run",
     "test:e2e": "playwright test",
-    "check": "npm run lint && npm run typecheck && npm run test:unit && npm run build && npm run test:e2e"
+    "check": "npm run lint && npm run typecheck && npm run test:unit && npm run build && npm run test:e2e",
+    "audit:lighthouse": "lighthouse http://localhost:3000/ --quiet --chrome-flags=\"--headless=new\" --view"
   },
   "dependencies": {
-    "geist": "^1.9.2",
+    "@fontsource-variable/archivo": "^5.3.0",
+    "@fontsource/architects-daughter": "^5.3.0",
     "next": "16.4.6",
     "react": "19.3.0",
     "react-dom": "19.3.0",
     "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
     "@playwright/test": "^1.65.1",
     "@tailwindcss/turbopack": "4.3.3",
     "@types/node": "^22.20.7",

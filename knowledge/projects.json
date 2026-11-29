@@ -1,67 +1,244 @@
 [
   {
-    "id": "twintik",
-    "title": "Twintik",
-    "oneLiner": "Browser-based AI agent builder with agent-to-agent (A2A) communication.",
-    "status": "draft",
+    "id": "agent-builder-platform",
+    "title": "Enterprise AI agent builder",
+    "kind": "work",
+    "org": "TechnoCIT Software Solutions",
+    "period": "Jun – Aug 2026",
+    "oneLiner": "Multi-agent orchestration and LLM backend for a platform that turns company documents into working agents.",
+    "status": "final",
     "tags": { "agents": 0.95, "backend": 0.75, "ml": 0.3 },
     "summary": {
-      "recruiter": "A SaaS platform for creating AI agents through a guided wizard, with agents that can talk to each other.",
-      "engineer": "LangGraph.js three-node StateGraph on Node/Express, multi-provider LLM calls via LangChain, MongoDB for templates."
+      "recruiter": "Built the backend that lets a company upload its documents and get AI agents that pass questions to each other when something is outside their expertise.",
+      "engineer": "LangGraph.js A2A delegation layer, a LangChain.js document-to-prompt pipeline with chunked SSE streaming under a sliding-window token budget, and one adapter over 7 LLM providers."
     },
     "trace": {
-      "goal": "Let non-technical teams configure and deploy role-specific AI agents.",
+      "goal": "Let agents answer out-of-domain questions by delegating to specialists, on any LLM provider.",
       "plan": [
-        "5-step agent configuration wizard",
-        "Role prompt generator over an 85-role / 17-industry dataset",
-        "A2A orchestration with LangGraph.js"
+        "Parse uploaded PDF/DOCX knowledge bases into structured system prompts",
+        "Route out-of-domain queries to specialist agents over an A2A delegation protocol",
+        "Normalise request formats across 7 LLM providers behind one adapter",
+        "Stream responses via chunked SSE within a sliding-window token budget"
       ],
-      "tools": ["langgraph", "nodejs", "mongodb", "langchain"],
-      "result": "Working builder with A2A messaging across six LLM providers."
-    },
-    "links": {}
-  },
-  {
-    "id": "adaptive-iot-agent",
-    "title": "Agentic AI System for Adaptive Smart IoT",
-    "oneLiner": "MAPE-K control loop with a tri-layer memory for self-adaptive smart traffic.",
-    "status": "draft",
-    "tags": { "agents": 0.85, "ml": 0.7, "research": 0.8, "backend": 0.3 },
-    "summary": {
-      "recruiter": "An AI system that monitors traffic sensors and adapts its decisions using memory of past incidents.",
-      "engineer": "MAPE-K loop with episodic (SQLite+FAISS), semantic (scikit-learn clustering) and procedural (JSON playbook) memory on a Raspberry Pi 4B."
-    },
-    "trace": {
-      "goal": "Close the underspecified Knowledge layer gap in MAPE-K for IoT traffic.",
-      "plan": [
-        "Episodic → incident knowledge-graph pipeline",
-        "LLM-assisted semantic rule summarisation",
-        "Playbook scoring for procedural memory"
-      ],
-      "tools": ["python", "faiss", "scikit-learn", "opencv", "raspberry-pi"],
-      "result": "Working MAPE-K skeleton with tri-layer memory on a traffic testbed."
+      "tools": ["langgraph-js", "langchain-js", "a2a", "nodejs-express", "sse", "prompt-engineering", "typescript"],
+      "result": "Specialist handoffs that answer in the original agent's voice; delegation loops and prompt-parsing failures resolved."
     },
     "links": {}
   },
   {
     "id": "rag-ids-integrity",
-    "title": "Data-Integrity Verification for RAG-based Intrusion Detection",
-    "oneLiner": "Defending LLM intrusion detectors against knowledge-base poisoning over network telemetry.",
-    "status": "draft",
-    "tags": { "research": 0.95, "ml": 0.85, "agents": 0.3 },
+    "title": "Data-integrity verification for RAG intrusion detection",
+    "kind": "research",
+    "org": "Submitted to MSN 2026",
+    "period": "2026",
+    "oneLiner": "A structure-aware detector that catches poisoned entries in RAG knowledge bases built from network telemetry.",
+    "status": "final",
+    "tags": { "research": 0.95, "ml": 0.8, "agents": 0.4 },
     "summary": {
-      "recruiter": "Research paper on keeping AI-based network security tools trustworthy when their data is tampered with.",
-      "engineer": "126-run sweep across 2 datasets × 3 poison rates × 3 strategies × 7 defenses, incl. a structure-aware defense with four weighted validation modules."
+      "recruiter": "Research on keeping AI-powered network security tools trustworthy when someone tampers with the data they rely on.",
+      "engineer": "Four verification modules (field-range validation, cross-field correlation, feature-space label consistency, protocol consistency) that check entries without embedding or LLM inference."
     },
     "trace": {
-      "goal": "Detect poisoned entries in RAG knowledge bases built from structured telemetry.",
+      "goal": "Treat knowledge-base poisoning in RAG intrusion detection as a large-scale data-integrity problem specific to structured telemetry.",
       "plan": [
-        "Poison injection on CICIDS2017 and UNSW-NB15",
-        "Seven defenses incl. structure-aware validation",
-        "Scalability and downstream detection evaluation"
+        "Poison CICIDS2017 and UNSW-NB15 knowledge bases under three strategies and three rates",
+        "Design a four-module structure-aware detector that needs no embeddings or LLM calls",
+        "Benchmark against five baseline defenses"
       ],
-      "tools": ["python", "pytorch", "ollama", "sentence-transformers"],
-      "result": "Full experimental pipeline and IEEE manuscript; reviews feeding a journal extension."
+      "tools": ["python", "rag", "ollama", "vector-embeddings", "pandas", "numpy"],
+      "result": "Lowest false-positive rate among effective defenses, auditing tens of thousands of records per second."
+    },
+    "links": {}
+  },
+  {
+    "id": "adaptive-iot-agent",
+    "title": "Agentic AI for adaptive smart IoT",
+    "kind": "research",
+    "org": "Undergraduate research",
+    "period": "Jan 2026 – present",
+    "oneLiner": "An agentic controller that replaces a static MAPE-K loop with memory-informed adaptation.",
+    "status": "final",
+    "tags": { "agents": 0.9, "research": 0.85, "ml": 0.5 },
+    "summary": {
+      "recruiter": "An AI controller for smart IoT systems that learns from past incidents instead of following fixed rules.",
+      "engineer": "Three-tier agentic memory (episodic, semantic, procedural) over vector embeddings, feeding the Analyze and Plan stages of a MAPE-K loop."
+    },
+    "trace": {
+      "goal": "Let IoT control loops reason about and improve their own adaptations.",
+      "plan": [
+        "Episodic memory of past incidents for situational retrieval",
+        "Semantic memory that generalises incidents into rules",
+        "Procedural memory of playbooks the controller selects and refines"
+      ],
+      "tools": ["python", "agentic-memory", "vector-embeddings", "scikit-learn"],
+      "result": "In progress: memory module and controller under active development."
+    },
+    "links": {}
+  },
+  {
+    "id": "gradscope",
+    "title": "GradScope",
+    "kind": "personal",
+    "period": "2026",
+    "oneLiner": "A from-scratch autograd engine with a live view of a neural network untangling 2D data.",
+    "status": "final",
+    "tags": { "ml": 0.9, "research": 0.5, "backend": 0.3 },
+    "summary": {
+      "recruiter": "A teaching tool that shows, live, how a neural network learns to separate data.",
+      "engineer": "Dependency-free Python reverse-mode autograd (topological sort, chain rule), a FastAPI WebSocket training stream, and a React + D3 view of the graph and each layer's manifold."
+    },
+    "trace": {
+      "goal": "Make backpropagation and representation learning visible instead of a black box.",
+      "plan": [
+        "Scalar autograd engine with no PyTorch or NumPy",
+        "Stream full-batch training over WebSockets",
+        "Animate the backward pass and the manifold layer by layer"
+      ],
+      "tools": ["python", "fastapi", "websockets", "react", "d3"],
+      "result": "Interactive visualiser for spirals, moons and XOR datasets."
+    },
+    "links": { "repo": "https://github.com/Shanks07-404/GradScope" }
+  },
+  {
+    "id": "fourierlens",
+    "title": "FourierLens",
+    "kind": "personal",
+    "period": "Sep 2026",
+    "oneLiner": "An oscilloscope-style playground linking Fourier epicycles to spectral bias in neural networks.",
+    "status": "final",
+    "tags": { "ml": 0.8, "research": 0.6 },
+    "summary": {
+      "recruiter": "An interactive tool that shows why some AI models capture fine detail while others blur it.",
+      "engineer": "DFT epicycle reconstruction plus a spectral-bias race between two identical MLPs, one with Fourier feature encoding. FastAPI backend, React + D3 frontend, unit-tested core math."
+    },
+    "trace": {
+      "goal": "Connect Fourier series to why Fourier features (as in NeRF) fix spectral bias.",
+      "plan": [
+        "Draw any closed shape and rebuild it from sorted epicycles",
+        "Race a raw-coordinate MLP against a Fourier-feature MLP",
+        "Show which harmonics carry the energy"
+      ],
+      "tools": ["python", "numpy", "fastapi", "react", "d3"],
+      "result": "v1.0.0 released with CI and a tested core."
+    },
+    "links": { "repo": "https://github.com/Shanks07-404/FourierLens" }
+  },
+  {
+    "id": "car-price-pipeline",
+    "title": "Automotive price estimation",
+    "kind": "work",
+    "org": "Krutanic Solutions",
+    "period": "Jan – Mar 2026",
+    "oneLiner": "Random Forest regression pipeline with a real-time Streamlit dashboard.",
+    "status": "final",
+    "tags": { "ml": 0.85, "backend": 0.2 },
+    "summary": {
+      "recruiter": "A model that estimates a car's price from its details, with a live dashboard for the business team.",
+      "engineer": "Feature-engineered Random Forest regressor on 2,500+ records served through a real-time Streamlit dashboard, alongside KPI and seasonality BI dashboards."
+    },
+    "trace": {
+      "goal": "Automate vehicle price estimation from transactional records.",
+      "plan": [
+        "Find KPIs and seasonal growth drivers in raw transactions",
+        "Feature engineering on 2,500+ automotive records",
+        "Random Forest regression",
+        "Real-time Streamlit dashboard"
+      ],
+      "tools": ["python", "pandas", "scikit-learn", "streamlit"],
+      "result": "Automated real-time price estimates and executive KPI dashboards."
+    },
+    "links": {}
+  },
+  {
+    "id": "project-hermes",
+    "title": "Project Hermes",
+    "kind": "hackathon",
+    "org": "Space Week x Supernova Hackathon",
+    "period": "Oct 2025",
+    "award": "1st place",
+    "oneLiner": "Lunar landing-zone hazard assessment from elevation data, classifying regions as Safe, Divert or Abort.",
+    "status": "final",
+    "tags": { "ml": 0.6, "research": 0.4, "backend": 0.3 },
+    "summary": {
+      "recruiter": "Won first place with a tool that picks safe landing spots on the Moon from terrain data.",
+      "engineer": "Flask app scoring DEM terrain with a weighted risk model: Sobel slope proxy, local roughness, boulder and crater indicators, shadow fraction."
+    },
+    "trace": {
+      "goal": "Evaluate lunar landing zones in real time from elevation data.",
+      "plan": [
+        "Process DEM data with OpenCV, SciPy and Rasterio",
+        "Combine five terrain indicators into a weighted risk score",
+        "Click-to-scan map with a Safe, Divert and Abort breakdown"
+      ],
+      "tools": ["python", "flask", "opencv", "scipy", "numpy"],
+      "result": "1st place at the Space Week x Supernova Hackathon."
+    },
+    "links": { "repo": "https://github.com/Shanks07-404/Project-Hermes" }
+  },
+  {
+    "id": "enterprise-sso",
+    "title": "Enterprise SSO portal",
+    "kind": "work",
+    "org": "TechnoCIT Software Solutions",
+    "period": "Jun – Aug 2026",
+    "oneLiner": "OIDC/OAuth 2.0 login portal on Keycloak with domain-based identity-provider routing.",
+    "status": "final",
+    "tags": { "backend": 0.9 },
+    "summary": {
+      "recruiter": "A single sign-on page that sends each employee to their company's own login system automatically.",
+      "engineer": "Keycloak-backed OIDC flow with domain-based IdP routing and silent token refresh."
+    },
+    "trace": {
+      "goal": "Route users to the right identity provider and keep their sessions in sync.",
+      "plan": ["Domain-based IdP routing at login", "Silent token refresh"],
+      "tools": ["oauth-oidc", "keycloak", "jwt"],
+      "result": "Resolved a recurring session-desync issue."
+    },
+    "links": {}
+  },
+  {
+    "id": "senselink",
+    "title": "SenseLink",
+    "kind": "personal",
+    "period": "Prototype",
+    "oneLiner": "Prototype that estimates early Parkinson's risk from wearable tremor data and voice recordings.",
+    "status": "draft",
+    "tags": { "ml": 0.7, "research": 0.5 },
+    "summary": {
+      "recruiter": "An early-warning prototype that analyses tremor and voice data and shows results on a doctor-facing dashboard.",
+      "engineer": "Signal-based anomaly detection over wearable tremor and voice data, with a full-stack real-time demo and clinician dashboard."
+    },
+    "trace": {
+      "goal": "Flag early Parkinson's risk from data people can collect at home.",
+      "plan": [
+        "Signal-based anomaly detection on wearable tremor data",
+        "Voice recording analysis",
+        "Real-time doctor-facing dashboard"
+      ],
+      "tools": ["python", "signal-processing"],
+      "result": "Full-stack demo with real-time analysis and visual graphs."
+    },
+    "links": {}
+  },
+  {
+    "id": "team-noor",
+    "title": "Team Noor",
+    "kind": "hackathon",
+    "org": "ThinkAI'24 Hackathon",
+    "period": "Nov 2024",
+    "award": "1st place",
+    "oneLiner": "Accessible learning tool with real-time OCR, voice navigation and adaptive learning paths.",
+    "status": "final",
+    "tags": { "ml": 0.5, "agents": 0.3 },
+    "summary": {
+      "recruiter": "Won first place with a learning tool built for visually and hearing-impaired users.",
+      "engineer": "Real-time OCR and a voice-navigable UI, with adaptive algorithms that generate learning paths from live interaction data."
+    },
+    "trace": {
+      "goal": "Make self-paced learning usable for visually and hearing-impaired students.",
+      "plan": ["Real-time OCR", "Voice-navigable interface", "Adaptive learning paths from interaction data"],
+      "tools": ["python", "ocr"],
+      "result": "1st place at the ThinkAI'24 Hackathon."
     },
     "links": {}
   }

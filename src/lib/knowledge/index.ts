@@ -1,12 +1,18 @@
 import agent from "../../../knowledge/agent.json";
 import projects from "../../../knowledge/projects.json";
+import experience from "../../../knowledge/experience.json";
 import tools from "../../../knowledge/tools.json";
 import evidence from "../../../knowledge/evidence.json";
+import evals from "../../../knowledge/evals.json";
+import limitations from "../../../knowledge/limitations.json";
+import versions from "../../../knowledge/versions.json";
 import hero from "../../../knowledge/hero.json";
 import companies from "../../../knowledge/companies.json";
 import { formatErrors, parseKnowledge } from "./parse";
 
-const result = parseKnowledge({ agent, projects, tools, evidence, hero, companies });
+const result = parseKnowledge({
+  agent, projects, experience, tools, evidence, evals, limitations, versions, hero, companies,
+});
 
 // Fail loudly at build/import time: a broken knowledge base must never ship.
 if (!result.ok) throw new Error(formatErrors(result.errors));

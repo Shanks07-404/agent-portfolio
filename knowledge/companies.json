@@ -4,8 +4,8 @@
     "role": "ml",
     "roleTitle": "ML Engineering Intern",
     "why": "Template entry. Copy this block for every application and send /for/<slug>.",
-    "pin": ["rag-ids-integrity", "adaptive-iot-agent"],
-    "jdKeywords": ["PyTorch", "evaluation", "feature engineering"],
-    "active": true
+    "pin": ["rag-ids-integrity", "car-price-pipeline"],
+    "jdKeywords": ["scikit-learn", "evaluation", "feature engineering"],
+    "active": false
   }
 }

@@ -1,0 +1,40 @@
+[
+  {
+    "id": "technocit",
+    "org": "TechnoCIT Software Solutions",
+    "role": "Artificial Intelligence Intern",
+    "period": "Jun – Aug 2026",
+    "mode": "On-site",
+    "bullets": [
+      "Designed a LangGraph.js multi-agent orchestration layer with an Agent-to-Agent (A2A) delegation protocol, so agents hand off out-of-domain queries to specialists and answer back in their own voice.",
+      "Built the LangChain.js backend for an enterprise AI agent builder: parses uploaded PDF/DOCX knowledge bases, generates structured system prompts, streams output via chunked SSE with a sliding-window token budget.",
+      "Engineered a unified LLM adapter across 7 providers (OpenAI, Anthropic, Gemini, Groq, Mistral, Azure OpenAI, DeepSeek) and fixed delegation-loop and prompt-parsing failures in the routing logic.",
+      "Built an enterprise SSO portal (OIDC/OAuth 2.0, Keycloak) with domain-based IdP routing and silent token refresh, resolving a recurring session-desync issue."
+    ],
+    "projects": ["agent-builder-platform", "enterprise-sso"]
+  },
+  {
+    "id": "krutanic",
+    "org": "Krutanic Solutions",
+    "role": "Data Analytics and ML Trainee & Intern",
+    "period": "Jan – Mar 2026",
+    "mode": "Remote",
+    "bullets": [
+      "Processed raw transactional data to identify KPIs and seasonal growth drivers; built dynamic BI dashboards for executive reporting.",
+      "Built a Random Forest regression pipeline on a 2,500+ record automotive dataset for automated price estimation, with a real-time Streamlit dashboard."
+    ],
+    "projects": ["car-price-pipeline"]
+  },
+  {
+    "id": "smartlife",
+    "org": "Smartlife Foundation",
+    "role": "Data Science Intern",
+    "period": "Sep 2025 – Feb 2026",
+    "mode": "Remote",
+    "bullets": [
+      "Designed a standardized alphanumeric encoding system to clean and normalize a 500+ record multi-vendor materials dataset.",
+      "Redesigned chatbot flows with MCQ-based decision logic to collect structured user input for behavioral analytics."
+    ],
+    "projects": []
+  }
+]

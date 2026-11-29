@@ -1,0 +1,23 @@
+[
+  {
+    "title": "Delegation loops in agent routing",
+    "symptom": "Agents could hand a query back and forth between each other instead of answering it.",
+    "fix": "Reworked the routing logic and prompt parsing so a delegated query resolves in one handoff.",
+    "project": "agent-builder-platform",
+    "status": "draft"
+  },
+  {
+    "title": "Session desync across SSO apps",
+    "symptom": "Users were intermittently signed out of one app while still signed in to another.",
+    "fix": "Silent token refresh plus domain-based identity-provider routing.",
+    "project": "enterprise-sso",
+    "status": "draft"
+  },
+  {
+    "title": "A baseline that outgrew the laptop",
+    "symptom": "The activation-analysis baseline defense crashed the local machine at full experiment scale.",
+    "fix": "Moved those runs to an A100 GPU on Colab and merged the results back into the main sweep.",
+    "project": "rag-ids-integrity",
+    "status": "draft"
+  }
+]

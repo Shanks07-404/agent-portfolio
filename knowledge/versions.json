@@ -1,0 +1,5 @@
+[
+  { "version": "v1", "name": "Hackathon builder", "period": "2024 – 2025", "summary": "First wins at ThinkAI'24 and Space Week x Supernova. Shipping working prototypes under time pressure." },
+  { "version": "v2", "name": "Data science and ML", "period": "Sep 2025 – Mar 2026", "summary": "Cleaning fragmented real-world data at Smartlife, then regression pipelines and BI dashboards at Krutanic." },
+  { "version": "v3", "name": "Agentic AI", "period": "2026 – present", "summary": "Multi-agent orchestration at TechnoCIT, MAPE-K agent research, and research on RAG data integrity." }
+]

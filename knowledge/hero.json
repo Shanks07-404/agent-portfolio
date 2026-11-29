@@ -1,7 +1,7 @@
 {
-  "default": { "subtitle": "ML & Agentic AI Engineer · data → models → agents", "boot": "operator unknown · default policy" },
-  "ml": { "subtitle": "ML Engineer · telemetry → models → production", "boot": "operator profile · ML engineering" },
-  "agents": { "subtitle": "Agentic AI Engineer · MAPE-K loops, memory, A2A", "boot": "operator profile · agentic systems" },
-  "backend": { "subtitle": "Backend Engineer · APIs and orchestration for AI systems", "boot": "operator profile · backend" },
-  "research": { "subtitle": "AI Researcher · robust retrieval and self-adaptive systems", "boot": "operator profile · research" }
+  "default": { "subtitle": "ML and agentic AI engineer, from data pipelines to multi-agent systems", "boot": "no operator profile, default policy" },
+  "ml": { "subtitle": "ML engineer: data pipelines, models and evaluation", "boot": "operator profile: ML engineering" },
+  "agents": { "subtitle": "Agentic AI engineer: multi-agent orchestration and agent memory", "boot": "operator profile: agentic systems" },
+  "backend": { "subtitle": "Backend engineer for AI systems: APIs, auth and streaming", "boot": "operator profile: backend" },
+  "research": { "subtitle": "AI researcher: RAG data integrity and self-adaptive agents", "boot": "operator profile: research" }
 }

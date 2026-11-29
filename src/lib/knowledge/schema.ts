@@ -15,14 +15,19 @@ const weight = z.number().min(0).max(1);
 export const RoleWeights = z
   .partialRecord(Role, weight)
   .refine((w) => Object.keys(w).length > 0, "needs at least one role weight");
+export type RoleWeights = z.infer<typeof RoleWeights>;
 
-/** "draft" = placeholder copy that must be replaced before launch. */
+/** "draft" = copy that must be confirmed by the author before launch. */
 const ContentStatus = z.enum(["draft", "final"]);
 
 export const Project = z.object({
   id: slug,
   title: z.string().min(1),
-  oneLiner: z.string().min(1).max(140),
+  kind: z.enum(["research", "work", "personal", "hackathon"]),
+  org: z.string().optional(),
+  period: z.string().min(1),
+  award: z.string().optional(),
+  oneLiner: z.string().min(1).max(160),
   status: ContentStatus,
   tags: RoleWeights,
   summary: z.object({
@@ -31,7 +36,7 @@ export const Project = z.object({
   }),
   trace: z.object({
     goal: z.string().min(1),
-    plan: z.array(z.string().min(1)).min(1),
+    plan: z.array(z.string().min(1)).min(1).max(6),
     tools: z.array(slug).min(1),
     result: z.string().min(1),
   }),
@@ -46,10 +51,11 @@ export const Project = z.object({
 });
 export type Project = z.infer<typeof Project>;
 
+export const TOOL_CATEGORIES = ["agents", "ml", "data", "backend", "frontend", "language", "infra"] as const;
 export const Tool = z.object({
   id: slug,
   name: z.string().min(1),
-  category: z.enum(["language", "ml", "agents", "backend", "data", "infra", "hardware"]),
+  category: z.enum(TOOL_CATEGORIES),
   roles: RoleWeights,
 });
 export type Tool = z.infer<typeof Tool>;
@@ -57,7 +63,6 @@ export type Tool = z.infer<typeof Tool>;
 export const Evidence = z.object({
   project: slug,
   label: z.string().min(1),
-  url: z.url().optional(),
 });
 
 export const HeroVariant = z.object({
@@ -76,19 +81,55 @@ export const Company = z.object({
 });
 export type Company = z.infer<typeof Company>;
 
+export const Experience = z.object({
+  id: slug,
+  org: z.string().min(1),
+  role: z.string().min(1),
+  period: z.string().min(1),
+  mode: z.string().optional(),
+  bullets: z.array(z.string().min(1)).min(1),
+  projects: z.array(slug).default([]),
+});
+export type Experience = z.infer<typeof Experience>;
+
+export const Eval = z.object({
+  benchmark: z.string().min(1),
+  score: z.string().min(1),
+  context: z.string().min(1),
+  project: slug.optional(),
+  status: ContentStatus.default("final"),
+});
+
+export const Limitation = z.object({
+  title: z.string().min(1),
+  symptom: z.string().min(1),
+  fix: z.string().min(1),
+  project: slug.optional(),
+  status: ContentStatus,
+});
+
+export const Version = z.object({
+  version: z.string().regex(/^v\d+$/),
+  name: z.string().min(1),
+  period: z.string().min(1),
+  summary: z.string().min(1),
+});
+
 export const Agent = z.object({
   name: z.string().min(1),
   handle: slug,
   version: z.string().regex(/^v\d+\.\d+$/),
   role: z.string().min(1),
-  affiliation: z.string().min(1),
+  systemPrompt: z.array(z.string().min(1)).min(1).max(4),
+  location: z.string().min(1),
   availability: z.string().min(1),
+  education: z.object({ school: z.string(), degree: z.string(), period: z.string() }),
   contact: z.object({
     email: z.email(),
     github: z.url(),
     linkedin: z.url().optional(),
     cal: z.url().optional(),
-    resume: z.string().optional(),
+    resume: z.string().startsWith("/"),
   }),
 });
 
@@ -96,48 +137,50 @@ export const Knowledge = z
   .object({
     agent: Agent,
     projects: z.array(Project).min(1),
+    experience: z.array(Experience).min(1),
     tools: z.array(Tool).min(1),
     evidence: z.record(slug, z.array(Evidence).min(1)),
+    evals: z.array(Eval).min(1),
+    limitations: z.array(Limitation),
+    versions: z.array(Version).min(1),
     hero: z.object({ default: HeroVariant }).extend(
       Object.fromEntries(ROLES.map((r) => [r, HeroVariant])) as Record<Role, typeof HeroVariant>,
     ),
     companies: z.record(slug, Company),
   })
   .superRefine((k, ctx) => {
+    const issue = (path: (string | number)[], message: string) =>
+      ctx.addIssue({ code: "custom", path, message });
+
     const projectIds = new Set<string>();
     const toolIds = new Set<string>();
-
     k.projects.forEach((p, i) => {
-      if (projectIds.has(p.id))
-        ctx.addIssue({ code: "custom", path: ["projects", i, "id"], message: `duplicate project id "${p.id}"` });
+      if (projectIds.has(p.id)) issue(["projects", i, "id"], `duplicate project id "${p.id}"`);
       projectIds.add(p.id);
     });
     k.tools.forEach((t, i) => {
-      if (toolIds.has(t.id))
-        ctx.addIssue({ code: "custom", path: ["tools", i, "id"], message: `duplicate tool id "${t.id}"` });
+      if (toolIds.has(t.id)) issue(["tools", i, "id"], `duplicate tool id "${t.id}"`);
       toolIds.add(t.id);
     });
+    const checkProject = (pid: string | undefined, path: (string | number)[]) => {
+      if (pid && !projectIds.has(pid)) issue(path, `unknown project "${pid}"`);
+    };
 
     k.projects.forEach((p, i) =>
       p.trace.tools.forEach((t, j) => {
-        if (!toolIds.has(t))
-          ctx.addIssue({ code: "custom", path: ["projects", i, "trace", "tools", j], message: `unknown tool "${t}"` });
+        if (!toolIds.has(t)) issue(["projects", i, "trace", "tools", j], `unknown tool "${t}"`);
       }),
     );
-
     for (const [toolId, items] of Object.entries(k.evidence)) {
-      if (!toolIds.has(toolId))
-        ctx.addIssue({ code: "custom", path: ["evidence", toolId], message: `evidence for unknown tool "${toolId}"` });
-      items.forEach((e, j) => {
-        if (!projectIds.has(e.project))
-          ctx.addIssue({ code: "custom", path: ["evidence", toolId, j, "project"], message: `unknown project "${e.project}"` });
-      });
+      if (!toolIds.has(toolId)) issue(["evidence", toolId], `evidence for unknown tool "${toolId}"`);
+      items.forEach((e, j) => checkProject(e.project, ["evidence", toolId, j, "project"]));
     }
-
+    k.experience.forEach((e, i) => e.projects.forEach((p, j) => checkProject(p, ["experience", i, "projects", j])));
+    k.evals.forEach((e, i) => checkProject(e.project, ["evals", i, "project"]));
+    k.limitations.forEach((l, i) => checkProject(l.project, ["limitations", i, "project"]));
     for (const [s, c] of Object.entries(k.companies)) {
       c.pin.forEach((pid, j) => {
-        if (!projectIds.has(pid))
-          ctx.addIssue({ code: "custom", path: ["companies", s, "pin", j], message: `pins unknown project "${pid}"` });
+        if (!projectIds.has(pid)) issue(["companies", s, "pin", j], `pins unknown project "${pid}"`);
       });
     }
   });

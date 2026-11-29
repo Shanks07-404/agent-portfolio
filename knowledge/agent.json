@@ -2,11 +2,23 @@
   "name": "Vrushank Tipnis",
   "handle": "vrushank-tipnis",
   "version": "v3.0",
-  "role": "ML & Agentic AI Engineer",
-  "affiliation": "CS @ BITS Pilani, Dubai Campus",
-  "availability": "Available for deployment · Summer 2027 internships",
+  "role": "ML and Agentic AI Engineer",
+  "systemPrompt": [
+    "I build ML systems and AI agents, from data pipelines to multi-agent orchestration.",
+    "Right now I'm working on memory-informed agents for self-adaptive IoT, and on keeping RAG systems trustworthy when their data is attacked.",
+    "I like systems that can show what they did and why. This site is one of them."
+  ],
+  "location": "Sharjah, UAE",
+  "availability": "Open to internships, Summer 2027",
+  "education": {
+    "school": "BITS Pilani, Dubai Campus",
+    "degree": "B.E. Computer Science",
+    "period": "2024 – present"
+  },
   "contact": {
-    "email": "replace-me@example.com",
-    "github": "https://github.com/Shanks07-404"
+    "email": "vrushank.works@gmail.com",
+    "github": "https://github.com/Shanks07-404",
+    "linkedin": "https://www.linkedin.com/in/vrushanktipnis13",
+    "resume": "/Vrushank_Tipnis_CV.pdf"
   }
 }

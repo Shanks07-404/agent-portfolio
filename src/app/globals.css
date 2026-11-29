@@ -1,26 +1,178 @@
 @import "tailwindcss";
 
+/*
+  Agent Datasheet: a diazo print on drafting vellum.
+  Everything is printed in one ink. Redline is reserved for revisions:
+  marks the agent (or the author) made on top of the drawing.
+*/
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --vellum: #e9ede6;
+  --sheet: #f4f6f1;
+  --ink: #1e2a78;
+  --ink-soft: #46508e;
+  --rule: #b9c1d6;
+  --grid: rgba(30, 42, 120, 0.06);
+  --redline: #c4122f;
 }
 
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --color-vellum: var(--vellum);
+  --color-sheet: var(--sheet);
+  --color-ink: var(--ink);
+  --color-ink-soft: var(--ink-soft);
+  --color-rule: var(--rule);
+  --color-redline: var(--redline);
+  --font-sans: var(--font-archivo);
+  --font-hand: var(--font-hand);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+html {
+  background: var(--vellum);
+  color: var(--ink);
+  scroll-behavior: smooth;
+  scroll-padding-top: 4.5rem;
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: var(--font-sans), system-ui, sans-serif;
+  font-family: var(--font-archivo), system-ui, sans-serif;
+  font-size: 1.0625rem;
+  line-height: 1.55;
+  font-variation-settings: "wdth" 100;
+  background-image:
+    linear-gradient(var(--grid) 1px, transparent 1px),
+    linear-gradient(90deg, var(--grid) 1px, transparent 1px);
+  background-size: 24px 24px;
 }
+
+::selection {
+  background: var(--ink);
+  color: var(--vellum);
+}
+
+:focus-visible {
+  outline: 2px solid var(--redline);
+  outline-offset: 3px;
+}
+
+/* Width axis does the typographic work: expanded for display, condensed for data. */
+.w-expanded { font-variation-settings: "wdth" 125; }
+.w-semi { font-variation-settings: "wdth" 112; }
+.w-condensed { font-variation-settings: "wdth" 72; }
+.num { font-variant-numeric: tabular-nums; }
+
+.display {
+  font-variation-settings: "wdth" 125;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 0.92;
+}
+
+.section-title {
+  font-variation-settings: "wdth" 118;
+  font-weight: 700;
+  font-size: clamp(1.75rem, 3vw, 2.25rem);
+  line-height: 1.05;
+  letter-spacing: -0.01em;
+}
+
+/* The agent's name for a section, in drafting hand, beside the plain name. */
+.agent-label {
+  font-family: var(--font-hand), cursive;
+  font-size: 1.05rem;
+  color: var(--ink-soft);
+}
+
+.hand {
+  font-family: var(--font-hand), cursive;
+}
+
+/* Drawing frame: double border like a drafting sheet. */
+.sheet-frame {
+  border: 1.5px solid var(--ink);
+  outline: 1px solid var(--ink);
+  outline-offset: 5px;
+}
+
+.hairline { border-color: var(--rule); }
+
+a.link {
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+}
+a.link:hover { text-decoration-thickness: 2px; }
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 44px;
+  padding: 0.55rem 1.1rem;
+  border: 1.5px solid var(--ink);
+  font-weight: 600;
+  font-variation-settings: "wdth" 108;
+  transition: background-color 120ms, color 120ms;
+}
+.btn-solid { background: var(--ink); color: var(--vellum); }
+.btn-solid:hover { background: transparent; color: var(--ink); }
+.btn-line:hover { background: var(--ink); color: var(--vellum); }
+
+/* Component tag: like a part label on a schematic. */
+.part {
+  display: inline-block;
+  border: 1px solid var(--ink);
+  padding: 0 0.4rem;
+  font-size: 0.8125rem;
+  line-height: 1.5rem;
+  font-variation-settings: "wdth" 80;
+  background: var(--sheet);
+}
+
+/* Datasheet tables */
+.spec {
+  width: 100%;
+  border-collapse: collapse;
+  font-variation-settings: "wdth" 85;
+}
+.spec th,
+.spec td {
+  text-align: left;
+  vertical-align: top;
+  padding: 0.55rem 0.75rem 0.55rem 0;
+  border-bottom: 1px solid var(--rule);
+}
+.spec thead th {
+  font-weight: 600;
+  border-bottom: 1.5px solid var(--ink);
+  font-size: 0.875rem;
+}
+
+details > summary { cursor: pointer; list-style: none; }
+details > summary::-webkit-details-marker { display: none; }
+details > summary .chev { transition: transform 150ms; display: inline-block; }
+details[open] > summary .chev { transform: rotate(90deg); }
+
+/* Boot sequence: one orchestrated reveal, once per session.
+   SSR renders every line visible; an inline script opts in to the animation
+   before first paint, so no-JS and repeat visits get the static sheet. */
+[data-boot="play"] .boot-line {
+  opacity: 0;
+  animation: boot-in 260ms ease-out forwards;
+  animation-delay: calc(var(--i) * 320ms + 150ms);
+}
+[data-boot="play"] .boot-cursor { animation: blink 900ms steps(1) infinite; }
+@keyframes boot-in { to { opacity: 1; } }
+@keyframes blink { 50% { opacity: 0; } }
+.boot-skip { visibility: hidden; }
+[data-boot="play"] .boot-skip { visibility: visible; }
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  [data-boot="play"] .boot-line { animation: none; opacity: 1; }
+  * { transition: none !important; }
+}
+
+/* Pinout diagram */
+.pin-label { font-variation-settings: "wdth" 80; font-size: 13px; fill: var(--ink); }
+.pin-num { font-variation-settings: "wdth" 75; font-size: 10px; fill: var(--ink-soft); }
+a:hover > .pin-label, a:focus-visible > .pin-label { text-decoration: underline; }
