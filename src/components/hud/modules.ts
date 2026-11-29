@@ -30,7 +30,7 @@ export type Intent = {
   href?: string;
   reply: string;
   persona?: Persona;
-  action?: "cv" | "forget";
+  action?: "cv" | "forget" | "report";
 };
 
 const has = (t: string, ...words: string[]) => words.some((w) => t.includes(w));
@@ -50,6 +50,8 @@ export function intent(raw: string): Intent {
   if (has(t, "experience", "intern", "job", "career", "history")) return { href: "/experience", reply: "Opening the service record." };
   if (has(t, "skill", "tool", "stack", "tech", "language")) return { href: "/skills", reply: "Opening the tool registry." };
   if (has(t, "contact", "email", "hire", "reach", "linkedin")) return { href: "/contact", reply: "Opening the uplink." };
+  if (has(t, "what have i seen", "what did i see", "my session", "report", "coverage", "how much", "what do you know"))
+    return { action: "report", reply: "" };
   if (has(t, "cv", "resume", "résumé")) return { action: "cv", reply: "Sending his CV now." };
   if (has(t, "forget", "reset", "privacy", "delete")) return { action: "forget", reply: "Done. I've forgotten everything about you." };
   if (has(t, "home", "back", "close")) return { href: "/", reply: "Closing the panel." };

@@ -202,8 +202,14 @@ details[open] > summary .chev { transform: rotate(90deg); }
 @keyframes boot-out { to { opacity: 0; visibility: hidden; } }
 
 /* Panels slide in from the core */
-@media (min-width: 1024px) { .panel-in { animation: panel-in 420ms cubic-bezier(.2,.8,.2,1) backwards; } }
-@keyframes panel-in { from { transform: translateY(18px) scale(0.985); clip-path: inset(0 0 100% 0); } to { transform: none; clip-path: inset(0 0 0 0); } }
+/* The panel materialises out of the core: an iris opens from the centre, a scan line sweeps it. */
+@media (min-width: 1024px) {
+  .panel-in { animation: panel-iris 600ms cubic-bezier(.2,.8,.2,1) 560ms backwards; background: linear-gradient(180deg, rgba(10, 32, 46, 0.5), rgba(4, 14, 20, 0.62)); }
+  .panel-in::after { animation: none; }
+  .panel-in > header { animation: panel-scan 900ms ease-out 560ms backwards; }
+}
+@keyframes panel-iris { from { clip-path: circle(0% at 50% 50%); transform: scale(0.96); } to { clip-path: circle(75% at 50% 50%); transform: none; } }
+@keyframes panel-scan { from { box-shadow: inset 0 -2px 0 var(--holo), 0 30px 60px -30px rgba(127,220,255,.5); } to { box-shadow: inset 0 -1px 0 var(--holo-line); } }
 
 @media (prefers-reduced-motion: reduce) {
   .spin-cw, .spin-ccw, .spin-fast, .spin-slow, .pulse-ring, .blink { animation: none !important; }
@@ -213,7 +219,9 @@ details[open] > summary .chev { transform: rotate(90deg); }
 
 /* When a module is open, the core steps back behind it (desktop). */
 @media (min-width: 1024px) {
-  .hud-stage:has([data-panel]) .core-wrap { opacity: 0.22; transform: scale(0.9); filter: blur(1px); }
+  /* Let the matrix unfold first, then step back behind the panel. */
+  .core-wrap { transition: opacity 500ms ease 900ms, transform 700ms ease 700ms; }
+  .hud-stage:has([data-panel]) .core-wrap { opacity: 0.45; transform: scale(0.96); }
 }
 
 /* Phones: drop the expensive filters; the look survives, the main thread breathes. */

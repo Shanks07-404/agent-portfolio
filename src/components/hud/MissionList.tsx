@@ -17,6 +17,7 @@ function Mission({ p, toolName, style }: { p: Project; toolName: (id: string) =>
   const entries = Object.entries(p.links).filter(([, v]) => v) as [string, string][];
   return (
     <article id={`project-${p.id}`} data-project={p.id} style={style} className="mission holo-panel p-5 md:p-6">
+      <p data-pin-note hidden className="hud mb-3 border-l-2 border-amber pl-3 text-[0.8rem] uppercase tracking-[0.12em] text-amber" />
       {PERSONAS.map((persona) =>
         PERSONA_CONFIG[persona].notes[p.id] ? (
           <p key={persona} data-note-for={persona} className="vt3-note hud mb-3 border-l-2 border-amber pl-3 text-[0.8rem] uppercase tracking-[0.12em] text-amber">

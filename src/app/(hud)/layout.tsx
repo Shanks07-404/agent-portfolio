@@ -6,6 +6,7 @@ import { OperatorScan } from "@/components/hud/OperatorScan";
 import { Principal } from "@/components/hud/Principal";
 import { CommandBar } from "@/components/hud/CommandBar";
 import { MobileModules } from "@/components/hud/MobileModules";
+import { SessionTracker } from "@/components/hud/SessionTracker";
 
 /**
  * The HUD frame stays mounted across every page: the core keeps spinning and
@@ -22,7 +23,7 @@ export default function HudLayout({ children }: LayoutProps<"/">) {
       <TopBar resume={view.agent.contact.resume} />
       <main className="grid flex-1 scroll-pb-48 gap-5 px-4 pb-10 pt-5 lg:min-h-0 lg:pb-5 grid-cols-1 lg:grid-cols-[17rem_minmax(0,1fr)_19rem] lg:gap-6 lg:px-6">
         <aside className="order-3 min-w-0 lg:order-1 lg:min-h-0 lg:overflow-y-auto">
-          <OperatorScan />
+          <OperatorScan totalMissions={view.projects.length} />
         </aside>
         <section className="hud-stage relative order-1 flex min-w-0 flex-col items-center lg:order-2 lg:min-h-0 lg:justify-center" aria-label="VT-3">
           <div className="core-wrap w-full max-w-[22rem] transition-all duration-500 sm:max-w-[30rem] lg:max-w-[min(100%,calc(100svh-14rem))]">
@@ -35,7 +36,8 @@ export default function HudLayout({ children }: LayoutProps<"/">) {
           <Principal view={view} />
         </aside>
       </main>
-      <CommandBar resume={view.agent.contact.resume} />
+      <CommandBar resume={view.agent.contact.resume} totalMissions={view.projects.length} />
+      <SessionTracker />
     </div>
   );
 }

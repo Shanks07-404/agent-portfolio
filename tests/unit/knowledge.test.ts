@@ -17,7 +17,7 @@ describe("knowledge base", () => {
 
   it("rejects a company slug that pins an unknown project", () => {
     const k = load();
-    k.companies["bad-co"] = { ...k.companies["example-ml"], pin: ["does-not-exist"] };
+    k.companies["bad-co"] = { ...k.companies["demo-ml"], pin: ["does-not-exist"] };
     const r = parseKnowledge(k);
     expect(r.ok).toBe(false);
     if (!r.ok) expect(r.errors.join()).toMatch(/pins unknown project "does-not-exist"/);
@@ -25,13 +25,13 @@ describe("knowledge base", () => {
 
   it("rejects a non-kebab-case company slug", () => {
     const k = load();
-    k.companies["Bad_Slug"] = k.companies["example-ml"];
+    k.companies["Bad_Slug"] = k.companies["demo-ml"];
     expect(parseKnowledge(k).ok).toBe(false);
   });
 
   it("rejects an invalid role on a company", () => {
     const k = load();
-    k.companies["example-ml"].role = "sales";
+    k.companies["demo-ml"].role = "sales";
     expect(parseKnowledge(k).ok).toBe(false);
   });
 

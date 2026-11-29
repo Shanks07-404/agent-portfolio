@@ -6,6 +6,7 @@ import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { useAssistant } from "./assistant";
 import { MODULES } from "./modules";
+import { orbFx } from "./fx";
 
 const Orb = dynamic(() => import("./Orb"), { ssr: false });
 
@@ -48,6 +49,15 @@ export function Core() {
   const path = usePathname();
   const [orb, setOrb] = useState(false);
 
+  // Tell the orb whether a module is open: it unfolds into a matrix.
+  useEffect(() => {
+    const open = MODULES.some((m) => path === m.href);
+    if (open !== orbFx.open) {
+      orbFx.open = open;
+      orbFx.changedAt = performance.now();
+    }
+  }, [path]);
+
   useEffect(() => {
     if (matchMedia("(prefers-reduced-motion: reduce)").matches || !webgl()) return;
     const events = ["pointermove", "pointerdown", "scroll", "touchstart", "keydown", "wheel"] as const;
@@ -60,7 +70,7 @@ export function Core() {
   }, []);
 
   return (
-    <div className="relative aspect-square w-full" data-speaking={speaking} data-core>
+    <div className="relative aspect-square w-full" data-speaking={speaking} data-core data-open={MODULES.some((m) => path === m.href)}>
       {/* Each rotating ring is its own HTML-level layer so the compositor spins it, not the main thread. */}
       <div className="core-glow absolute inset-0 text-holo" aria-hidden>
         <Layer spin="spin-slow">
@@ -128,7 +138,7 @@ export function Core() {
       </div>
 
       {orb ? (
-        <div className="pointer-events-none absolute left-1/2 top-1/2 aspect-square w-[46%] -translate-x-1/2 -translate-y-1/2">
+        <div className="pointer-events-none absolute inset-0">
           <Orb />
         </div>
       ) : null}

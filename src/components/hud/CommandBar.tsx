@@ -4,13 +4,15 @@ import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { PERSONA_CONFIG } from "@/lib/vt3/personas";
 import { profileStore } from "@/lib/vt3/profile";
+import { recap, report, sessions } from "@/lib/vt3/session";
+import { companyStore } from "@/lib/vt3/company";
 import { assistant, useAssistant } from "./assistant";
 import { intent, MODULES, OPEN_LINES, type ModuleId } from "./modules";
 
-const SUGGEST = ["Show projects", "I'm a recruiter", "Skills", "Research", "Send CV", "Who are you?"];
+const SUGGEST = ["Show projects", "I'm a recruiter", "What have I seen?", "Research", "Send CV", "Who are you?"];
 
 /** VT-3's voice and the visitor's command line. */
-export function CommandBar({ resume }: { resume: string }) {
+export function CommandBar({ resume, totalMissions }: { resume: string; totalMissions: number }) {
   const router = useRouter();
   const path = usePathname();
   const { log, typed, speaking } = useAssistant();
@@ -20,17 +22,23 @@ export function CommandBar({ resume }: { resume: string }) {
   // Greet once, after the boot sequence if it is playing.
   useEffect(() => {
     const before = profileStore.checkIn();
+    const prev = sessions.begin();
     const booting = document.documentElement.dataset.boot === "play";
     const t = window.setTimeout(
       () => {
         // If the visitor already started talking, don't talk over them.
         if (assistant.get().log.length) return;
         const p = before.persona;
-        assistant.say(
-          p
-            ? `Welcome back. Still tuned for a ${PERSONA_CONFIG[p].label.toLowerCase()}. Say the word if that changed.`
-            : "VT-3 online. I'm the personal agent of Vrushank Tipnis, ML and agentic AI engineer. Tell me who you are, or ask for his projects.",
-        );
+        if (prev) {
+          const who = p ? ` Still tuned for a ${PERSONA_CONFIG[p].label.toLowerCase()}.` : "";
+          assistant.say(`Welcome back.${who} ${recap(prev, sessions.all())}`);
+        } else {
+          assistant.say(
+            p
+              ? `Welcome back. Still tuned for a ${PERSONA_CONFIG[p].label.toLowerCase()}. Say the word if that changed.`
+              : "VT-3 online. I'm the personal agent of Vrushank Tipnis, ML and agentic AI engineer. Tell me who you are, or ask for his projects.",
+          );
+        }
       },
       booting ? 2700 : 400,
     );
@@ -52,13 +60,20 @@ export function CommandBar({ resume }: { resume: string }) {
     if (!t) return;
     assistant.you(t);
     setValue("");
+    sessions.command();
     const it = intent(t);
+    if (it.action === "report") {
+      assistant.say(report(sessions.all(), totalMissions));
+      return;
+    }
     if (it.persona) {
       profileStore.setPersona(it.persona);
-      }
+    }
     if (it.action === "forget") {
       profileStore.forget();
-      }
+      sessions.forget();
+      companyStore.forget();
+    }
     if (it.action === "cv") {
       const a = document.createElement("a");
       a.href = resume;

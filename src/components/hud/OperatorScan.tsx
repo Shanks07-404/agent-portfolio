@@ -3,6 +3,8 @@
 import { useEffect, useState } from "react";
 import { PERSONA_CONFIG, PERSONAS, type Persona } from "@/lib/vt3/personas";
 import { profileStore, ROLE_WORDS, topInterests, useProfile } from "@/lib/vt3/profile";
+import { coverage, MODULE_WORDS, seenModules, sessions, studiedMissions, TRACKED_MODULES, useSessions } from "@/lib/vt3/session";
+import { companyStore } from "@/lib/vt3/company";
 import { assistant } from "./assistant";
 
 type Scan = { device: string; tz: string; source: string };
@@ -21,8 +23,12 @@ function Row({ k, v, accent }: { k: string; v: string; accent?: boolean }) {
  * What VT-3 can see about the visitor, live and honest. Everything here
  * stays in the visitor's browser.
  */
-export function OperatorScan() {
+export function OperatorScan({ totalMissions }: { totalMissions: number }) {
   const profile = useProfile();
+  const history = useSessions();
+  const cur = history.at(-1);
+  const pct = coverage(history, totalMissions);
+  const seen = seenModules(history);
   const [scan, setScan] = useState<Scan | null>(null);
   const [secs, setSecs] = useState(0);
 
@@ -56,6 +62,8 @@ export function OperatorScan() {
 
   const forget = () => {
     profileStore.forget();
+    sessions.forget();
+    companyStore.forget();
     assistant.say("Done. I've forgotten everything about you.");
   };
 
@@ -74,7 +82,7 @@ export function OperatorScan() {
           <Row k="Session" v={`${mm}:${ss}`} />
           <Row k="Identity" v={profile.persona ? PERSONA_CONFIG[profile.persona].label : "Unknown"} accent={!!profile.persona} />
           <Row k="Interest" v={interests.length ? interests.map((r) => ROLE_WORDS[r]).join(", ") : "Learning"} />
-          <Row k="Studied" v={`${profile.viewed.length} missions`} />
+          <Row k="Visits" v={String(Math.max(1, history.length))} />
         </dl>
       </section>
 
@@ -103,6 +111,43 @@ export function OperatorScan() {
           </button>
         </p>
       </section>
+      <section className="holo-panel p-5" aria-label="What VT-3 has learned" data-learned>
+        <div className="flex items-baseline justify-between">
+          <p className="hud-label">Coverage</p>
+          <p className="hud num glow text-xl text-holo-strong" data-coverage>
+            {pct}%
+          </p>
+        </div>
+        <div className="mt-2 flex gap-[3px]" aria-hidden>
+          {Array.from({ length: 20 }, (_, i) => (
+            <span key={i} className={`h-2 flex-1 ${i < Math.round(pct / 5) ? "bg-holo shadow-[0_0_6px_var(--holo)]" : "bg-holo/10"}`} />
+          ))}
+        </div>
+        <dl className="mt-4 space-y-1.5">
+          <Row k="Modules" v={`${seen.length} / ${TRACKED_MODULES.length} seen`} />
+          <Row k="Missions" v={`${studiedMissions(history).length} / ${totalMissions} studied`} />
+          <Row k="Traces" v={String(new Set(history.flatMap((h) => h.traces)).size)} />
+        </dl>
+        {cur && Object.keys(cur.modules).length ? (
+          <>
+            <p className="hud-label mt-4">This visit</p>
+            <ul className="mt-2 space-y-1">
+              {TRACKED_MODULES.filter((m) => cur.modules[m]).map((m) => {
+                const s2 = Math.round((cur.modules[m] ?? 0) / 1000);
+                return (
+                  <li key={m} className="hud flex justify-between text-[0.75rem] uppercase tracking-[0.12em] text-holo">
+                    <span>{MODULE_WORDS[m]}</span>
+                    <span className="num text-holo-dim">
+                      {String(Math.floor(s2 / 60)).padStart(2, "0")}:{String(s2 % 60).padStart(2, "0")}
+                    </span>
+                  </li>
+                );
+              })}
+            </ul>
+          </>
+        ) : null}
+      </section>
+
     </div>
   );
 }

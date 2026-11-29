@@ -4,6 +4,8 @@ import { useEffect } from "react";
 import type { Role } from "@/lib/knowledge";
 import { asPersona } from "@/lib/vt3/personas";
 import { profileStore, useProfile } from "@/lib/vt3/profile";
+import { sessions } from "@/lib/vt3/session";
+import { companyStore } from "@/lib/vt3/company";
 
 /**
  * Client half of the mission list: adopts a persona from a tailored link,
@@ -15,6 +17,23 @@ export function MissionTuner({ tags }: { tags: Record<string, Partial<Record<Rol
   useEffect(() => {
     const fromUrl = asPersona(new URLSearchParams(location.search).get("as"));
     if (fromUrl && profileStore.get().persona !== fromUrl) profileStore.setPersona(fromUrl);
+  }, []);
+
+  // Tailored link: pin the company's missions to the top, with a note.
+  useEffect(() => {
+    const c = companyStore.get();
+    if (!c) return;
+    c.pin.forEach((id, i) => {
+      const el = document.querySelector<HTMLElement>(`[data-project="${id}"]`);
+      if (!el) return;
+      el.style.order = String(-100 + i);
+      el.dataset.pinned = c.slug;
+      const note = el.querySelector<HTMLElement>("[data-pin-note]");
+      if (note) {
+        note.textContent = `Pinned for ${c.company}, ${c.roleTitle}`;
+        note.hidden = false;
+      }
+    });
   }, []);
 
   useEffect(() => {
@@ -29,7 +48,13 @@ export function MissionTuner({ tags }: { tags: Record<string, Partial<Record<Rol
       (entries) => {
         for (const e of entries) {
           const id = (e.target as HTMLElement).dataset.project!;
-          if (e.isIntersecting) timers.set(e.target, window.setTimeout(() => profileStore.noteView(id, tags[id] ?? {}), 2500));
+          if (e.isIntersecting) timers.set(
+              e.target,
+              window.setTimeout(() => {
+                profileStore.noteView(id, tags[id] ?? {});
+                sessions.mission(id);
+              }, 2500),
+            );
           else window.clearTimeout(timers.get(e.target));
         }
       },

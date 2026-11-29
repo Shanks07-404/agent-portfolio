@@ -1,11 +1,19 @@
 {
-  "example-ml": {
-    "company": "Example Co",
+  "demo-ml": {
+    "company": "Demo Co",
     "role": "ml",
     "roleTitle": "ML Engineering Intern",
-    "why": "Template entry. Copy this block for every application and send /for/<slug>.",
-    "pin": ["rag-ids-integrity", "car-price-pipeline"],
-    "jdKeywords": ["scikit-learn", "evaluation", "feature engineering"],
-    "active": false
+    "why": "You're building ML systems on real-world telemetry; that's the data he works with in his research.",
+    "pin": [
+      "rag-ids-integrity",
+      "car-price-pipeline",
+      "gradscope"
+    ],
+    "jdKeywords": [
+      "scikit-learn",
+      "evaluation",
+      "feature engineering"
+    ],
+    "active": true
   }
 }

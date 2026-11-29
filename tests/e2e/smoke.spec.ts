@@ -176,3 +176,80 @@ for (const path of PAGES) {
     expect(bad.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(" ")).join(", ")}`)).toEqual([]);
   });
 }
+
+test.describe("self-learning session memory", () => {
+  test("times modules, counts missions, reports coverage", async ({ page }) => {
+    await page.goto("/projects");
+    await skipBoot(page);
+    await page.locator('[data-project="agent-builder-platform"]').scrollIntoViewIfNeeded();
+    await page.waitForTimeout(5200);
+    await page.goto("/");
+    await skipBoot(page);
+    await expect(page.locator("[data-learned]")).toContainText("1 / 5 seen");
+    await expect(page.locator("[data-learned]")).toContainText(/[1-9] \/ \d+ studied/);
+    await expect(page.locator("[data-coverage]")).not.toHaveText("0%");
+    await command(page, "what have I seen?");
+    await expect(page.locator('[data-msg="vt3"]').last()).toContainText("Still unseen", { timeout: 10000 });
+  });
+
+  test("returning visitor gets a recap of the last visit", async ({ page }) => {
+    // A previous visit two hours ago: 5 minutes, Skills only, one mission studied.
+    await page.addInitScript(() => {
+      if (localStorage.getItem("vt3_sessions")) return;
+      const end = Date.now() - 2 * 3600 * 1000;
+      localStorage.setItem(
+        "vt3_sessions",
+        JSON.stringify([{ id: "sold", start: end - 300000, last: end, modules: { skills: 120000 }, missions: ["gradscope"], traces: [], commands: 0 }]),
+      );
+    });
+    await page.goto("/");
+    await expect(page.locator('[data-msg="vt3"]').last()).toContainText("Last visit was 2 hours ago, 5 minutes", { timeout: 10000 });
+    await expect(page.locator('[data-msg="vt3"]').last()).toContainText("studied 1 mission");
+    await expect(page.locator('[data-msg="vt3"]').last()).toContainText("haven't opened Projects");
+  });
+
+  test("forget wipes sessions too", async ({ page }) => {
+    await page.goto("/skills");
+    await skipBoot(page);
+    await page.waitForTimeout(5200);
+    await page.goto("/");
+    await skipBoot(page);
+    await page.getByRole("button", { name: "Forget me" }).click();
+    await expect(page.locator("[data-coverage]")).toHaveText("0%");
+  });
+});
+
+test.describe("matrix transition", () => {
+  test("core opens into the matrix when a module opens, and folds back", async ({ page }) => {
+    await page.goto("/");
+    await skipBoot(page);
+    await expect(page.locator("[data-core]")).toHaveAttribute("data-open", "false");
+    await page.goto("/research");
+    await expect(page.locator("[data-core]")).toHaveAttribute("data-open", "true");
+    await page.getByRole("link", { name: "Close Research" }).click();
+    await expect(page.locator("[data-core]")).toHaveAttribute("data-open", "false");
+  });
+});
+
+test.describe("tailored company links", () => {
+  test("/for/<slug> greets the company and pins its missions", async ({ page }) => {
+    await page.goto("/for/demo-ml");
+    await skipBoot(page);
+    await expect(page.locator('[data-msg="vt3"]').last()).toContainText("Hello, Demo Co", { timeout: 10000 });
+    await expect(page.locator("[data-company]")).toContainText("ML Engineering Intern");
+    await page.getByRole("link", { name: "Open the pinned missions" }).click();
+    await expect(page).toHaveURL(/\/projects$/);
+    await expect(page.locator('[data-project="rag-ids-integrity"] [data-pin-note]')).toBeVisible();
+    await expect(page.locator('[data-project="rag-ids-integrity"] [data-pin-note]')).toContainText("Pinned for Demo Co");
+    const first = await page.$$eval("[data-project]", (els) =>
+      els.map((e) => [e.getAttribute("data-project"), e.getBoundingClientRect().top] as const).sort((a, b) => a[1] - b[1])[0][0],
+    );
+    expect(first).toBe("rag-ids-integrity");
+  });
+
+  test("unknown slugs show not found", async ({ page }) => {
+    await page.goto("/for/nobody-here");
+    await expect(page.getByText("could not be found")).toBeVisible();
+    await expect(page.locator("[data-company]")).toHaveCount(0);
+  });
+});
