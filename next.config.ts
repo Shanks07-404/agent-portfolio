@@ -1,24 +1,26 @@
 import type { NextConfig } from "next";
 
 const isDev = process.env.NODE_ENV !== "production";
+// Vercel's comment toolbar is injected on preview deployments only; production stays strict.
+const live = process.env.VERCEL_ENV === "preview" ? " https://vercel.live" : "";
 
 // Static pages can't carry per-request nonces, so inline scripts (Next's RSC
 // payload and the pre-paint boot script) are allowed; everything else is
 // locked to this origin. See node_modules/next/dist/docs/.../content-security-policy.md
 const csp = [
   "default-src 'self'",
-  `script-src 'self' 'unsafe-inline'${isDev ? " 'unsafe-eval'" : ""}`,
-  "style-src 'self' 'unsafe-inline'",
-  "img-src 'self' data: blob:",
-  "font-src 'self'",
-  "connect-src 'self'",
+  `script-src 'self' 'unsafe-inline'${isDev ? " 'unsafe-eval'" : ""}${live}`,
+  `style-src 'self' 'unsafe-inline'${live}`,
+  `img-src 'self' data: blob:${live}${live && " https://vercel.com"}`,
+  `font-src 'self'${live}${live && " https://assets.vercel.com"}`,
+  `connect-src 'self'${live}${live && " wss://ws-us3.pusher.com"}`,
   "worker-src 'self' blob:",
   "media-src 'self'",
   "object-src 'none'",
   "base-uri 'self'",
   "form-action 'self'",
   "frame-ancestors 'none'",
-  "frame-src 'none'",
+  live ? `frame-src${live}` : "frame-src 'none'",
   "manifest-src 'self'",
   ...(isDev ? [] : ["upgrade-insecure-requests"]),
 ].join("; ");
