@@ -163,3 +163,18 @@ details[open] > summary .chev { transform: rotate(90deg); }
 .pin-label { font-variation-settings: "wdth" 80; font-size: 13px; fill: var(--ink); }
 .pin-num { font-variation-settings: "wdth" 75; font-size: 10px; fill: var(--ink-soft); }
 a:hover > .pin-label, a:focus-visible > .pin-label { text-decoration: underline; }
+
+/* VT-3 (SVG) */
+.vt3-svg .vt3-pupil { transition: transform 120ms ease-out; }
+.vt3-svg .vt3-brow { transition: transform 200ms ease-out; }
+.vt3-svg .vt3-lid { transform-box: fill-box; transform-origin: top; transform: scaleY(0); animation: vt3-blink 5.2s infinite; }
+.vt3-svg .vt3-antenna { animation: vt3-lamp 2.4s steps(1) infinite; }
+.vt3-svg .vt3-bar { transform-box: fill-box; transform-origin: center; transform: scaleY(0.35); }
+.vt3-svg[data-mode="talking"] .vt3-bar { animation: vt3-talk 360ms ease-in-out infinite alternate; }
+.vt3-svg[data-mode="thinking"] .vt3-antenna { animation-duration: 0.5s; }
+@keyframes vt3-blink { 0%, 94%, 100% { transform: scaleY(0); } 97% { transform: scaleY(1); } }
+@keyframes vt3-lamp { 0%, 70% { opacity: 1; } 71%, 100% { opacity: 0.35; } }
+@keyframes vt3-talk { from { transform: scaleY(0.35); } to { transform: scaleY(1.15); } }
+@media (prefers-reduced-motion: reduce) {
+  .vt3-svg .vt3-lid, .vt3-svg .vt3-antenna, .vt3-svg .vt3-bar { animation: none !important; }
+}

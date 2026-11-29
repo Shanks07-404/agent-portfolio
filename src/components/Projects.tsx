@@ -12,9 +12,9 @@ function Meta({ p }: { p: Project }) {
   );
 }
 
-function Trace({ p, toolName }: { p: Project; toolName: (id: string) => string }) {
+function Trace({ p, toolName, open }: { p: Project; toolName: (id: string) => string; open?: boolean }) {
   return (
-    <details className="group mt-5 border-t border-rule pt-3">
+    <details className="group mt-5 border-t border-rule pt-3" open={open}>
       <summary className="flex items-center gap-2 font-semibold">
         <span aria-hidden className="chev">›</span> Execution trace
         <span className="agent-label text-sm">goal, plan, tools, result</span>
@@ -66,31 +66,60 @@ function Links({ p }: { p: Project }) {
   );
 }
 
-export function ProjectEntry({ p, toolName, featured }: { p: Project; toolName: (id: string) => string; featured?: boolean }) {
+export function ProjectEntry({
+  p,
+  toolName,
+  featured,
+  note,
+  open,
+}: {
+  p: Project;
+  toolName: (id: string) => string;
+  featured?: boolean;
+  note?: string;
+  open?: boolean;
+}) {
   return (
-    <article id={`project-${p.id}`} data-project={p.id} className={`bg-sheet/60 p-5 md:p-6 ${featured ? "sheet-frame" : "border-[1.5px] border-ink"}`}>
+    <article id={`project-${p.id}`} data-project={p.id} className={`relative bg-sheet/60 p-5 md:p-6 ${featured ? "sheet-frame" : "border-[1.5px] border-ink"}`}>
+      {note ? (
+        <p className="hand mb-3 border-l-2 border-redline pl-3 text-[1.02rem] leading-snug text-redline" data-vt3-note>
+          VT-3: {note}
+        </p>
+      ) : null}
       <Meta p={p} />
       <h3 className={`w-semi mt-3 font-bold leading-tight ${featured ? "text-2xl md:text-[1.75rem]" : "text-xl"}`}>{p.title}</h3>
       <p className="mt-2 max-w-[65ch]">{p.summary.recruiter}</p>
       <Links p={p} />
-      <Trace p={p} toolName={toolName} />
+      <Trace p={p} toolName={toolName} open={open} />
     </article>
   );
 }
 
-export function Projects({ view }: { view: View }) {
+export function Projects({
+  view,
+  order = [],
+  notes = {},
+  openTraces = false,
+}: {
+  view: View;
+  order?: string[];
+  notes?: Record<string, string>;
+  openTraces?: boolean;
+}) {
   const toolName = (id: string) => view.tools.find((t) => t.id === id)?.name ?? id;
-  const [featured, rest] = [view.projects.slice(0, 3), view.projects.slice(3)];
+  const rank = (id: string) => (order.includes(id) ? order.indexOf(id) : order.length + view.projects.findIndex((p) => p.id === id));
+  const sorted = [...view.projects].sort((a, b) => rank(a.id) - rank(b.id));
+  const [featured, rest] = [sorted.slice(0, 3), sorted.slice(3)];
   return (
     <div className="space-y-8" data-slot="projects">
       <div className="space-y-8">
         {featured.map((p) => (
-          <ProjectEntry key={p.id} p={p} toolName={toolName} featured />
+          <ProjectEntry key={p.id} p={p} toolName={toolName} featured note={notes[p.id]} open={openTraces} />
         ))}
       </div>
       <div className="grid gap-6 md:grid-cols-2">
         {rest.map((p) => (
-          <ProjectEntry key={p.id} p={p} toolName={toolName} />
+          <ProjectEntry key={p.id} p={p} toolName={toolName} note={notes[p.id]} />
         ))}
       </div>
     </div>
