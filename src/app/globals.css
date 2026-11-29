@@ -1,180 +1,245 @@
 @import "tailwindcss";
 
 /*
-  Agent Datasheet: a diazo print on drafting vellum.
-  Everything is printed in one ink. Redline is reserved for revisions:
-  marks the agent (or the author) made on top of the drawing.
+  VT-3 HUD: a holographic assistant interface on black.
+  One light colour does almost everything (holo). Amber marks what VT-3 is
+  acting on right now. Components from earlier phases read the same tokens.
 */
 :root {
-  --vellum: #e9ede6;
-  --sheet: #f4f6f1;
-  --ink: #1e2a78;
-  --ink-soft: #46508e;
-  --rule: #b9c1d6;
-  --grid: rgba(30, 42, 120, 0.06);
-  --redline: #c4122f;
+  --bg: #020406;
+  --panel: rgba(8, 22, 32, 0.72);
+  --holo: #7fdcff;
+  --holo-strong: #c9f1ff;
+  --holo-dim: rgba(127, 220, 255, 0.62);
+  --holo-line: rgba(127, 220, 255, 0.28);
+  --holo-faint: rgba(127, 220, 255, 0.08);
+  --amber: #ffb547;
+  --glow: 0 0 12px rgba(127, 220, 255, 0.35);
+
+  /* legacy token names used by shared components */
+  --vellum: var(--bg);
+  --sheet: var(--panel);
+  --ink: var(--holo-strong);
+  --ink-soft: var(--holo-dim);
+  --rule: var(--holo-line);
+  --redline: var(--amber);
 }
 
 @theme inline {
-  --color-vellum: var(--vellum);
-  --color-sheet: var(--sheet);
-  --color-ink: var(--ink);
-  --color-ink-soft: var(--ink-soft);
-  --color-rule: var(--rule);
-  --color-redline: var(--redline);
+  --color-bg: var(--bg);
+  --color-panel: var(--panel);
+  --color-holo: var(--holo);
+  --color-holo-strong: var(--holo-strong);
+  --color-holo-dim: var(--holo-dim);
+  --color-holo-line: var(--holo-line);
+  --color-amber: var(--amber);
+  --color-vellum: var(--bg);
+  --color-sheet: var(--panel);
+  --color-ink: var(--holo-strong);
+  --color-ink-soft: var(--holo-dim);
+  --color-rule: var(--holo-line);
+  --color-redline: var(--amber);
   --font-sans: var(--font-archivo);
-  --font-hand: var(--font-hand);
+  --font-hud: var(--font-hud);
 }
 
 html {
   overflow-x: clip;
-  background: var(--vellum);
-  color: var(--ink);
-  scroll-behavior: smooth;
-  scroll-padding-top: 4.5rem;
+  scroll-padding-bottom: 12rem;
+  background: var(--bg);
+  color: var(--holo-strong);
+  color-scheme: dark;
 }
 
 body {
   font-family: var(--font-archivo), system-ui, sans-serif;
-  font-size: 1.0625rem;
+  font-size: 1rem;
   line-height: 1.55;
-  font-variation-settings: "wdth" 100;
+  min-height: 100svh;
+  background:
+    radial-gradient(ellipse 70% 60% at 50% 45%, rgba(40, 120, 160, 0.16), transparent 70%),
+    radial-gradient(circle at 50% 50%, transparent 55%, rgba(0, 0, 0, 0.75) 100%),
+    var(--bg);
+}
+
+/* faint dot lattice + scanlines, fixed behind everything */
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
   background-image:
-    linear-gradient(var(--grid) 1px, transparent 1px),
-    linear-gradient(90deg, var(--grid) 1px, transparent 1px);
-  background-size: 24px 24px;
+    radial-gradient(rgba(127, 220, 255, 0.13) 1px, transparent 1.2px),
+    repeating-linear-gradient(0deg, rgba(127, 220, 255, 0.025) 0 1px, transparent 1px 3px);
+  background-size: 22px 22px, 100% 3px;
+  mask-image: radial-gradient(ellipse 80% 75% at 50% 50%, #000 40%, transparent 100%);
 }
 
-::selection {
-  background: var(--ink);
-  color: var(--vellum);
-}
+::selection { background: var(--holo); color: var(--bg); }
+:focus-visible { outline: 2px solid var(--amber); outline-offset: 3px; }
 
-:focus-visible {
-  outline: 2px solid var(--redline);
-  outline-offset: 3px;
+/* Component classes live in the components layer so Tailwind utilities can override them. */
+@layer components {
+/* HUD type: Chakra Petch for interface labels and headings, Archivo for reading. */
+.hud { font-family: var(--font-hud), var(--font-archivo), sans-serif; letter-spacing: 0.06em; }
+.hud-label {
+  font-family: var(--font-hud), sans-serif;
+  font-size: 0.75rem;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--holo-dim);
 }
-
-/* Width axis does the typographic work: expanded for display, condensed for data. */
-.w-expanded { font-variation-settings: "wdth" 125; }
-.w-semi { font-variation-settings: "wdth" 112; }
-.w-condensed { font-variation-settings: "wdth" 72; }
+.glow { text-shadow: var(--glow); }
 .num { font-variant-numeric: tabular-nums; }
 
-.display {
-  font-variation-settings: "wdth" 125;
-  font-weight: 800;
-  letter-spacing: -0.02em;
-  line-height: 0.92;
+/* Holographic panel: thin line, cut corners, faint fill. */
+.holo-panel {
+  position: relative;
+  background: linear-gradient(180deg, rgba(14, 40, 56, 0.55), rgba(6, 18, 26, 0.72));
+  border: 1px solid var(--holo-line);
+  clip-path: polygon(0 12px, 12px 0, 100% 0, 100% calc(100% - 12px), calc(100% - 12px) 100%, 0 100%);
+  backdrop-filter: blur(6px);
 }
-
-.section-title {
-  font-variation-settings: "wdth" 118;
-  font-weight: 700;
-  font-size: clamp(1.75rem, 3vw, 2.25rem);
-  line-height: 1.05;
-  letter-spacing: -0.01em;
+.holo-panel::before,
+.holo-panel::after {
+  content: "";
+  position: absolute;
+  width: 14px;
+  height: 14px;
+  border-color: var(--holo);
+  pointer-events: none;
 }
+.holo-panel::before { top: 0; right: 0; border-top: 1.5px solid; border-right: 1.5px solid; }
+.holo-panel::after { bottom: 0; left: 0; border-bottom: 1.5px solid; border-left: 1.5px solid; }
 
-/* The agent's name for a section, in drafting hand, beside the plain name. */
-.agent-label {
-  font-family: var(--font-hand), cursive;
-  font-size: 1.05rem;
-  color: var(--ink-soft);
+/* ---- shared component styles (projects, skills, etc.) in HUD dress ---- */
+.w-expanded { font-variation-settings: "wdth" 125; }
+.w-semi { font-variation-settings: "wdth" 108; }
+.w-condensed { font-variation-settings: "wdth" 78; }
+.display { font-family: var(--font-hud), sans-serif; font-weight: 600; letter-spacing: 0.02em; line-height: 0.95; }
+.section-title { font-family: var(--font-hud), sans-serif; font-weight: 600; font-size: 1.5rem; letter-spacing: 0.04em; }
+.agent-label, .hand {
+  font-family: var(--font-hud), sans-serif;
+  font-size: 0.75rem;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--holo-dim);
 }
+.sheet-frame { border: 1px solid var(--holo-line); background: rgba(10, 30, 42, 0.45); }
 
-.hand {
-  font-family: var(--font-hand), cursive;
-}
-
-/* Drawing frame: double border like a drafting sheet. */
-.sheet-frame {
-  border: 1.5px solid var(--ink);
-  outline: 1px solid var(--ink);
-  outline-offset: 5px;
-}
-
-.hairline { border-color: var(--rule); }
-
-a.link {
-  text-decoration: underline;
-  text-decoration-thickness: 1px;
-  text-underline-offset: 3px;
-}
-a.link:hover { text-decoration-thickness: 2px; }
+a.link { color: var(--holo); text-decoration: underline; text-decoration-color: var(--holo-line); text-underline-offset: 3px; }
+a.link:hover, button.link:hover { text-decoration-color: var(--holo); }
+button.link { color: var(--holo); text-decoration: underline; text-underline-offset: 3px; }
 
 .btn {
   display: inline-flex;
   align-items: center;
   gap: 0.5rem;
   min-height: 44px;
-  padding: 0.55rem 1.1rem;
-  border: 1.5px solid var(--ink);
+  padding: 0.5rem 1.1rem;
+  border: 1px solid var(--holo);
+  font-family: var(--font-hud), sans-serif;
   font-weight: 600;
-  font-variation-settings: "wdth" 108;
-  transition: background-color 120ms, color 120ms;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  font-size: 0.85rem;
+  clip-path: polygon(0 8px, 8px 0, 100% 0, 100% calc(100% - 8px), calc(100% - 8px) 100%, 0 100%);
+  transition: background-color 150ms, color 150ms, box-shadow 150ms;
 }
-.btn-solid { background: var(--ink); color: var(--vellum); }
-.btn-solid:hover { background: transparent; color: var(--ink); }
-.btn-line:hover { background: var(--ink); color: var(--vellum); }
+.btn-solid { background: var(--holo); color: var(--bg); }
+.btn-solid:hover { background: var(--holo-strong); }
+.btn-line { color: var(--holo); background: rgba(127, 220, 255, 0.06); }
+.btn-line:hover { background: rgba(127, 220, 255, 0.16); box-shadow: var(--glow); }
 
-/* Component tag: like a part label on a schematic. */
 .part {
   display: inline-block;
-  border: 1px solid var(--ink);
-  padding: 0 0.4rem;
-  font-size: 0.8125rem;
+  border: 1px solid var(--holo-line);
+  padding: 0 0.45rem;
+  font-family: var(--font-hud), sans-serif;
+  font-size: 0.72rem;
+  letter-spacing: 0.08em;
   line-height: 1.5rem;
-  font-variation-settings: "wdth" 80;
-  background: var(--sheet);
+  color: var(--holo);
+  background: rgba(127, 220, 255, 0.05);
 }
 
-/* Datasheet tables */
-.spec {
-  width: 100%;
-  border-collapse: collapse;
-  font-variation-settings: "wdth" 85;
-}
-.spec th,
-.spec td {
-  text-align: left;
-  vertical-align: top;
-  padding: 0.55rem 0.75rem 0.55rem 0;
-  border-bottom: 1px solid var(--rule);
-}
-.spec thead th {
-  font-weight: 600;
-  border-bottom: 1.5px solid var(--ink);
-  font-size: 0.875rem;
-}
+.spec { width: 100%; border-collapse: collapse; }
+.spec th, .spec td { text-align: left; vertical-align: top; padding: 0.55rem 0.75rem 0.55rem 0; border-bottom: 1px solid var(--holo-line); }
+.spec thead th { font-family: var(--font-hud), sans-serif; font-weight: 500; font-size: 0.72rem; letter-spacing: 0.16em; text-transform: uppercase; color: var(--holo-dim); }
 
 details > summary { cursor: pointer; list-style: none; }
 details > summary::-webkit-details-marker { display: none; }
 details > summary .chev { transition: transform 150ms; display: inline-block; }
 details[open] > summary .chev { transform: rotate(90deg); }
 
-
-@media (prefers-reduced-motion: reduce) {
-  html { scroll-behavior: auto; }
-  * { transition: none !important; }
 }
 
-/* Pinout diagram */
-.pin-label { font-variation-settings: "wdth" 80; font-size: 13px; fill: var(--ink); }
-.pin-num { font-variation-settings: "wdth" 75; font-size: 10px; fill: var(--ink-soft); }
-a:hover > .pin-label, a:focus-visible > .pin-label { text-decoration: underline; }
+/* ---- the VT-3 core ---- */
+.core-ring { transform-box: view-box; transform-origin: 50% 50%; }
+.spin-cw { animation: spin 38s linear infinite; }
+.spin-ccw { animation: spin 26s linear infinite reverse; }
+.spin-fast { animation: spin 9s linear infinite; }
+.spin-slow { animation: spin 70s linear infinite reverse; }
+[data-speaking="true"] .spin-fast { animation-duration: 3s; }
+@keyframes spin { to { transform: rotate(360deg); } }
+.core-glow { filter: drop-shadow(0 0 4px rgba(127, 220, 255, 0.55)) drop-shadow(0 0 18px rgba(127, 220, 255, 0.25)); }
 
-/* VT-3 (SVG) */
-.vt3-svg .vt3-pupil { transition: transform 120ms ease-out; }
-.vt3-svg .vt3-brow { transition: transform 200ms ease-out; }
-.vt3-svg .vt3-lid { transform-box: fill-box; transform-origin: top; transform: scaleY(0); animation: vt3-blink 5.2s infinite; }
-.vt3-svg .vt3-antenna { animation: vt3-lamp 2.4s steps(1) infinite; }
-.vt3-svg .vt3-bar { transform-box: fill-box; transform-origin: center; transform: scaleY(0.35); }
-.vt3-svg[data-mode="talking"] .vt3-bar { animation: vt3-talk 360ms ease-in-out infinite alternate; }
-.vt3-svg[data-mode="thinking"] .vt3-antenna { animation-duration: 0.5s; }
-@keyframes vt3-blink { 0%, 94%, 100% { transform: scaleY(0); } 97% { transform: scaleY(1); } }
-@keyframes vt3-lamp { 0%, 70% { opacity: 1; } 71%, 100% { opacity: 0.35; } }
-@keyframes vt3-talk { from { transform: scaleY(0.35); } to { transform: scaleY(1.15); } }
+.pulse-ring { animation: pulse 3.2s ease-out infinite; }
+[data-speaking="true"] .pulse-ring { animation-duration: 0.9s; }
+@keyframes pulse { from { transform: scale(0.55); opacity: 0.7; } to { transform: scale(1.15); opacity: 0; } }
+
+.blink { animation: blink 1.1s steps(1) infinite; }
+@keyframes blink { 50% { opacity: 0; } }
+
+/* Boot sequence: first visit per session only, opted in before paint. */
+.boot { display: none; }
+[data-boot="play"] .boot { display: flex; animation: boot-out 400ms ease-in 2300ms forwards; }
+[data-boot="play"] .boot-line { opacity: 0; animation: fade-in 200ms ease-out forwards; animation-delay: calc(var(--i) * 360ms + 100ms); }
+[data-boot="play"] .boot-bar { transform-origin: left; animation: bar 1900ms cubic-bezier(.3,.7,.2,1) forwards; }
+@keyframes fade-in { to { opacity: 1; } }
+@keyframes bar { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+@keyframes boot-out { to { opacity: 0; visibility: hidden; } }
+
+/* Panels slide in from the core */
+@media (min-width: 1024px) { .panel-in { animation: panel-in 420ms cubic-bezier(.2,.8,.2,1) backwards; } }
+@keyframes panel-in { from { transform: translateY(18px) scale(0.985); clip-path: inset(0 0 100% 0); } to { transform: none; clip-path: inset(0 0 0 0); } }
+
 @media (prefers-reduced-motion: reduce) {
-  .vt3-svg .vt3-lid, .vt3-svg .vt3-antenna, .vt3-svg .vt3-bar { animation: none !important; }
+  .spin-cw, .spin-ccw, .spin-fast, .spin-slow, .pulse-ring, .blink { animation: none !important; }
+  [data-boot="play"] .boot { display: none; }
+  .panel-in { animation: none; }
 }
+
+/* When a module is open, the core steps back behind it (desktop). */
+@media (min-width: 1024px) {
+  .hud-stage:has([data-panel]) .core-wrap { opacity: 0.22; transform: scale(0.9); filter: blur(1px); }
+}
+
+/* Phones: drop the expensive filters; the look survives, the main thread breathes. */
+@media (max-width: 1023px) {
+  .core-glow { filter: none; }
+  .holo-panel { backdrop-filter: none; }
+}
+
+/* Phones: when a module is open, the core shrinks to a badge so the content leads. */
+@media (max-width: 1023px) {
+  .hud-stage:has([data-panel]) .core-wrap { max-width: 8.5rem; }
+  .hud-stage:has([data-panel]) [data-core] .hud { display: none; }
+}
+
+/* Persona tuning, applied before first paint from <html data-persona>. */
+.mission { order: var(--o-none); }
+.vt3-note { display: none; }
+html[data-persona="recruiter"] .mission { order: var(--o-recruiter); }
+html[data-persona="engineer"] .mission { order: var(--o-engineer); }
+html[data-persona="researcher"] .mission { order: var(--o-researcher); }
+html[data-persona="curious"] .mission { order: var(--o-curious); }
+html[data-persona="recruiter"] [data-note-for="recruiter"],
+html[data-persona="engineer"] [data-note-for="engineer"],
+html[data-persona="researcher"] [data-note-for="researcher"],
+html[data-persona="curious"] [data-note-for="curious"] { display: block; }
+html[data-persona="recruiter"] .persona-badge::before { content: "Sorted for: recruiter"; }
+html[data-persona="engineer"] .persona-badge::before { content: "Sorted for: engineer · traces open"; }
+html[data-persona="researcher"] .persona-badge::before { content: "Sorted for: researcher"; }
+html[data-persona="curious"] .persona-badge::before { content: "Sorted for: the curious"; }

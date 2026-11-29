@@ -43,6 +43,8 @@ function write(next: Profile) {
       ? `${PERSONA_COOKIE}=${next.persona}; path=/; max-age=${60 * 60 * 24 * 180}; samesite=lax`
       : `${PERSONA_COOKIE}=; path=/; max-age=0`;
   } catch {}
+  if (next.persona) document.documentElement.dataset.persona = next.persona;
+  else delete document.documentElement.dataset.persona;
   listeners.forEach((l) => l());
 }
 

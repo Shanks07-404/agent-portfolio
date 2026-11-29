@@ -1,0 +1,46 @@
+"use client";
+
+import { useEffect } from "react";
+import type { Role } from "@/lib/knowledge";
+import { asPersona } from "@/lib/vt3/personas";
+import { profileStore, useProfile } from "@/lib/vt3/profile";
+
+/**
+ * Client half of the mission list: adopts a persona from a tailored link,
+ * opens execution traces for engineers, and learns from what holds attention.
+ */
+export function MissionTuner({ tags }: { tags: Record<string, Partial<Record<Role, number>>> }) {
+  const { persona } = useProfile();
+
+  useEffect(() => {
+    const fromUrl = asPersona(new URLSearchParams(location.search).get("as"));
+    if (fromUrl && profileStore.get().persona !== fromUrl) profileStore.setPersona(fromUrl);
+  }, []);
+
+  useEffect(() => {
+    document.querySelectorAll<HTMLDetailsElement>("[data-missions] details").forEach((d) => {
+      d.open = persona === "engineer";
+    });
+  }, [persona]);
+
+  useEffect(() => {
+    const timers = new Map<Element, number>();
+    const io = new IntersectionObserver(
+      (entries) => {
+        for (const e of entries) {
+          const id = (e.target as HTMLElement).dataset.project!;
+          if (e.isIntersecting) timers.set(e.target, window.setTimeout(() => profileStore.noteView(id, tags[id] ?? {}), 2500));
+          else window.clearTimeout(timers.get(e.target));
+        }
+      },
+      { threshold: 0.5 },
+    );
+    document.querySelectorAll("[data-project]").forEach((el) => io.observe(el));
+    return () => {
+      io.disconnect();
+      timers.forEach((t) => window.clearTimeout(t));
+    };
+  }, [tags]);
+
+  return null;
+}
