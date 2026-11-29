@@ -64,27 +64,37 @@ test("execution traces expand", async ({ page }) => {
 
 test("accessibility: no serious or critical axe violations", async ({ page }) => {
   await page.goto("/");
-  await page.evaluate(() => document.documentElement.removeAttribute("data-boot"));
   const { violations } = await new AxeBuilder({ page }).analyze();
   const bad = violations.filter((v) => v.impact === "serious" || v.impact === "critical");
   expect(bad.map((v) => `${v.id}: ${v.nodes.length} nodes`)).toEqual([]);
 });
 
-test.describe("boot sequence", () => {
-  test("plays once per session and can be skipped", async ({ page }) => {
+test.describe("agent hero", () => {
+  test("narrates real visitor signals", async ({ page }) => {
     await page.goto("/");
-    await expect(page.locator("html")).toHaveAttribute("data-boot", "play");
-    await page.getByRole("button", { name: "Skip intro" }).click();
-    await expect(page.locator("html")).not.toHaveAttribute("data-boot", /.*/);
-    await page.reload();
-    await expect(page.locator("html")).not.toHaveAttribute("data-boot", /.*/);
+    await expect(page.locator("[data-narration]")).toContainText(/operator detected: (desktop|touch device)/, { timeout: 8000 });
+  });
+
+  test("swaps the static pinout for the 3D core on first interaction", async ({ page }) => {
+    await page.goto("/");
+    await expect(page.locator("[data-hero-visual]")).toHaveAttribute("data-hero-visual", "static");
+    await page.mouse.move(300, 300);
+    await page.mouse.move(600, 400);
+    await page.waitForTimeout(500);
+    const mode = await page.locator("[data-hero-visual]").getAttribute("data-hero-visual");
+    const hasWebGL = await page.evaluate(() => !!document.createElement("canvas").getContext("webgl2"));
+    if (hasWebGL) await expect(page.locator("[data-hero-visual]")).toHaveAttribute("data-hero-visual", "3d");
+    else expect(mode).toBe("static");
   });
 
   test.describe("reduced motion", () => {
     test.use({ reducedMotion: "reduce" });
-    test("does not play", async ({ page }) => {
+    test("keeps the static pinout", async ({ page }) => {
       await page.goto("/");
-      await expect(page.locator("html")).not.toHaveAttribute("data-boot", /.*/);
+      await page.mouse.move(300, 300);
+      await page.waitForTimeout(1500);
+      await expect(page.locator("[data-hero-visual]")).toHaveAttribute("data-hero-visual", "static");
+      await expect(page.locator("canvas")).toHaveCount(0);
     });
   });
 });
@@ -97,6 +107,6 @@ test.describe("without JavaScript", () => {
     for (const name of SECTIONS) {
       await expect(page.getByRole("heading", { level: 2, name })).toBeVisible();
     }
-    await expect(page.getByText("status", { exact: true })).toBeVisible();
+    await expect(page.getByRole("figure")).toBeVisible();
   });
 });

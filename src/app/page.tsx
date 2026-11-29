@@ -1,7 +1,6 @@
 import { buildView } from "@/lib/view";
 import { Nav } from "@/components/Nav";
 import { Hero } from "@/components/Hero";
-import { BootSkip } from "@/components/BootSkip";
 import { Section } from "@/components/Section";
 import { Projects } from "@/components/Projects";
 import { About, Evals, Experience, Limitations, Skills, Versions } from "@/components/Sections";
@@ -50,7 +49,6 @@ export default function Home() {
           <a className="link" href="https://github.com/Shanks07-404/agent-portfolio">agent-portfolio</a>.
         </footer>
       </div>
-      <BootSkip />
     </>
   );
 }

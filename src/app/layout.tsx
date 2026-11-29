@@ -25,16 +25,10 @@ export const metadata: Metadata = {
 
 export const viewport: Viewport = { themeColor: "#e9ede6" };
 
-// Opt in to the boot animation before first paint: first visit this session,
-// JS on, and motion allowed. Everyone else gets the static sheet.
-const bootScript = `try{if(!sessionStorage.getItem("boot")&&!matchMedia("(prefers-reduced-motion: reduce)").matches){document.documentElement.dataset.boot="play";sessionStorage.setItem("boot","1")}}catch(e){}`;
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en" className={`${archivo.variable} ${hand.variable} antialiased`} suppressHydrationWarning>
-      <head>
-        <script dangerouslySetInnerHTML={{ __html: bootScript }} />
-      </head>
+    <html lang="en" className={`${archivo.variable} ${hand.variable} antialiased`}>
       <body className="min-h-screen">{children}</body>
     </html>
   );

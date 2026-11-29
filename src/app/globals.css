@@ -27,6 +27,7 @@
 }
 
 html {
+  overflow-x: clip;
   background: var(--vellum);
   color: var(--ink);
   scroll-behavior: smooth;
@@ -152,23 +153,9 @@ details > summary::-webkit-details-marker { display: none; }
 details > summary .chev { transition: transform 150ms; display: inline-block; }
 details[open] > summary .chev { transform: rotate(90deg); }
 
-/* Boot sequence: one orchestrated reveal, once per session.
-   SSR renders every line visible; an inline script opts in to the animation
-   before first paint, so no-JS and repeat visits get the static sheet. */
-[data-boot="play"] .boot-line {
-  opacity: 0;
-  animation: boot-in 260ms ease-out forwards;
-  animation-delay: calc(var(--i) * 320ms + 150ms);
-}
-[data-boot="play"] .boot-cursor { animation: blink 900ms steps(1) infinite; }
-@keyframes boot-in { to { opacity: 1; } }
-@keyframes blink { 50% { opacity: 0; } }
-.boot-skip { visibility: hidden; }
-[data-boot="play"] .boot-skip { visibility: visible; }
 
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
-  [data-boot="play"] .boot-line { animation: none; opacity: 1; }
   * { transition: none !important; }
 }
 
