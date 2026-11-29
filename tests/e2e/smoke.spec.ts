@@ -1,4 +1,6 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
+import projects from "../../knowledge/projects.json";
+import limitations from "../../knowledge/limitations.json";
 import AxeBuilder from "@axe-core/playwright";
 
 const PAGES = ["/", "/projects", "/experience", "/skills", "/research", "/contact"];
@@ -153,8 +155,18 @@ test.describe("modules", () => {
   });
 
   test("draft content never reaches production", async ({ page }) => {
+    // Whatever is marked "draft" in the knowledge base stays off the production build.
+    const all = projects as { id: string; status?: string }[];
     await page.goto("/projects");
-    await expect(page.locator('[data-project="senselink"]')).toHaveCount(0);
+    await expect(page.locator("[data-project]")).toHaveCount(all.filter((p) => p.status !== "draft").length);
+    for (const p of all.filter((p) => p.status === "draft")) await expect(page.locator(`[data-project="${p.id}"]`)).toHaveCount(0);
+  });
+
+  test("the failure log is published on Research", async ({ page }) => {
+    await page.goto("/research");
+    await expect(page.getByRole("heading", { name: "Incident reports" })).toBeVisible();
+    for (const l of (limitations as { title: string; status?: string }[]).filter((l) => l.status !== "draft"))
+      await expect(page.getByText(l.title)).toBeVisible();
   });
 
   test("skill rows link to missions that exist", async ({ page }) => {
@@ -238,6 +250,37 @@ test.describe("matrix transition", () => {
     await page.getByRole("link", { name: "Back to VT-3" }).click();
     await expect(page.locator("[data-core]")).toHaveAttribute("data-open", "false");
   });
+});
+
+test.describe("orb placement", () => {
+  // Regression: the orb used to measure itself while a module page had the core scaled up,
+  // then kept that size on the way home (oversized, shifted down-right).
+  for (const start of ["/projects", "/"]) {
+    test(`orb lines up with the core after starting on ${start} and going home via the VT-3 logo`, async ({ page }, info) => {
+      test.skip(info.project.name !== "desktop", "orb is desktop-first; one viewport is enough");
+      await page.goto("/");
+      await page.evaluate(() => localStorage.setItem("vt3_booted", "1"));
+      await page.goto(start);
+      await page.mouse.move(400, 400);
+      await page.mouse.move(420, 420);
+      const canvas = page.locator("[data-core] canvas");
+      const hasGl = await canvas.waitFor({ timeout: 8000 }).then(() => true, () => false);
+      test.skip(!hasGl, "no WebGL in this browser");
+      if (start === "/") {
+        await page.goto("/projects");
+        await page.waitForTimeout(600);
+      }
+      await page.getByRole("link", { name: /Personal agent of Vrushank/i }).click();
+      await expect(page).toHaveURL(/\/$/);
+      await page.waitForTimeout(800);
+      const box = async (sel: string) => (await page.locator(sel).first().boundingBox())!;
+      const core = await box("[data-core]");
+      const c = await box("[data-core] canvas");
+      expect(Math.abs(c.width - core.width)).toBeLessThan(3);
+      expect(Math.abs(c.x - core.x)).toBeLessThan(3);
+      expect(Math.abs(c.y - core.y)).toBeLessThan(3);
+    });
+  }
 });
 
 test.describe("tailored company links", () => {

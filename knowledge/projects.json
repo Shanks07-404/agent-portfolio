@@ -286,7 +286,7 @@
     "kind": "personal",
     "period": "Prototype",
     "oneLiner": "Prototype that estimates early Parkinson's risk from wearable tremor data and voice recordings.",
-    "status": "draft",
+    "status": "final",
     "tags": {
       "ml": 0.7,
       "research": 0.5

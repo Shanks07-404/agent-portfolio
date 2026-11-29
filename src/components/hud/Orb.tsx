@@ -161,7 +161,15 @@ function Scene() {
 
 export default function Orb() {
   return (
-    <Canvas dpr={[1, 1.25]} gl={{ alpha: true, antialias: true, powerPreference: "low-power" }} camera={{ position: [0, 0, 7.2], fov: 40 }} aria-hidden>
+    <Canvas
+      dpr={[1, 1.25]}
+      gl={{ alpha: true, antialias: true, powerPreference: "low-power" }}
+      camera={{ position: [0, 0, 7.2], fov: 40 }}
+      // Measure layout size, not on-screen size: module pages scale the core with CSS,
+      // and a scaled measurement would stick (oversized, off-centre orb) after going home.
+      resize={{ offsetSize: true }}
+      aria-hidden
+    >
       <Scene />
     </Canvas>
   );
