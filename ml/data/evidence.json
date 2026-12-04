@@ -1,0 +1,471 @@
+[
+ {
+  "id": "project:agent-builder-platform",
+  "type": "project",
+  "title": "Enterprise AI agent builder",
+  "level": "proven",
+  "period": "Jun – Aug 2026",
+  "href": "/projects#project-agent-builder-platform",
+  "text": "Enterprise AI agent builder Multi-agent orchestration and LLM backend for a platform that turns company documents into working agents. Built the backend that lets a company upload its documents and get AI agents that pass questions to each other when something is outside their expertise. LangGraph.js A2A delegation layer, a LangChain.js document-to-prompt pipeline with chunked SSE streaming under a sliding-window token budget, and one adapter over 7 LLM providers. Let agents answer out-of-domain questions by delegating to specialists, on any LLM provider. Parse uploaded PDF/DOCX knowledge bases into structured system prompts Route out-of-domain queries to specialist agents over an A2A delegation protocol Normalise request formats across 7 LLM providers behind one adapter Stream responses via chunked SSE within a sliding-window token budget Specialist handoffs that answer in the original agent's voice; delegation loops and prompt-parsing failures resolved. Tools: LangGraph.js, LangChain.js, A2A protocol, Node.js / Express, Server-sent events, Prompt engineering, TypeScript / JavaScript"
+ },
+ {
+  "id": "project:rag-ids-integrity",
+  "type": "project",
+  "title": "Data-integrity verification for RAG intrusion detection",
+  "level": "proven",
+  "period": "2026",
+  "href": "/projects#project-rag-ids-integrity",
+  "text": "Data-integrity verification for RAG intrusion detection A structure-aware detector that catches poisoned entries in RAG knowledge bases built from network telemetry. Research on keeping AI-powered network security tools trustworthy when someone tampers with the data they rely on. Four verification modules (field-range validation, cross-field correlation, feature-space label consistency, protocol consistency) that check entries without embedding or LLM inference. Treat knowledge-base poisoning in RAG intrusion detection as a large-scale data-integrity problem specific to structured telemetry. Poison CICIDS2017 and UNSW-NB15 knowledge bases under three strategies and three rates Design a four-module structure-aware detector that needs no embeddings or LLM calls Benchmark against five baseline defenses Lowest false-positive rate among effective defenses, auditing tens of thousands of records per second. Not accepted at MSN 2026; now building a physical IoT testbed to demonstrate the defense live. Tools: Python, RAG, Ollama, Vector embeddings, pandas, NumPy"
+ },
+ {
+  "id": "project:adaptive-iot-agent",
+  "type": "project",
+  "title": "Agentic AI for adaptive smart IoT",
+  "level": "proven",
+  "period": "Jan 2026 – present",
+  "href": "/projects#project-adaptive-iot-agent",
+  "text": "Agentic AI for adaptive smart IoT An agentic controller that replaces a static MAPE-K loop with memory-informed adaptation. An AI controller for smart IoT systems that learns from past incidents instead of following fixed rules. Three-tier agentic memory (episodic, semantic, procedural) over vector embeddings, feeding the Analyze and Plan stages of a MAPE-K loop. Let IoT control loops reason about and improve their own adaptations. Episodic memory of past incidents for situational retrieval Semantic memory that generalises incidents into rules Procedural memory of playbooks the controller selects and refines In progress: memory module and controller under active development. Tools: Python, Agentic memory design, Vector embeddings, scikit-learn"
+ },
+ {
+  "id": "project:gradscope",
+  "type": "project",
+  "title": "GradScope",
+  "level": "proven",
+  "period": "2026",
+  "href": "/projects#project-gradscope",
+  "text": "GradScope A from-scratch autograd engine with a live view of a neural network untangling 2D data. A teaching tool that shows, live, how a neural network learns to separate data. Dependency-free Python reverse-mode autograd (topological sort, chain rule), a FastAPI WebSocket training stream, and a React + D3 view of the graph and each layer's manifold. Make backpropagation and representation learning visible instead of a black box. Scalar autograd engine with no PyTorch or NumPy Stream full-batch training over WebSockets Animate the backward pass and the manifold layer by layer Interactive visualiser for spirals, moons and XOR datasets. Tools: Python, FastAPI, WebSockets, React, D3"
+ },
+ {
+  "id": "project:fourierlens",
+  "type": "project",
+  "title": "FourierLens",
+  "level": "proven",
+  "period": "Sep 2026",
+  "href": "/projects#project-fourierlens",
+  "text": "FourierLens An oscilloscope-style playground linking Fourier epicycles to spectral bias in neural networks. An interactive tool that shows why some AI models capture fine detail while others blur it. DFT epicycle reconstruction plus a spectral-bias race between two identical MLPs, one with Fourier feature encoding. FastAPI backend, React + D3 frontend, unit-tested core math. Connect Fourier series to why Fourier features (as in NeRF) fix spectral bias. Draw any closed shape and rebuild it from sorted epicycles Race a raw-coordinate MLP against a Fourier-feature MLP Show which harmonics carry the energy v1.0.0 released with CI and a tested core. Tools: Python, NumPy, FastAPI, React, D3"
+ },
+ {
+  "id": "project:car-price-pipeline",
+  "type": "project",
+  "title": "Automotive price estimation",
+  "level": "proven",
+  "period": "Jan – Mar 2026",
+  "href": "/projects#project-car-price-pipeline",
+  "text": "Automotive price estimation Random Forest regression pipeline with a real-time Streamlit dashboard. A model that estimates a car's price from its details, with a live dashboard for the business team. Feature-engineered Random Forest regressor on 2,500+ records served through a real-time Streamlit dashboard, alongside KPI and seasonality BI dashboards. Automate vehicle price estimation from transactional records. Find KPIs and seasonal growth drivers in raw transactions Feature engineering on 2,500+ automotive records Random Forest regression Real-time Streamlit dashboard Automated real-time price estimates and executive KPI dashboards. Tools: Python, pandas, scikit-learn, Streamlit"
+ },
+ {
+  "id": "project:project-hermes",
+  "type": "project",
+  "title": "Project Hermes",
+  "level": "proven",
+  "period": "Oct 2025",
+  "href": "/projects#project-project-hermes",
+  "text": "Project Hermes Lunar landing-zone hazard assessment from elevation data, classifying regions as Safe, Divert or Abort. Won first place with a tool that picks safe landing spots on the Moon from terrain data. Flask app scoring DEM terrain with a weighted risk model: Sobel slope proxy, local roughness, boulder and crater indicators, shadow fraction. Evaluate lunar landing zones in real time from elevation data. Process DEM data with OpenCV, SciPy and Rasterio Combine five terrain indicators into a weighted risk score Click-to-scan map with a Safe, Divert and Abort breakdown 1st place at the Space Week x Supernova Hackathon. Tools: Python, Flask, OpenCV, SciPy, NumPy"
+ },
+ {
+  "id": "project:enterprise-sso",
+  "type": "project",
+  "title": "Enterprise SSO portal",
+  "level": "proven",
+  "period": "Jun – Aug 2026",
+  "href": "/projects#project-enterprise-sso",
+  "text": "Enterprise SSO portal OIDC/OAuth 2.0 login portal on Keycloak with domain-based identity-provider routing. A single sign-on page that sends each employee to their company's own login system automatically. Keycloak-backed OIDC flow with domain-based IdP routing and silent token refresh. Route users to the right identity provider and keep their sessions in sync. Domain-based IdP routing at login Silent token refresh Resolved a recurring session-desync issue. Tools: OAuth 2.0 / OIDC, Keycloak, JWT"
+ },
+ {
+  "id": "project:senselink",
+  "type": "project",
+  "title": "SenseLink",
+  "level": "proven",
+  "period": "Prototype",
+  "href": "/projects#project-senselink",
+  "text": "SenseLink Prototype that estimates early Parkinson's risk from wearable tremor data and voice recordings. An early-warning prototype that analyses tremor and voice data and shows results on a doctor-facing dashboard. Signal-based anomaly detection over wearable tremor and voice data, with a full-stack real-time demo and clinician dashboard. Flag early Parkinson's risk from data people can collect at home. Signal-based anomaly detection on wearable tremor data Voice recording analysis Real-time doctor-facing dashboard Full-stack demo with real-time analysis and visual graphs. Tools: Python, Signal processing"
+ },
+ {
+  "id": "project:team-noor",
+  "type": "project",
+  "title": "Team Noor",
+  "level": "proven",
+  "period": "Nov 2024",
+  "href": "/projects#project-team-noor",
+  "text": "Team Noor Accessible learning tool with real-time OCR, voice navigation and adaptive learning paths. Won first place with a learning tool built for visually and hearing-impaired users. Real-time OCR and a voice-navigable UI, with adaptive algorithms that generate learning paths from live interaction data. Make self-paced learning usable for visually and hearing-impaired students. Real-time OCR Voice-navigable interface Adaptive learning paths from interaction data 1st place at the ThinkAI'24 Hackathon. Tools: Python, OCR"
+ },
+ {
+  "id": "role:technocit",
+  "type": "role",
+  "title": "Artificial Intelligence Intern, TechnoCIT Software Solutions",
+  "level": "in-work",
+  "period": "Jun – Aug 2026",
+  "href": "/experience",
+  "text": "Artificial Intelligence Intern TechnoCIT Software Solutions Designed a LangGraph.js multi-agent orchestration layer with an Agent-to-Agent (A2A) delegation protocol, so agents hand off out-of-domain queries to specialists and answer back in their own voice. Built the LangChain.js backend for an enterprise AI agent builder: parses uploaded PDF/DOCX knowledge bases, generates structured system prompts, streams output via chunked SSE with a sliding-window token budget. Engineered a unified LLM adapter across 7 providers (OpenAI, Anthropic, Gemini, Groq, Mistral, Azure OpenAI, DeepSeek) and fixed delegation-loop and prompt-parsing failures in the routing logic. Built an enterprise SSO portal (OIDC/OAuth 2.0, Keycloak) with domain-based IdP routing and silent token refresh, resolving a recurring session-desync issue."
+ },
+ {
+  "id": "role:krutanic",
+  "type": "role",
+  "title": "Data Analytics and ML Trainee & Intern, Krutanic Solutions",
+  "level": "in-work",
+  "period": "Jan – Mar 2026",
+  "href": "/experience",
+  "text": "Data Analytics and ML Trainee & Intern Krutanic Solutions Processed raw transactional data to identify KPIs and seasonal growth drivers; built dynamic BI dashboards for executive reporting. Built a Random Forest regression pipeline on a 2,500+ record automotive dataset for automated price estimation, with a real-time Streamlit dashboard."
+ },
+ {
+  "id": "role:smartlife",
+  "type": "role",
+  "title": "Data Science Intern, Smartlife Foundation",
+  "level": "in-work",
+  "period": "Sep 2025 – Feb 2026",
+  "href": "/experience",
+  "text": "Data Science Intern Smartlife Foundation Designed a standardized alphanumeric encoding system to clean and normalize a 500+ record multi-vendor materials dataset. Redesigned chatbot flows with MCQ-based decision logic to collect structured user input for behavioral analytics."
+ },
+ {
+  "id": "tool:langgraph-js",
+  "type": "tool",
+  "title": "LangGraph.js",
+  "level": "proven",
+  "href": "/skills#tool-langgraph-js",
+  "text": "LangGraph.js, langgraph (Agents and LLMs). Enterprise AI agent builder: A2A delegation layer for specialist handoffs"
+ },
+ {
+  "id": "tool:langchain-js",
+  "type": "tool",
+  "title": "LangChain.js",
+  "level": "proven",
+  "href": "/skills#tool-langchain-js",
+  "text": "LangChain.js, langchain (Agents and LLMs). Enterprise AI agent builder: Document-to-system-prompt pipeline"
+ },
+ {
+  "id": "tool:a2a",
+  "type": "tool",
+  "title": "A2A protocol",
+  "level": "proven",
+  "href": "/skills#tool-a2a",
+  "text": "A2A protocol, a2a, agent-to-agent, agent to agent (Agents and LLMs). Enterprise AI agent builder: Out-of-domain queries delegated to specialist agents"
+ },
+ {
+  "id": "tool:agentic-memory",
+  "type": "tool",
+  "title": "Agentic memory design",
+  "level": "proven",
+  "href": "/skills#tool-agentic-memory",
+  "text": "Agentic memory design, agent memory, agentic memory, memory tiers, long-term memory (Agents and LLMs). Agentic AI for adaptive smart IoT: Episodic, semantic and procedural memory tiers"
+ },
+ {
+  "id": "tool:rag",
+  "type": "tool",
+  "title": "RAG",
+  "level": "proven",
+  "href": "/skills#tool-rag",
+  "text": "RAG, rag, retrieval augmented, retrieval-augmented (Agents and LLMs). Data-integrity verification for RAG intrusion detection: Defending RAG knowledge bases against poisoning"
+ },
+ {
+  "id": "tool:prompt-engineering",
+  "type": "tool",
+  "title": "Prompt engineering",
+  "level": "proven",
+  "href": "/skills#tool-prompt-engineering",
+  "text": "Prompt engineering, prompt engineering, prompting, prompts (Agents and LLMs). Enterprise AI agent builder"
+ },
+ {
+  "id": "tool:vector-embeddings",
+  "type": "tool",
+  "title": "Vector embeddings",
+  "level": "proven",
+  "href": "/skills#tool-vector-embeddings",
+  "text": "Vector embeddings, embedding, embeddings, vector search, vector database, vectors (Machine learning). Data-integrity verification for RAG intrusion detection. Agentic AI for adaptive smart IoT"
+ },
+ {
+  "id": "tool:ollama",
+  "type": "tool",
+  "title": "Ollama",
+  "level": "proven",
+  "href": "/skills#tool-ollama",
+  "text": "Ollama (Machine learning). Data-integrity verification for RAG intrusion detection"
+ },
+ {
+  "id": "tool:scikit-learn",
+  "type": "tool",
+  "title": "scikit-learn",
+  "level": "proven",
+  "href": "/skills#tool-scikit-learn",
+  "text": "scikit-learn, sklearn, scikit (Machine learning). Agentic AI for adaptive smart IoT. Automotive price estimation: Random Forest price regression on 2,500+ records"
+ },
+ {
+  "id": "tool:opencv",
+  "type": "tool",
+  "title": "OpenCV",
+  "level": "proven",
+  "href": "/skills#tool-opencv",
+  "text": "OpenCV, opencv, computer vision, image processing (Machine learning). Project Hermes: Sobel slope proxy over lunar elevation data"
+ },
+ {
+  "id": "tool:signal-processing",
+  "type": "tool",
+  "title": "Signal processing",
+  "level": "proven",
+  "href": "/skills#tool-signal-processing",
+  "text": "Signal processing, signal processing, dsp (Machine learning). SenseLink"
+ },
+ {
+  "id": "tool:ocr",
+  "type": "tool",
+  "title": "OCR",
+  "level": "proven",
+  "href": "/skills#tool-ocr",
+  "text": "OCR (Machine learning). Team Noor"
+ },
+ {
+  "id": "tool:pandas",
+  "type": "tool",
+  "title": "pandas",
+  "level": "proven",
+  "href": "/skills#tool-pandas",
+  "text": "pandas (Data). Data-integrity verification for RAG intrusion detection. Automotive price estimation"
+ },
+ {
+  "id": "tool:numpy",
+  "type": "tool",
+  "title": "NumPy",
+  "level": "proven",
+  "href": "/skills#tool-numpy",
+  "text": "NumPy (Data). Data-integrity verification for RAG intrusion detection. FourierLens. Project Hermes"
+ },
+ {
+  "id": "tool:scipy",
+  "type": "tool",
+  "title": "SciPy",
+  "level": "proven",
+  "href": "/skills#tool-scipy",
+  "text": "SciPy (Data). Project Hermes"
+ },
+ {
+  "id": "tool:streamlit",
+  "type": "tool",
+  "title": "Streamlit",
+  "level": "proven",
+  "href": "/skills#tool-streamlit",
+  "text": "Streamlit (Data). Automotive price estimation"
+ },
+ {
+  "id": "tool:tableau",
+  "type": "tool",
+  "title": "Tableau",
+  "level": "on-cv",
+  "href": "/skills#tool-tableau",
+  "text": "Tableau (Data)"
+ },
+ {
+  "id": "tool:power-bi",
+  "type": "tool",
+  "title": "Power BI",
+  "level": "on-cv",
+  "href": "/skills#tool-power-bi",
+  "text": "Power BI, power bi, powerbi (Data)"
+ },
+ {
+  "id": "tool:nodejs-express",
+  "type": "tool",
+  "title": "Node.js / Express",
+  "level": "proven",
+  "href": "/skills#tool-nodejs-express",
+  "text": "Node.js / Express, node, nodejs, node.js, express (Backend and auth). Enterprise AI agent builder"
+ },
+ {
+  "id": "tool:fastapi",
+  "type": "tool",
+  "title": "FastAPI",
+  "level": "proven",
+  "href": "/skills#tool-fastapi",
+  "text": "FastAPI (Backend and auth). GradScope. FourierLens"
+ },
+ {
+  "id": "tool:flask",
+  "type": "tool",
+  "title": "Flask",
+  "level": "proven",
+  "href": "/skills#tool-flask",
+  "text": "Flask (Backend and auth). Project Hermes"
+ },
+ {
+  "id": "tool:websockets",
+  "type": "tool",
+  "title": "WebSockets",
+  "level": "proven",
+  "href": "/skills#tool-websockets",
+  "text": "WebSockets, websocket, web sockets (Backend and auth). GradScope: Live training stream to the visualiser"
+ },
+ {
+  "id": "tool:sse",
+  "type": "tool",
+  "title": "Server-sent events",
+  "level": "proven",
+  "href": "/skills#tool-sse",
+  "text": "Server-sent events, server-sent events, sse, streaming responses (Backend and auth). Enterprise AI agent builder: Chunked streaming with a sliding-window token budget"
+ },
+ {
+  "id": "tool:oauth-oidc",
+  "type": "tool",
+  "title": "OAuth 2.0 / OIDC",
+  "level": "proven",
+  "href": "/skills#tool-oauth-oidc",
+  "text": "OAuth 2.0 / OIDC, oauth, oidc, openid, sso, single sign-on (Backend and auth). Enterprise SSO portal: Domain-based IdP routing with silent token refresh"
+ },
+ {
+  "id": "tool:keycloak",
+  "type": "tool",
+  "title": "Keycloak",
+  "level": "proven",
+  "href": "/skills#tool-keycloak",
+  "text": "Keycloak (Backend and auth). Enterprise SSO portal"
+ },
+ {
+  "id": "tool:jwt",
+  "type": "tool",
+  "title": "JWT",
+  "level": "proven",
+  "href": "/skills#tool-jwt",
+  "text": "JWT (Backend and auth). Enterprise SSO portal"
+ },
+ {
+  "id": "tool:mongodb",
+  "type": "tool",
+  "title": "MongoDB",
+  "level": "on-cv",
+  "href": "/skills#tool-mongodb",
+  "text": "MongoDB, mongo, mongodb, nosql (Backend and auth)"
+ },
+ {
+  "id": "tool:react",
+  "type": "tool",
+  "title": "React",
+  "level": "proven",
+  "href": "/skills#tool-react",
+  "text": "React, react, reactjs, react.js (Frontend). GradScope. FourierLens"
+ },
+ {
+  "id": "tool:d3",
+  "type": "tool",
+  "title": "D3",
+  "level": "proven",
+  "href": "/skills#tool-d3",
+  "text": "D3, d3, d3.js (Frontend). GradScope. FourierLens"
+ },
+ {
+  "id": "tool:python",
+  "type": "tool",
+  "title": "Python",
+  "level": "proven",
+  "href": "/skills#tool-python",
+  "text": "Python (Languages). Data-integrity verification for RAG intrusion detection. Agentic AI for adaptive smart IoT. GradScope. FourierLens. Automotive price estimation. Project Hermes. SenseLink. Team Noor"
+ },
+ {
+  "id": "tool:typescript",
+  "type": "tool",
+  "title": "TypeScript / JavaScript",
+  "level": "proven",
+  "href": "/skills#tool-typescript",
+  "text": "TypeScript / JavaScript, typescript, javascript, js, ts (Languages). Enterprise AI agent builder"
+ },
+ {
+  "id": "tool:git",
+  "type": "tool",
+  "title": "Git / GitHub",
+  "level": "on-cv",
+  "href": "/skills#tool-git",
+  "text": "Git / GitHub, git, version control (Tooling)"
+ },
+ {
+  "id": "cv:multi-agent-orchestration",
+  "type": "cv",
+  "title": "Multi-agent orchestration",
+  "level": "on-cv",
+  "href": "/Vrushank_Tipnis_CV.pdf",
+  "text": "Multi-agent orchestration"
+ },
+ {
+  "id": "cv:regression",
+  "type": "cv",
+  "title": "Regression",
+  "level": "on-cv",
+  "href": "/Vrushank_Tipnis_CV.pdf",
+  "text": "Regression"
+ },
+ {
+  "id": "cv:feature-engineering",
+  "type": "cv",
+  "title": "Feature engineering",
+  "level": "on-cv",
+  "href": "/Vrushank_Tipnis_CV.pdf",
+  "text": "Feature engineering"
+ },
+ {
+  "id": "cv:eda",
+  "type": "cv",
+  "title": "EDA",
+  "level": "on-cv",
+  "href": "/Vrushank_Tipnis_CV.pdf",
+  "text": "EDA"
+ },
+ {
+  "id": "cv:outlier-detection",
+  "type": "cv",
+  "title": "Outlier detection",
+  "level": "on-cv",
+  "href": "/Vrushank_Tipnis_CV.pdf",
+  "text": "Outlier detection"
+ },
+ {
+  "id": "cv:hyperparameter-tuning",
+  "type": "cv",
+  "title": "Hyperparameter tuning",
+  "level": "on-cv",
+  "href": "/Vrushank_Tipnis_CV.pdf",
+  "text": "Hyperparameter tuning"
+ },
+ {
+  "id": "cv:cnns",
+  "type": "cv",
+  "title": "CNNs",
+  "level": "on-cv",
+  "href": "/Vrushank_Tipnis_CV.pdf",
+  "text": "CNNs"
+ },
+ {
+  "id": "cv:sensor-fusion",
+  "type": "cv",
+  "title": "Sensor fusion",
+  "level": "on-cv",
+  "href": "/Vrushank_Tipnis_CV.pdf",
+  "text": "Sensor fusion"
+ },
+ {
+  "id": "cv:matplotlib",
+  "type": "cv",
+  "title": "Matplotlib",
+  "level": "on-cv",
+  "href": "/Vrushank_Tipnis_CV.pdf",
+  "text": "Matplotlib"
+ },
+ {
+  "id": "cv:seaborn",
+  "type": "cv",
+  "title": "Seaborn",
+  "level": "on-cv",
+  "href": "/Vrushank_Tipnis_CV.pdf",
+  "text": "Seaborn"
+ },
+ {
+  "id": "cv:jupyter",
+  "type": "cv",
+  "title": "Jupyter",
+  "level": "on-cv",
+  "href": "/Vrushank_Tipnis_CV.pdf",
+  "text": "Jupyter"
+ },
+ {
+  "id": "cv:restful-apis",
+  "type": "cv",
+  "title": "RESTful APIs",
+  "level": "on-cv",
+  "href": "/Vrushank_Tipnis_CV.pdf",
+  "text": "RESTful APIs"
+ }
+]

@@ -1,0 +1,311 @@
+{
+ "jd_id": "fx-gulf-retail-data-analyst",
+ "title": "Data Analyst Intern",
+ "company": "Gulf Retail Group",
+ "region": "uae",
+ "family": "data",
+ "seniority": "intern",
+ "split": "train",
+ "source": "hand-written fixture",
+ "synthetic": true,
+ "fixture": true,
+ "lines": [
+  {
+   "line_no": 0,
+   "text": "Data Analyst Intern",
+   "pre_label": "not_asked",
+   "label": "not_asked",
+   "hits": []
+  },
+  {
+   "line_no": 1,
+   "text": "About us",
+   "pre_label": "not_asked",
+   "label": "not_asked",
+   "hits": []
+  },
+  {
+   "line_no": 2,
+   "text": "Gulf Retail Group operates 40 stores across the UAE and Oman.",
+   "pre_label": "not_asked",
+   "label": "not_asked",
+   "hits": []
+  },
+  {
+   "line_no": 3,
+   "text": "Responsibilities",
+   "pre_label": "not_asked",
+   "label": "not_asked",
+   "hits": []
+  },
+  {
+   "line_no": 4,
+   "text": "Clean and transform sales data from multiple sources",
+   "pre_label": "not_asked",
+   "label": "must",
+   "hits": []
+  },
+  {
+   "line_no": 5,
+   "text": "Build weekly KPI dashboards for store managers",
+   "pre_label": "must",
+   "label": "must",
+   "hits": [
+    {
+     "key": "cap:Dashboards and reporting",
+     "skill": "Dashboards and reporting",
+     "span": "dashboards",
+     "level": "proven",
+     "ids": [
+      "role:krutanic",
+      "project:car-price-pipeline",
+      "project:senselink"
+     ]
+    },
+    {
+     "key": "cap:Data analysis and insight",
+     "skill": "Data analysis and insight",
+     "span": "KPI",
+     "level": "proven",
+     "ids": [
+      "role:krutanic",
+      "project:car-price-pipeline"
+     ]
+    }
+   ]
+  },
+  {
+   "line_no": 6,
+   "text": "Write SQL queries to pull data from our warehouse",
+   "pre_label": "must",
+   "label": "must",
+   "hits": [
+    {
+     "key": "common:SQL",
+     "skill": "SQL",
+     "span": "SQL",
+     "level": "gap",
+     "ids": []
+    }
+   ]
+  },
+  {
+   "line_no": 7,
+   "text": "Present findings to non-technical stakeholders",
+   "pre_label": "not_asked",
+   "label": "must",
+   "hits": []
+  },
+  {
+   "line_no": 8,
+   "text": "Requirements",
+   "pre_label": "not_asked",
+   "label": "not_asked",
+   "hits": []
+  },
+  {
+   "line_no": 9,
+   "text": "Advanced Excel",
+   "pre_label": "not_asked",
+   "label": "must",
+   "hits": []
+  },
+  {
+   "line_no": 10,
+   "text": "Power BI or Tableau",
+   "pre_label": "must",
+   "label": "must",
+   "hits": [
+    {
+     "key": "tool:tableau",
+     "skill": "Tableau",
+     "span": "Tableau",
+     "level": "on-cv",
+     "ids": [
+      "tool:tableau"
+     ]
+    },
+    {
+     "key": "tool:power-bi",
+     "skill": "Power BI",
+     "span": "Power BI",
+     "level": "on-cv",
+     "ids": [
+      "tool:power-bi"
+     ]
+    }
+   ]
+  },
+  {
+   "line_no": 11,
+   "text": "Final-year student or fresh graduate in a quantitative field",
+   "pre_label": "screening",
+   "label": "screening",
+   "hits": []
+  },
+  {
+   "line_no": 12,
+   "text": "Must be based in Dubai or Sharjah",
+   "pre_label": "screening",
+   "label": "screening",
+   "hits": []
+  },
+  {
+   "line_no": 13,
+   "text": "Preferred",
+   "pre_label": "not_asked",
+   "label": "not_asked",
+   "hits": []
+  },
+  {
+   "line_no": 14,
+   "text": "Python (pandas) for analysis",
+   "pre_label": "nice",
+   "label": "nice",
+   "hits": [
+    {
+     "key": "tool:pandas",
+     "skill": "pandas",
+     "span": "pandas",
+     "level": "proven",
+     "ids": [
+      "tool:pandas",
+      "project:rag-ids-integrity",
+      "project:car-price-pipeline"
+     ]
+    },
+    {
+     "key": "tool:python",
+     "skill": "Python",
+     "span": "Python",
+     "level": "proven",
+     "ids": [
+      "tool:python",
+      "project:rag-ids-integrity",
+      "project:adaptive-iot-agent",
+      "project:gradscope",
+      "project:fourierlens",
+      "project:car-price-pipeline",
+      "project:project-hermes",
+      "project:senselink",
+      "project:team-noor"
+     ]
+    }
+   ]
+  },
+  {
+   "line_no": 15,
+   "text": "Basic statistics and A/B testing",
+   "pre_label": "not_asked",
+   "label": "nice",
+   "hits": []
+  }
+ ],
+ "requirements": [
+  {
+   "line_no": 4,
+   "span": "Clean and transform sales data",
+   "evidence_ids": [
+    "role:smartlife",
+    "role:krutanic",
+    "project:car-price-pipeline"
+   ],
+   "level": "proven",
+   "rule": null,
+   "checked": true
+  },
+  {
+   "line_no": 5,
+   "span": "KPI dashboards",
+   "evidence_ids": [
+    "role:krutanic",
+    "project:car-price-pipeline"
+   ],
+   "level": "proven",
+   "rule": {
+    "key": "cap:Dashboards and reporting",
+    "ids": [
+     "role:krutanic",
+     "project:car-price-pipeline",
+     "project:senselink"
+    ],
+    "level": "proven"
+   },
+   "checked": true
+  },
+  {
+   "line_no": 6,
+   "span": "SQL",
+   "evidence_ids": [],
+   "level": "gap",
+   "rule": {
+    "key": "common:SQL",
+    "ids": [],
+    "level": "gap"
+   },
+   "checked": true
+  },
+  {
+   "line_no": 7,
+   "span": "Present findings to non-technical stakeholders",
+   "evidence_ids": [],
+   "level": "gap",
+   "rule": null,
+   "checked": true
+  },
+  {
+   "line_no": 9,
+   "span": "Advanced Excel",
+   "evidence_ids": [],
+   "level": "gap",
+   "rule": null,
+   "checked": true
+  },
+  {
+   "line_no": 10,
+   "span": "Power BI or Tableau",
+   "evidence_ids": [
+    "tool:power-bi",
+    "tool:tableau"
+   ],
+   "level": "on-cv",
+   "rule": {
+    "key": "tool:tableau",
+    "ids": [
+     "tool:tableau"
+    ],
+    "level": "on-cv"
+   },
+   "checked": true
+  },
+  {
+   "line_no": 14,
+   "span": "pandas",
+   "evidence_ids": [
+    "tool:pandas",
+    "project:car-price-pipeline",
+    "project:rag-ids-integrity"
+   ],
+   "level": "proven",
+   "rule": {
+    "key": "tool:pandas",
+    "ids": [
+     "tool:pandas",
+     "project:rag-ids-integrity",
+     "project:car-price-pipeline"
+    ],
+    "level": "proven"
+   },
+   "checked": true
+  },
+  {
+   "line_no": 15,
+   "span": "A/B testing",
+   "evidence_ids": [],
+   "level": "gap",
+   "rule": null,
+   "checked": true
+  }
+ ],
+ "score": null
+}

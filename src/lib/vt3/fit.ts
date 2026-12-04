@@ -121,8 +121,8 @@ function facts(jd: string, kb: KB): Fact[] {
  * "validate data quality"), not a tool name. Each capability lists the
  * projects and internships that show it. Evidence is named, never inferred.
  */
-type Capability = { name: string; jd: RegExp; projects?: string[]; roles?: string[]; related?: string };
-const CAPABILITIES: Capability[] = [
+export type Capability = { name: string; jd: RegExp; projects?: string[]; roles?: string[]; related?: string };
+export const CAPABILITIES: Capability[] = [
   { name: "AI agents and LLM tools", jd: /\b(ai agents?|agentic|llms?|ai tools?|ai-powered|genai|generative ai|ai-native|ai-first|multi-agent)\b/, projects: ["agent-builder-platform", "adaptive-iot-agent"], roles: ["TechnoCIT"] },
   { name: "Automated workflows", jd: /\b(automat\w+|workflows?|orchestrat\w+)\b/, projects: ["agent-builder-platform"], roles: ["TechnoCIT"] },
   { name: "Dashboards and reporting", jd: /\b(dashboards?|reports?|reporting|business intelligence|visuali[sz]\w+|visual summar\w*)\b/, projects: ["car-price-pipeline", "senselink"], roles: ["Krutanic"] },
@@ -148,6 +148,45 @@ function capability(c: Capability, kb: KB): Requirement {
   return { skill: c.name, weight: 1, evidence: "gap", proof: [], capability: true };
 }
 
+/** Every requirement the rules find in one job-description line, keyed for de-duplication. */
+export function lineHits(text: string, weight: 1 | 0.5, kb: KB): [string, Requirement][] {
+  const out: [string, Requirement][] = [];
+  const t = text.toLowerCase().replace(/[’]/g, "'");
+  for (const tool of toolsIn(t, kb)) out.push([`tool:${tool.id}`, { skill: tool.name, weight, ...toolEvidence(tool) }]);
+  for (const c of CAPABILITIES) if (c.jd.test(t)) out.push([`cap:${c.name}`, { ...capability(c, kb), weight }]);
+  for (const s of cvHits(t, kb)) out.push([`cv:${s}`, { skill: s, weight, evidence: "on-cv", proof: [{ label: "CV", href: kb.resume }] }]);
+  for (const c of COMMON) {
+    if (!word(c).test(t)) continue;
+    // skip if a listed tool already covers this phrase (e.g. "computer vision" -> OpenCV)
+    if (toolsIn(c, kb).length) continue;
+    const m = mentions(c, kb);
+    const where = [...m.roles.map(() => ({ label: "Experience", href: "/experience" })), ...m.projects.map((p) => ({ label: p.title, href: `/projects#project-${p.id}` }))].slice(0, 2);
+    out.push([`common:${display(c)}`, where.length ? { skill: display(c), weight, evidence: "in-work", proof: where, note: "Comes up in his work, not a listed skill" } : { skill: display(c), weight, evidence: "gap", proof: [] }]);
+  }
+  return out;
+}
+
+/** Screening facts on a line: experience years, degree, graduation, location, visa, contract length. */
+const SCREENING = /\b(\d+\s*\+?\s*(?:-|to)?\s*\d*\s*years?|bachelor'?s?|master'?s|phd|degree|graduat\w*|freshers?|visa|sponsorship|work authori[sz]ation|right to work|\d{1,2}[- ]months?|full[- ]time|part[- ]time|on-?site|hybrid|remote|relocat\w+|based in|location)\b/i;
+const HEADING = /^[^.!?]{0,40}:$|^(about (the|this) (role|job|team|company|us)|responsibilities|requirements|qualifications|nice to have|nice-to-have|preferred qualifications|what you('ll)? (do|need|bring)|bonus points|benefits|perks|who you are)\s*:?$/i;
+
+export type LineLabel = "must" | "nice" | "screening" | "not_asked";
+
+/**
+ * What the rules make of each line, as one of the four line labels the ML
+ * line classifier learns. A line the rules take nothing from counts as
+ * not_asked, since it adds nothing to the score. Used to pre-label training
+ * data and as the rules baseline; checkFit() itself doesn't call this.
+ */
+export function ruleLines(jdRaw: string, kb: KB): { text: string; label: LineLabel; hits: string[] }[] {
+  return lines(jdRaw.slice(0, 12000)).map(({ text, nice }) => {
+    if (HEADING.test(text) || NOT_ASKED.test(text)) return { text, label: "not_asked", hits: [] };
+    const hits = lineHits(text, nice ? 0.5 : 1, kb).map(([k]) => k);
+    if (hits.length) return { text, label: nice ? "nice" : "must", hits };
+    return { text, label: SCREENING.test(text) ? "screening" : "not_asked", hits };
+  });
+}
+
 export function checkFit(jdRaw: string, kb: KB): FitReport {
   const jd = jdRaw.slice(0, 12000);
   const reqs = new Map<string, Requirement>();
@@ -160,19 +199,7 @@ export function checkFit(jdRaw: string, kb: KB): FitReport {
 
   for (const { text, nice } of lines(jd)) {
     if (NOT_ASKED.test(text)) continue;
-    const t = text.toLowerCase().replace(/[’]/g, "'");
-    const weight: 1 | 0.5 = nice ? 0.5 : 1;
-    for (const tool of toolsIn(t, kb)) add(`tool:${tool.id}`, { skill: tool.name, weight, ...toolEvidence(tool) });
-    for (const c of CAPABILITIES) if (c.jd.test(t)) add(`cap:${c.name}`, { ...capability(c, kb), weight });
-    for (const s of cvHits(t, kb)) add(`cv:${s}`, { skill: s, weight, evidence: "on-cv", proof: [{ label: "CV", href: kb.resume }] });
-    for (const c of COMMON) {
-      if (!word(c).test(t)) continue;
-      // skip if a listed tool already covers this phrase (e.g. "computer vision" -> OpenCV)
-      if (toolsIn(c, kb).length) continue;
-      const m = mentions(c, kb);
-      const where = [...m.roles.map(() => ({ label: "Experience", href: "/experience" })), ...m.projects.map((p) => ({ label: p.title, href: `/projects#project-${p.id}` }))].slice(0, 2);
-      add(`common:${display(c)}`, where.length ? { skill: display(c), weight, evidence: "in-work", proof: where, note: "Comes up in his work, not a listed skill" } : { skill: display(c), weight, evidence: "gap", proof: [] });
-    }
+    for (const [key, r] of lineHits(text, nice ? 0.5 : 1, kb)) add(key, r);
   }
 
   const requirements = [...reqs.values()].sort((a, b) => b.weight - a.weight || CREDIT[b.evidence] - CREDIT[a.evidence] || a.skill.localeCompare(b.skill));

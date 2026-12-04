@@ -1,0 +1,214 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Fit labeller</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  :root { --bg:#0d0f12; --panel:#15181d; --line:#232831; --text:#e6e8eb; --dim:#8b93a1; --accent:#7cc4ff;
+          --must:#ff8a65; --nice:#ffd54f; --screening:#81c784; --not_asked:#5c6370; }
+  * { box-sizing: border-box; }
+  body { margin:0; font:14px/1.45 system-ui, sans-serif; background:var(--bg); color:var(--text); display:grid; grid-template-columns:260px 1fr 380px; height:100vh; }
+  aside, main, section { overflow:auto; padding:14px; }
+  aside { border-right:1px solid var(--line); background:var(--panel); }
+  section { border-left:1px solid var(--line); background:var(--panel); }
+  h1 { font-size:15px; margin:0 0 10px; } h2 { font-size:13px; margin:16px 0 8px; color:var(--dim); text-transform:uppercase; letter-spacing:.05em; }
+  button, input, select, textarea { font:inherit; color:var(--text); background:#1d2128; border:1px solid var(--line); border-radius:6px; padding:5px 8px; }
+  button { cursor:pointer; } button:hover { border-color:var(--accent); }
+  textarea { width:100%; min-height:260px; } input, select { width:100%; }
+  .jd { padding:7px 8px; border-radius:6px; cursor:pointer; margin-bottom:4px; }
+  .jd:hover, .jd.on { background:#20252d; } .jd small { color:var(--dim); display:block; }
+  .row { display:grid; grid-template-columns:34px 98px 1fr; gap:8px; padding:5px 6px; border-radius:6px; cursor:pointer; align-items:start; }
+  .row:hover { background:#171b21; } .row.on { background:#1f2630; outline:1px solid var(--accent); }
+  .n { color:var(--dim); text-align:right; font-variant-numeric:tabular-nums; }
+  .pill { font-size:12px; padding:1px 7px; border-radius:10px; color:#111; display:inline-block; }
+  .pill.ghost { background:transparent !important; border:1px dashed; color:var(--dim); }
+  .must{background:var(--must)} .nice{background:var(--nice)} .screening{background:var(--screening)} .not_asked{background:var(--not_asked); color:#e6e8eb}
+  .muted { color:var(--dim); } .bar { display:flex; gap:8px; flex-wrap:wrap; align-items:center; margin-bottom:10px; }
+  .req { border:1px solid var(--line); border-radius:8px; padding:8px; margin-bottom:8px; }
+  .req.ok { border-color:#3f7d4f; } .chips { display:flex; flex-wrap:wrap; gap:4px; margin:6px 0; }
+  .chip { background:#262c36; border-radius:10px; padding:1px 8px; font-size:12px; } .chip b { cursor:pointer; margin-left:6px; color:var(--dim); }
+  .grid2 { display:grid; grid-template-columns:1fr 1fr; gap:6px; } label { font-size:12px; color:var(--dim); display:block; margin-top:6px; }
+  kbd { background:#262c36; border-radius:4px; padding:0 5px; font-size:12px; }
+  #status { font-size:12px; } .err { color:#ff6b6b; }
+</style>
+</head>
+<body>
+<aside>
+  <h1>Fit labeller</h1>
+  <button id="new" style="width:100%">+ Add job description</button>
+  <h2>Job descriptions</h2>
+  <div id="jds"></div>
+  <h2>Keys</h2>
+  <div class="muted" style="font-size:12px">
+    <kbd>j</kbd>/<kbd>k</kbd> move · <kbd>1</kbd> must · <kbd>2</kbd> nice · <kbd>3</kbd> screening · <kbd>4</kbd> not asked ·
+    <kbd>Enter</kbd> accept pre-label · <kbd>a</kbd> add requirement · <kbd>x</kbd> confirm requirements on this line
+  </div>
+</aside>
+<main id="main"><p class="muted">Add a job description or pick one on the left.</p></main>
+<section id="side"></section>
+
+<script>
+const LABELS = ["must", "nice", "screening", "not_asked"];
+const LEVELS = ["proven", "in-work", "related", "on-cv", "gap"];
+let doc = null, sel = 0, evidence = [], byId = {}, saveTimer = null;
+
+function h(tag, props = {}, ...kids) {
+  const el = document.createElement(tag);
+  for (const [k, v] of Object.entries(props)) {
+    if (k.startsWith("on")) el.addEventListener(k.slice(2), v);
+    else if (k === "class") el.className = v;
+    else if (v !== false && v != null) el.setAttribute(k, v === true ? "" : v);
+  }
+  for (const k of kids.flat()) if (k != null) el.append(k instanceof Node ? k : document.createTextNode(String(k)));
+  return el;
+}
+const api = async (path, opts = {}) => {
+  const r = await fetch(path, { headers: { "Content-Type": "application/json" }, ...opts });
+  const j = await r.json();
+  if (!r.ok) throw new Error(j.error || r.statusText);
+  return j;
+};
+const band = (v) => v >= 75 ? "strong" : v >= 55 ? "good" : v >= 35 ? "partial" : "weak";
+
+async function loadList() {
+  const list = await api("/api/jds");
+  const box = document.getElementById("jds");
+  box.replaceChildren(...list.map((j) => h("div", { class: "jd" + (doc && doc.jd_id === j.jd_id ? " on" : ""), onclick: () => open(j.jd_id) },
+    `${j.company} — ${j.title}`,
+    h("small", {}, `${j.labelled}/${j.lines} lines · ${j.reqs_checked} reqs · ${j.score ?? "no"} score · ${j.split}`))));
+  if (!list.length) box.append(h("p", { class: "muted" }, "None yet."));
+}
+
+async function open(id) { doc = await api(`/api/jd/${id}`); sel = 0; render(); loadList(); }
+
+function save() {
+  clearTimeout(saveTimer);
+  setStatus("unsaved…");
+  saveTimer = setTimeout(async () => {
+    try { await api(`/api/jd/${doc.jd_id}`, { method: "PUT", body: JSON.stringify(doc) }); setStatus("saved"); loadList(); }
+    catch (e) { setStatus(e.message, true); }
+  }, 500);
+}
+function setStatus(t, err) { const s = document.getElementById("status"); if (s) { s.textContent = t; s.className = err ? "err" : "muted"; } }
+
+function newForm() {
+  doc = null;
+  const sel = (name, opts) => h("select", { name }, ...opts.map((o) => h("option", { value: o }, o)));
+  const f = h("form", { onsubmit: async (e) => {
+      e.preventDefault();
+      const body = Object.fromEntries(new FormData(f));
+      try { const d = await api("/api/jd", { method: "POST", body: JSON.stringify(body) }); doc = d; sel = 0; render(); loadList(); }
+      catch (err) { f.querySelector(".err").textContent = err.message; }
+    } },
+    h("h1", {}, "Add a job description"),
+    h("p", { class: "muted" }, "Paste it as copied. It stays on this machine (ml/data/raw, gitignored). The rules pre-label every line; you correct."),
+    h("div", { class: "grid2" },
+      h("div", {}, h("label", {}, "Title"), h("input", { name: "title", required: true })),
+      h("div", {}, h("label", {}, "Company"), h("input", { name: "company", required: true })),
+      h("div", {}, h("label", {}, "Region"), sel("region", ["uae", "gcc", "global"])),
+      h("div", {}, h("label", {}, "Family"), sel("family", ["ml", "data", "ai", "swe", "backend"])),
+      h("div", {}, h("label", {}, "Seniority"), sel("seniority", ["intern", "junior", "mid+"])),
+      h("div", {}, h("label", {}, "Source (e.g. LinkedIn, Dec 2026)"), h("input", { name: "source" }))),
+    h("label", {}, "Job description"), h("textarea", { name: "text", required: true }),
+    h("p", { class: "err" }), h("button", { type: "submit" }, "Add and pre-label"));
+  document.getElementById("main").replaceChildren(f);
+  document.getElementById("side").replaceChildren();
+  f.querySelector("input").focus();
+}
+
+function render() {
+  if (!doc) return;
+  const done = doc.lines.filter((l) => l.label).length;
+  const score = doc.score || { value: "", note: "" };
+  const main = document.getElementById("main");
+  main.replaceChildren(
+    h("div", { class: "bar" },
+      h("h1", { style: "margin:0" }, `${doc.company} — ${doc.title}`),
+      h("span", { class: "muted" }, `${doc.region} · ${doc.family} · ${doc.seniority} · split: ${doc.split}`),
+      h("span", { id: "status", class: "muted" }, "")),
+    h("div", { class: "bar" },
+      h("span", {}, `${done}/${doc.lines.length} lines labelled`),
+      h("button", { onclick: () => { doc.lines.forEach((l) => { l.label ??= l.pre_label; }); save(); render(); } }, "Accept remaining pre-labels"),
+      h("span", { class: "muted" }, "Your fit score 0–100:"),
+      h("input", { type: "number", min: 0, max: 100, value: score.value, style: "width:80px", oninput: (e) => {
+        const v = e.target.value === "" ? null : Math.max(0, Math.min(100, Number(e.target.value)));
+        doc.score = v == null ? null : { value: v, band: band(v), note: doc.score?.note || "", rater: "shanks" }; save();
+      } }),
+      h("input", { placeholder: "why (optional)", value: score.note, style: "width:260px", oninput: (e) => { if (doc.score) { doc.score.note = e.target.value; save(); } } })),
+    ...doc.lines.map((l, i) => h("div", { class: "row" + (i === sel ? " on" : ""), id: `l${i}`, onclick: () => { sel = i; render(); } },
+      h("span", { class: "n" }, i),
+      h("span", {}, l.label ? h("span", { class: `pill ${l.label}`, title: l.label !== l.pre_label ? `rules said ${l.pre_label}` : "" }, l.label + (l.label !== l.pre_label ? " *" : ""))
+                           : h("span", { class: `pill ghost ${l.pre_label}` }, l.pre_label + "?")),
+      h("span", {}, l.text, reqCount(i)))));
+  renderSide();
+  document.getElementById(`l${sel}`)?.scrollIntoView({ block: "nearest" });
+}
+function reqCount(i) {
+  const rs = doc.requirements.filter((r) => r.line_no === i);
+  if (!rs.length) return null;
+  return h("span", { class: "muted" }, `  · ${rs.filter((r) => r.checked).length}/${rs.length} req`);
+}
+
+function renderSide() {
+  const side = document.getElementById("side");
+  const line = doc.lines[sel];
+  const reqs = doc.requirements.map((r, idx) => ({ r, idx })).filter(({ r }) => r.line_no === sel);
+  side.replaceChildren(
+    h("h1", {}, `Line ${sel}`), h("p", {}, line.text),
+    h("p", { class: "muted" }, `Rules: ${line.pre_label}${line.hits.length ? " — " + line.hits.map((x) => `${x.skill} (${x.level})`).join(", ") : ""}`),
+    h("h2", {}, "Requirements on this line"),
+    h("p", { class: "muted", style: "font-size:12px" }, "One row per thing asked. Evidence = every item that would honestly count. Tick ✓ when right; only ticked rows are training data."),
+    ...reqs.map(({ r, idx }) => reqCard(r, idx)),
+    h("button", { onclick: addReq }, "+ Add requirement (a)"));
+}
+
+function reqCard(r, idx) {
+  const list = `ev${idx}`;
+  const addEv = h("input", { list, placeholder: "add evidence…", onchange: (e) => {
+    const id = e.target.value.split(" — ")[0];
+    if (byId[id] && !r.evidence_ids.includes(id)) { r.evidence_ids.push(id); if (r.level === "gap") r.level = byId[id].level; save(); renderSide(); }
+    e.target.value = "";
+  } });
+  return h("div", { class: "req" + (r.checked ? " ok" : "") },
+    h("div", { class: "grid2" },
+      h("input", { value: r.span, title: "the job's own words", oninput: (e) => { r.span = e.target.value; save(); } }),
+      h("select", { onchange: (e) => { r.level = e.target.value; if (r.level === "gap") r.evidence_ids = []; save(); renderSide(); } },
+        ...LEVELS.map((l) => h("option", { value: l, selected: l === r.level }, l)))),
+    h("div", { class: "chips" }, ...(r.evidence_ids.length ? r.evidence_ids.map((id) => h("span", { class: "chip", title: byId[id]?.title || id }, id,
+      h("b", { onclick: () => { r.evidence_ids = r.evidence_ids.filter((x) => x !== id); save(); renderSide(); } }, "×"))) : [h("span", { class: "muted" }, "no evidence (gap)")])),
+    addEv, h("datalist", { id: list }, ...evidence.map((e) => h("option", { value: `${e.id} — ${e.title}` }))),
+    h("div", { class: "bar", style: "margin:6px 0 0" },
+      h("label", { style: "margin:0; color:var(--text)" }, h("input", { type: "checkbox", checked: r.checked, style: "width:auto", onchange: (e) => { r.checked = e.target.checked; save(); render(); } }), " ✓ correct"),
+      r.rule ? h("span", { class: "muted", style: "font-size:12px" }, `rules: ${r.rule.level}`) : h("span", { class: "muted", style: "font-size:12px" }, "rules missed this"),
+      h("button", { onclick: () => { doc.requirements.splice(idx, 1); save(); render(); } }, "delete")));
+}
+
+function addReq() {
+  doc.requirements.push({ line_no: sel, span: "", evidence_ids: [], level: "gap", rule: null, checked: false });
+  save(); renderSide();
+  const inputs = document.querySelectorAll("#side .req input");
+  inputs[inputs.length - 3]?.focus();
+}
+
+document.getElementById("new").onclick = newForm;
+document.addEventListener("keydown", (e) => {
+  if (!doc || ["INPUT", "TEXTAREA", "SELECT"].includes(document.activeElement.tagName)) return;
+  const line = doc.lines[sel];
+  const move = (d) => { sel = Math.max(0, Math.min(doc.lines.length - 1, sel + d)); render(); };
+  if (e.key === "j" || e.key === "ArrowDown") { move(1); e.preventDefault(); }
+  else if (e.key === "k" || e.key === "ArrowUp") { move(-1); e.preventDefault(); }
+  else if ("1234".includes(e.key) && e.key.length === 1) { line.label = LABELS[Number(e.key) - 1]; save(); move(1); }
+  else if (e.key === "Enter") { line.label ??= line.pre_label; save(); move(1); }
+  else if (e.key === "a") { e.preventDefault(); addReq(); }
+  else if (e.key === "x") { doc.requirements.filter((r) => r.line_no === sel).forEach((r) => { r.checked = true; }); save(); render(); }
+});
+
+(async () => {
+  evidence = await api("/api/evidence");
+  byId = Object.fromEntries(evidence.map((e) => [e.id, e]));
+  await loadList();
+})();
+</script>
+</body>
+</html>

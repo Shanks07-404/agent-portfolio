@@ -1,0 +1,269 @@
+{
+ "jd_id": "fx-desert-vision-cv-intern",
+ "title": "Computer Vision Research Intern",
+ "company": "Desert Vision",
+ "region": "gcc",
+ "family": "ml",
+ "seniority": "intern",
+ "split": "val",
+ "source": "hand-written fixture",
+ "synthetic": true,
+ "fixture": true,
+ "lines": [
+  {
+   "line_no": 0,
+   "text": "Computer Vision Research Intern",
+   "pre_label": "must",
+   "label": "not_asked",
+   "hits": [
+    {
+     "key": "tool:opencv",
+     "skill": "OpenCV",
+     "span": "Computer Vision",
+     "level": "proven",
+     "ids": [
+      "tool:opencv",
+      "project:project-hermes"
+     ]
+    }
+   ]
+  },
+  {
+   "line_no": 1,
+   "text": "Desert Vision builds perception systems for agriculture drones.",
+   "pre_label": "not_asked",
+   "label": "not_asked",
+   "hits": []
+  },
+  {
+   "line_no": 2,
+   "text": "Train and evaluate deep learning models for crop detection",
+   "pre_label": "must",
+   "label": "must",
+   "hits": [
+    {
+     "key": "common:Deep Learning",
+     "skill": "Deep Learning",
+     "span": "deep learning",
+     "level": "gap",
+     "ids": []
+    }
+   ]
+  },
+  {
+   "line_no": 3,
+   "text": "Proficiency in PyTorch or TensorFlow",
+   "pre_label": "must",
+   "label": "must",
+   "hits": [
+    {
+     "key": "common:PyTorch",
+     "skill": "PyTorch",
+     "span": "PyTorch",
+     "level": "gap",
+     "ids": []
+    },
+    {
+     "key": "common:TensorFlow",
+     "skill": "TensorFlow",
+     "span": "TensorFlow",
+     "level": "gap",
+     "ids": []
+    }
+   ]
+  },
+  {
+   "line_no": 4,
+   "text": "Experience with OpenCV and image preprocessing",
+   "pre_label": "must",
+   "label": "must",
+   "hits": [
+    {
+     "key": "tool:opencv",
+     "skill": "OpenCV",
+     "span": "OpenCV",
+     "level": "proven",
+     "ids": [
+      "tool:opencv",
+      "project:project-hermes"
+     ]
+    },
+    {
+     "key": "cap:Data cleaning and pipelines",
+     "skill": "Data cleaning and pipelines",
+     "span": "preprocessing",
+     "level": "proven",
+     "ids": [
+      "role:smartlife",
+      "role:krutanic",
+      "project:car-price-pipeline"
+     ]
+    }
+   ]
+  },
+  {
+   "line_no": 5,
+   "text": "Comfortable reading research papers and reproducing results",
+   "pre_label": "not_asked",
+   "label": "must",
+   "hits": []
+  },
+  {
+   "line_no": 6,
+   "text": "Pursuing a BSc or MSc in computer science, EE or robotics",
+   "pre_label": "not_asked",
+   "label": "screening",
+   "hits": []
+  },
+  {
+   "line_no": 7,
+   "text": "6 months, full-time, Riyadh",
+   "pre_label": "screening",
+   "label": "screening",
+   "hits": []
+  },
+  {
+   "line_no": 8,
+   "text": "Nice to have",
+   "pre_label": "not_asked",
+   "label": "not_asked",
+   "hits": []
+  },
+  {
+   "line_no": 9,
+   "text": "Signal processing background",
+   "pre_label": "nice",
+   "label": "nice",
+   "hits": [
+    {
+     "key": "tool:signal-processing",
+     "skill": "Signal processing",
+     "span": "Signal processing",
+     "level": "proven",
+     "ids": [
+      "tool:signal-processing",
+      "project:senselink"
+     ]
+    }
+   ]
+  },
+  {
+   "line_no": 10,
+   "text": "Published work at a workshop or conference",
+   "pre_label": "not_asked",
+   "label": "nice",
+   "hits": []
+  },
+  {
+   "line_no": 11,
+   "text": "Benefits include housing support and flights.",
+   "pre_label": "not_asked",
+   "label": "not_asked",
+   "hits": []
+  }
+ ],
+ "requirements": [
+  {
+   "line_no": 2,
+   "span": "deep learning models",
+   "evidence_ids": [
+    "cv:cnns"
+   ],
+   "level": "on-cv",
+   "rule": {
+    "key": "common:Deep Learning",
+    "ids": [],
+    "level": "gap"
+   },
+   "checked": true
+  },
+  {
+   "line_no": 3,
+   "span": "PyTorch or TensorFlow",
+   "evidence_ids": [],
+   "level": "gap",
+   "rule": {
+    "key": "common:PyTorch",
+    "ids": [],
+    "level": "gap"
+   },
+   "checked": true
+  },
+  {
+   "line_no": 4,
+   "span": "OpenCV",
+   "evidence_ids": [
+    "tool:opencv",
+    "project:project-hermes"
+   ],
+   "level": "proven",
+   "rule": {
+    "key": "tool:opencv",
+    "ids": [
+     "tool:opencv",
+     "project:project-hermes"
+    ],
+    "level": "proven"
+   },
+   "checked": true
+  },
+  {
+   "line_no": 4,
+   "span": "image preprocessing",
+   "evidence_ids": [
+    "tool:opencv",
+    "project:project-hermes"
+   ],
+   "level": "proven",
+   "rule": {
+    "key": "cap:Data cleaning and pipelines",
+    "ids": [
+     "role:smartlife",
+     "role:krutanic",
+     "project:car-price-pipeline"
+    ],
+    "level": "proven"
+   },
+   "checked": true
+  },
+  {
+   "line_no": 5,
+   "span": "reproducing results",
+   "evidence_ids": [
+    "project:rag-ids-integrity"
+   ],
+   "level": "related",
+   "rule": null,
+   "checked": true
+  },
+  {
+   "line_no": 9,
+   "span": "Signal processing",
+   "evidence_ids": [
+    "tool:signal-processing",
+    "project:senselink"
+   ],
+   "level": "proven",
+   "rule": {
+    "key": "tool:signal-processing",
+    "ids": [
+     "tool:signal-processing",
+     "project:senselink"
+    ],
+    "level": "proven"
+   },
+   "checked": true
+  },
+  {
+   "line_no": 10,
+   "span": "Published work",
+   "evidence_ids": [
+    "project:rag-ids-integrity"
+   ],
+   "level": "related",
+   "rule": null,
+   "checked": true
+  }
+ ],
+ "score": null
+}

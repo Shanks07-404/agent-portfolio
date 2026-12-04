@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { buildView } from "@/lib/view";
 import { buildKB } from "@/lib/vt3/kb";
-import { checkFit } from "@/lib/vt3/fit";
+import { checkFit, ruleLines } from "@/lib/vt3/fit";
 
 const kb = buildKB(buildView());
 
@@ -98,5 +98,19 @@ Nice to have
     expect(senior.facts.find((f) => /Location/.test(f.label))?.ok).toBe(false);
     expect(["weak", "partial"]).toContain(senior.band);
     expect(checkFit("We sell shoes. Friendly team.", kb).band).toBe("unclear");
+  });
+
+  it("labels each line the way the rules read it (pre-labels for the ML line classifier)", () => {
+    const ls = ruleLines(ML_INTERN, kb);
+    const label = (re: RegExp) => ls.find((l) => re.test(l.text))?.label;
+    expect(label(/^About the role$/)).toBe("not_asked");
+    expect(label(/^Requirements$/)).toBe("not_asked");
+    expect(label(/Bachelor's degree/)).toBe("screening");
+    expect(label(/^Strong Python and pandas$/)).toBe("must");
+    expect(label(/^Docker$/)).toBe("nice");
+    expect(ls.find((l) => /LangGraph/.test(l.text))?.hits).toEqual(expect.arrayContaining(["tool:langgraph-js", "tool:rag"]));
+    // every requirement checkFit counts sits on a line ruleLines calls must or nice
+    const asked = new Set(ls.filter((l) => l.label === "must" || l.label === "nice").flatMap((l) => l.hits));
+    expect(asked.size).toBe(r.requirements.length);
   });
 });
