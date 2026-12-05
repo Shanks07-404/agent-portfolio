@@ -1,0 +1,281 @@
+{
+ "jd_id": "fx-test-bnesim-analytics",
+ "title": "AI Data Analytics Intern",
+ "company": "BNESIM",
+ "region": "uae",
+ "family": "data",
+ "seniority": "intern",
+ "split": "train",
+ "source": "tests/unit/fit.test.ts",
+ "synthetic": false,
+ "fixture": true,
+ "lines": [
+  {
+   "line_no": 0,
+   "text": "BNESIM is a company operating in the Telecom for Travel sector.",
+   "pre_label": "not_asked",
+   "label": "not_asked",
+   "hits": []
+  },
+  {
+   "line_no": 1,
+   "text": "We are looking for an AI Data Analytics Intern to join our Data & Analytics team in Dubai.",
+   "pre_label": "must",
+   "label": "not_asked",
+   "hits": [
+    {
+     "key": "cap:Data analysis and insight",
+     "skill": "Data analysis and insight",
+     "span": "Analytics",
+     "level": "proven",
+     "ids": [
+      "role:krutanic",
+      "project:car-price-pipeline"
+     ]
+    }
+   ]
+  },
+  {
+   "line_no": 2,
+   "text": "You will use AI tools and agents every day to analyze data, build reports and dashboards, and develop workflows.",
+   "pre_label": "must",
+   "label": "must",
+   "hits": [
+    {
+     "key": "cap:AI agents and LLM tools",
+     "skill": "AI agents and LLM tools",
+     "span": "AI tools",
+     "level": "proven",
+     "ids": [
+      "role:technocit",
+      "project:agent-builder-platform",
+      "project:adaptive-iot-agent"
+     ]
+    },
+    {
+     "key": "cap:Automated workflows",
+     "skill": "Automated workflows",
+     "span": "workflows",
+     "level": "proven",
+     "ids": [
+      "role:technocit",
+      "project:agent-builder-platform"
+     ]
+    },
+    {
+     "key": "cap:Dashboards and reporting",
+     "skill": "Dashboards and reporting",
+     "span": "reports",
+     "level": "proven",
+     "ids": [
+      "role:krutanic",
+      "project:car-price-pipeline",
+      "project:senselink"
+     ]
+    },
+    {
+     "key": "cap:Data analysis and insight",
+     "skill": "Data analysis and insight",
+     "span": "analyze",
+     "level": "proven",
+     "ids": [
+      "role:krutanic",
+      "project:car-price-pipeline"
+     ]
+    }
+   ]
+  },
+  {
+   "line_no": 3,
+   "text": "This is an ideal fit for a recent STEM graduate.",
+   "pre_label": "screening",
+   "label": "screening",
+   "hits": []
+  },
+  {
+   "line_no": 4,
+   "text": "This is a 6-month, full-time, on-site contract with a clear path to convert.",
+   "pre_label": "not_asked",
+   "label": "screening",
+   "hits": []
+  },
+  {
+   "line_no": 5,
+   "text": "You will gain hands-on exposure to real telecom data.",
+   "pre_label": "not_asked",
+   "label": "not_asked",
+   "hits": []
+  },
+  {
+   "line_no": 6,
+   "text": "Design and run AI-powered workflows and agents that automate data collection, cleaning, and reporting tasks",
+   "pre_label": "must",
+   "label": "must",
+   "hits": [
+    {
+     "key": "cap:AI agents and LLM tools",
+     "skill": "AI agents and LLM tools",
+     "span": "AI-powered",
+     "level": "proven",
+     "ids": [
+      "role:technocit",
+      "project:agent-builder-platform",
+      "project:adaptive-iot-agent"
+     ]
+    },
+    {
+     "key": "cap:Automated workflows",
+     "skill": "Automated workflows",
+     "span": "workflows",
+     "level": "proven",
+     "ids": [
+      "role:technocit",
+      "project:agent-builder-platform"
+     ]
+    },
+    {
+     "key": "cap:Dashboards and reporting",
+     "skill": "Dashboards and reporting",
+     "span": "reporting",
+     "level": "proven",
+     "ids": [
+      "role:krutanic",
+      "project:car-price-pipeline",
+      "project:senselink"
+     ]
+    },
+    {
+     "key": "cap:Data cleaning and pipelines",
+     "skill": "Data cleaning and pipelines",
+     "span": "data collection",
+     "level": "proven",
+     "ids": [
+      "role:smartlife",
+      "role:krutanic",
+      "project:car-price-pipeline"
+     ]
+    }
+   ]
+  },
+  {
+   "line_no": 7,
+   "text": "Validate data quality and accuracy by cross-checking AI-generated outputs against source data and flagging inconsistencies",
+   "pre_label": "must",
+   "label": "must",
+   "hits": [
+    {
+     "key": "cap:Data quality and validation",
+     "skill": "Data quality and validation",
+     "span": "Validate",
+     "level": "proven",
+     "ids": [
+      "project:rag-ids-integrity",
+      "project:senselink"
+     ]
+    }
+   ]
+  },
+  {
+   "line_no": 8,
+   "text": "Nice to have",
+   "pre_label": "not_asked",
+   "label": "not_asked",
+   "hits": []
+  },
+  {
+   "line_no": 9,
+   "text": "Python for data analysis",
+   "pre_label": "nice",
+   "label": "nice",
+   "hits": [
+    {
+     "key": "tool:python",
+     "skill": "Python",
+     "span": "Python",
+     "level": "proven",
+     "ids": [
+      "tool:python",
+      "project:rag-ids-integrity",
+      "project:adaptive-iot-agent",
+      "project:gradscope",
+      "project:fourierlens",
+      "project:car-price-pipeline",
+      "project:project-hermes",
+      "project:senselink",
+      "project:team-noor"
+     ]
+    },
+    {
+     "key": "cap:Data analysis and insight",
+     "skill": "Data analysis and insight",
+     "span": "data analysis",
+     "level": "proven",
+     "ids": [
+      "role:krutanic",
+      "project:car-price-pipeline"
+     ]
+    }
+   ]
+  },
+  {
+   "line_no": 10,
+   "text": "SQL",
+   "pre_label": "nice",
+   "label": "nice",
+   "hits": [
+    {
+     "key": "common:SQL",
+     "skill": "SQL",
+     "span": "SQL",
+     "level": "gap",
+     "ids": []
+    }
+   ]
+  },
+  {
+   "line_no": 11,
+   "text": "Power BI or Tableau",
+   "pre_label": "nice",
+   "label": "nice",
+   "hits": [
+    {
+     "key": "tool:tableau",
+     "skill": "Tableau",
+     "span": "Tableau",
+     "level": "on-cv",
+     "ids": [
+      "tool:tableau"
+     ]
+    },
+    {
+     "key": "tool:power-bi",
+     "skill": "Power BI",
+     "span": "Power BI",
+     "level": "on-cv",
+     "ids": [
+      "tool:power-bi"
+     ]
+    }
+   ]
+  },
+  {
+   "line_no": 12,
+   "text": "Knowledge of the telecom or eSIM industry",
+   "pre_label": "nice",
+   "label": "nice",
+   "hits": [
+    {
+     "key": "cap:Telecom or network data",
+     "skill": "Telecom or network data",
+     "span": "telecom",
+     "level": "related",
+     "ids": [
+      "project:rag-ids-integrity"
+     ]
+    }
+   ]
+  }
+ ],
+ "requirements": [],
+ "score": null
+}

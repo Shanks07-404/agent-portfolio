@@ -1,0 +1,4 @@
+# Core: training, baselines, evaluation. Python 3.11+
+numpy>=2.3
+scipy>=1.15
+scikit-learn>=1.8

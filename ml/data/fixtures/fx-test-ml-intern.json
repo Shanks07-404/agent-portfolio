@@ -1,0 +1,251 @@
+{
+ "jd_id": "fx-test-ml-intern",
+ "title": "Machine Learning Intern",
+ "company": "Test fixture",
+ "region": "uae",
+ "family": "ml",
+ "seniority": "intern",
+ "split": "train",
+ "source": "tests/unit/fit.test.ts",
+ "synthetic": false,
+ "fixture": true,
+ "lines": [
+  {
+   "line_no": 0,
+   "text": "Machine Learning Intern – Dubai, UAE (Summer 2027)",
+   "pre_label": "must",
+   "label": "not_asked",
+   "hits": [
+    {
+     "key": "cap:Machine learning models",
+     "skill": "Machine learning models",
+     "span": "Machine Learning",
+     "level": "proven",
+     "ids": [
+      "role:krutanic",
+      "project:car-price-pipeline",
+      "project:rag-ids-integrity",
+      "project:gradscope"
+     ]
+    }
+   ]
+  },
+  {
+   "line_no": 1,
+   "text": "About the role",
+   "pre_label": "not_asked",
+   "label": "not_asked",
+   "hits": []
+  },
+  {
+   "line_no": 2,
+   "text": "You'll build LLM-powered agents and retrieval systems for our support team.",
+   "pre_label": "must",
+   "label": "must",
+   "hits": [
+    {
+     "key": "cap:AI agents and LLM tools",
+     "skill": "AI agents and LLM tools",
+     "span": "LLM",
+     "level": "proven",
+     "ids": [
+      "role:technocit",
+      "project:agent-builder-platform",
+      "project:adaptive-iot-agent"
+     ]
+    }
+   ]
+  },
+  {
+   "line_no": 3,
+   "text": "Requirements",
+   "pre_label": "not_asked",
+   "label": "not_asked",
+   "hits": []
+  },
+  {
+   "line_no": 4,
+   "text": "Currently pursuing a Bachelor's degree in Computer Science, graduating 2028",
+   "pre_label": "screening",
+   "label": "screening",
+   "hits": []
+  },
+  {
+   "line_no": 5,
+   "text": "Strong Python and pandas",
+   "pre_label": "must",
+   "label": "must",
+   "hits": [
+    {
+     "key": "tool:pandas",
+     "skill": "pandas",
+     "span": "pandas",
+     "level": "proven",
+     "ids": [
+      "tool:pandas",
+      "project:rag-ids-integrity",
+      "project:car-price-pipeline"
+     ]
+    },
+    {
+     "key": "tool:python",
+     "skill": "Python",
+     "span": "Python",
+     "level": "proven",
+     "ids": [
+      "tool:python",
+      "project:rag-ids-integrity",
+      "project:adaptive-iot-agent",
+      "project:gradscope",
+      "project:fourierlens",
+      "project:car-price-pipeline",
+      "project:project-hermes",
+      "project:senselink",
+      "project:team-noor"
+     ]
+    }
+   ]
+  },
+  {
+   "line_no": 6,
+   "text": "Experience with LangChain or LangGraph and RAG",
+   "pre_label": "must",
+   "label": "must",
+   "hits": [
+    {
+     "key": "tool:langgraph-js",
+     "skill": "LangGraph.js",
+     "span": "LangGraph",
+     "level": "proven",
+     "ids": [
+      "tool:langgraph-js",
+      "project:agent-builder-platform"
+     ]
+    },
+    {
+     "key": "tool:langchain-js",
+     "skill": "LangChain.js",
+     "span": "LangChain",
+     "level": "proven",
+     "ids": [
+      "tool:langchain-js",
+      "project:agent-builder-platform"
+     ]
+    },
+    {
+     "key": "tool:rag",
+     "skill": "RAG",
+     "span": "RAG",
+     "level": "proven",
+     "ids": [
+      "tool:rag",
+      "project:rag-ids-integrity"
+     ]
+    }
+   ]
+  },
+  {
+   "line_no": 7,
+   "text": "Familiar with scikit-learn and feature engineering",
+   "pre_label": "must",
+   "label": "must",
+   "hits": [
+    {
+     "key": "tool:scikit-learn",
+     "skill": "scikit-learn",
+     "span": "scikit-learn",
+     "level": "proven",
+     "ids": [
+      "tool:scikit-learn",
+      "project:adaptive-iot-agent",
+      "project:car-price-pipeline"
+     ]
+    },
+    {
+     "key": "cv:Feature engineering",
+     "skill": "Feature engineering",
+     "span": "feature engineering",
+     "level": "on-cv",
+     "ids": [
+      "cv:feature-engineering"
+     ]
+    }
+   ]
+  },
+  {
+   "line_no": 8,
+   "text": "PyTorch",
+   "pre_label": "must",
+   "label": "must",
+   "hits": [
+    {
+     "key": "common:PyTorch",
+     "skill": "PyTorch",
+     "span": "PyTorch",
+     "level": "gap",
+     "ids": []
+    }
+   ]
+  },
+  {
+   "line_no": 9,
+   "text": "Nice to have",
+   "pre_label": "not_asked",
+   "label": "not_asked",
+   "hits": []
+  },
+  {
+   "line_no": 10,
+   "text": "Docker",
+   "pre_label": "nice",
+   "label": "nice",
+   "hits": [
+    {
+     "key": "common:Docker",
+     "skill": "Docker",
+     "span": "Docker",
+     "level": "gap",
+     "ids": []
+    }
+   ]
+  },
+  {
+   "line_no": 11,
+   "text": "FastAPI",
+   "pre_label": "nice",
+   "label": "nice",
+   "hits": [
+    {
+     "key": "tool:fastapi",
+     "skill": "FastAPI",
+     "span": "FastAPI",
+     "level": "proven",
+     "ids": [
+      "tool:fastapi",
+      "project:gradscope",
+      "project:fourierlens"
+     ]
+    }
+   ]
+  },
+  {
+   "line_no": 12,
+   "text": "Experience with OpenAI APIs",
+   "pre_label": "nice",
+   "label": "nice",
+   "hits": [
+    {
+     "key": "common:OpenAI",
+     "skill": "OpenAI",
+     "span": "OpenAI",
+     "level": "in-work",
+     "ids": [
+      "role:technocit"
+     ]
+    }
+   ]
+  }
+ ],
+ "requirements": [],
+ "score": null
+}

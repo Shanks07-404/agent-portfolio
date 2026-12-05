@@ -1,0 +1,368 @@
+{
+ "jd_id": "fx-sandline-ds-intern",
+ "title": "Data Science Intern",
+ "company": "Sandline",
+ "region": "global",
+ "family": "data",
+ "seniority": "intern",
+ "split": "test",
+ "source": "hand-written fixture",
+ "synthetic": true,
+ "fixture": true,
+ "lines": [
+  {
+   "line_no": 0,
+   "text": "Data Science Intern",
+   "pre_label": "not_asked",
+   "label": "not_asked",
+   "hits": []
+  },
+  {
+   "line_no": 1,
+   "text": "Sandline helps utilities forecast demand.",
+   "pre_label": "not_asked",
+   "label": "not_asked",
+   "hits": []
+  },
+  {
+   "line_no": 2,
+   "text": "Responsibilities",
+   "pre_label": "not_asked",
+   "label": "not_asked",
+   "hits": []
+  },
+  {
+   "line_no": 3,
+   "text": "Forecast energy demand with time-series models",
+   "pre_label": "not_asked",
+   "label": "must",
+   "hits": []
+  },
+  {
+   "line_no": 4,
+   "text": "Clean sensor data and handle missing values",
+   "pre_label": "not_asked",
+   "label": "must",
+   "hits": []
+  },
+  {
+   "line_no": 5,
+   "text": "Build Streamlit apps so engineers can explore forecasts",
+   "pre_label": "must",
+   "label": "must",
+   "hits": [
+    {
+     "key": "tool:streamlit",
+     "skill": "Streamlit",
+     "span": "Streamlit",
+     "level": "proven",
+     "ids": [
+      "tool:streamlit",
+      "project:car-price-pipeline"
+     ]
+    }
+   ]
+  },
+  {
+   "line_no": 6,
+   "text": "Requirements",
+   "pre_label": "not_asked",
+   "label": "not_asked",
+   "hits": []
+  },
+  {
+   "line_no": 7,
+   "text": "Python, pandas and Matplotlib",
+   "pre_label": "must",
+   "label": "must",
+   "hits": [
+    {
+     "key": "tool:pandas",
+     "skill": "pandas",
+     "span": "pandas",
+     "level": "proven",
+     "ids": [
+      "tool:pandas",
+      "project:rag-ids-integrity",
+      "project:car-price-pipeline"
+     ]
+    },
+    {
+     "key": "tool:python",
+     "skill": "Python",
+     "span": "Python",
+     "level": "proven",
+     "ids": [
+      "tool:python",
+      "project:rag-ids-integrity",
+      "project:adaptive-iot-agent",
+      "project:gradscope",
+      "project:fourierlens",
+      "project:car-price-pipeline",
+      "project:project-hermes",
+      "project:senselink",
+      "project:team-noor"
+     ]
+    },
+    {
+     "key": "cv:Matplotlib",
+     "skill": "Matplotlib",
+     "span": "Matplotlib",
+     "level": "on-cv",
+     "ids": [
+      "cv:matplotlib"
+     ]
+    }
+   ]
+  },
+  {
+   "line_no": 8,
+   "text": "Regression and model evaluation",
+   "pre_label": "must",
+   "label": "must",
+   "hits": [
+    {
+     "key": "cap:Machine learning models",
+     "skill": "Machine learning models",
+     "span": "Regression",
+     "level": "proven",
+     "ids": [
+      "role:krutanic",
+      "project:car-price-pipeline",
+      "project:rag-ids-integrity",
+      "project:gradscope"
+     ]
+    },
+    {
+     "key": "cv:Regression",
+     "skill": "Regression",
+     "span": "Regression",
+     "level": "on-cv",
+     "ids": [
+      "cv:regression"
+     ]
+    }
+   ]
+  },
+  {
+   "line_no": 9,
+   "text": "Minimum 2 years of experience in a data role",
+   "pre_label": "screening",
+   "label": "screening",
+   "hits": []
+  },
+  {
+   "line_no": 10,
+   "text": "Must hold a master's degree",
+   "pre_label": "screening",
+   "label": "screening",
+   "hits": []
+  },
+  {
+   "line_no": 11,
+   "text": "Nice to have",
+   "pre_label": "not_asked",
+   "label": "not_asked",
+   "hits": []
+  },
+  {
+   "line_no": 12,
+   "text": "IoT or sensor fusion experience",
+   "pre_label": "nice",
+   "label": "nice",
+   "hits": [
+    {
+     "key": "cv:Sensor fusion",
+     "skill": "Sensor fusion",
+     "span": "sensor fusion",
+     "level": "on-cv",
+     "ids": [
+      "cv:sensor-fusion"
+     ]
+    }
+   ]
+  },
+  {
+   "line_no": 13,
+   "text": "Tableau",
+   "pre_label": "nice",
+   "label": "nice",
+   "hits": [
+    {
+     "key": "tool:tableau",
+     "skill": "Tableau",
+     "span": "Tableau",
+     "level": "on-cv",
+     "ids": [
+      "tool:tableau"
+     ]
+    }
+   ]
+  }
+ ],
+ "requirements": [
+  {
+   "line_no": 3,
+   "span": "time-series models",
+   "evidence_ids": [],
+   "level": "gap",
+   "rule": null,
+   "checked": true
+  },
+  {
+   "line_no": 4,
+   "span": "Clean sensor data",
+   "evidence_ids": [
+    "project:car-price-pipeline",
+    "role:smartlife",
+    "project:senselink"
+   ],
+   "level": "proven",
+   "rule": null,
+   "checked": true
+  },
+  {
+   "line_no": 5,
+   "span": "Streamlit apps",
+   "evidence_ids": [
+    "tool:streamlit",
+    "project:car-price-pipeline"
+   ],
+   "level": "proven",
+   "rule": {
+    "key": "tool:streamlit",
+    "ids": [
+     "tool:streamlit",
+     "project:car-price-pipeline"
+    ],
+    "level": "proven"
+   },
+   "checked": true
+  },
+  {
+   "line_no": 7,
+   "span": "Python",
+   "evidence_ids": [
+    "tool:python",
+    "project:car-price-pipeline",
+    "project:rag-ids-integrity"
+   ],
+   "level": "proven",
+   "rule": {
+    "key": "tool:python",
+    "ids": [
+     "tool:python",
+     "project:rag-ids-integrity",
+     "project:adaptive-iot-agent",
+     "project:gradscope",
+     "project:fourierlens",
+     "project:car-price-pipeline",
+     "project:project-hermes",
+     "project:senselink",
+     "project:team-noor"
+    ],
+    "level": "proven"
+   },
+   "checked": true
+  },
+  {
+   "line_no": 7,
+   "span": "pandas",
+   "evidence_ids": [
+    "tool:pandas",
+    "project:car-price-pipeline",
+    "project:rag-ids-integrity"
+   ],
+   "level": "proven",
+   "rule": {
+    "key": "tool:pandas",
+    "ids": [
+     "tool:pandas",
+     "project:rag-ids-integrity",
+     "project:car-price-pipeline"
+    ],
+    "level": "proven"
+   },
+   "checked": true
+  },
+  {
+   "line_no": 7,
+   "span": "Matplotlib",
+   "evidence_ids": [
+    "cv:matplotlib"
+   ],
+   "level": "on-cv",
+   "rule": {
+    "key": "cv:Matplotlib",
+    "ids": [
+     "cv:matplotlib"
+    ],
+    "level": "on-cv"
+   },
+   "checked": true
+  },
+  {
+   "line_no": 8,
+   "span": "Regression",
+   "evidence_ids": [
+    "project:car-price-pipeline",
+    "cv:regression"
+   ],
+   "level": "proven",
+   "rule": {
+    "key": "cap:Machine learning models",
+    "ids": [
+     "role:krutanic",
+     "project:car-price-pipeline",
+     "project:rag-ids-integrity",
+     "project:gradscope"
+    ],
+    "level": "proven"
+   },
+   "checked": true
+  },
+  {
+   "line_no": 12,
+   "span": "IoT",
+   "evidence_ids": [
+    "project:adaptive-iot-agent"
+   ],
+   "level": "proven",
+   "rule": null,
+   "checked": true
+  },
+  {
+   "line_no": 12,
+   "span": "sensor fusion",
+   "evidence_ids": [
+    "cv:sensor-fusion"
+   ],
+   "level": "on-cv",
+   "rule": {
+    "key": "cv:Sensor fusion",
+    "ids": [
+     "cv:sensor-fusion"
+    ],
+    "level": "on-cv"
+   },
+   "checked": true
+  },
+  {
+   "line_no": 13,
+   "span": "Tableau",
+   "evidence_ids": [
+    "tool:tableau"
+   ],
+   "level": "on-cv",
+   "rule": {
+    "key": "tool:tableau",
+    "ids": [
+     "tool:tableau"
+    ],
+    "level": "on-cv"
+   },
+   "checked": true
+  }
+ ],
+ "score": null
+}

@@ -1,0 +1,332 @@
+{
+ "jd_id": "fx-nimbus-ai-eng-intern",
+ "title": "AI Engineering Intern",
+ "company": "Nimbus Labs",
+ "region": "uae",
+ "family": "ai",
+ "seniority": "intern",
+ "split": "train",
+ "source": "hand-written fixture",
+ "synthetic": true,
+ "fixture": true,
+ "lines": [
+  {
+   "line_no": 0,
+   "text": "AI Engineering Intern – Abu Dhabi",
+   "pre_label": "not_asked",
+   "label": "not_asked",
+   "hits": []
+  },
+  {
+   "line_no": 1,
+   "text": "Nimbus Labs is a fast-growing startup building copilots for logistics teams.",
+   "pre_label": "not_asked",
+   "label": "not_asked",
+   "hits": []
+  },
+  {
+   "line_no": 2,
+   "text": "What you'll do",
+   "pre_label": "not_asked",
+   "label": "not_asked",
+   "hits": []
+  },
+  {
+   "line_no": 3,
+   "text": "Build retrieval pipelines over our document store using vector databases",
+   "pre_label": "not_asked",
+   "label": "must",
+   "hits": []
+  },
+  {
+   "line_no": 4,
+   "text": "Prototype LLM orchestration flows that route tasks between specialised agents",
+   "pre_label": "must",
+   "label": "must",
+   "hits": [
+    {
+     "key": "cap:AI agents and LLM tools",
+     "skill": "AI agents and LLM tools",
+     "span": "LLM",
+     "level": "proven",
+     "ids": [
+      "role:technocit",
+      "project:agent-builder-platform",
+      "project:adaptive-iot-agent"
+     ]
+    },
+    {
+     "key": "cap:Automated workflows",
+     "skill": "Automated workflows",
+     "span": "orchestration",
+     "level": "proven",
+     "ids": [
+      "role:technocit",
+      "project:agent-builder-platform"
+     ]
+    }
+   ]
+  },
+  {
+   "line_no": 5,
+   "text": "Write evaluation harnesses to measure answer quality",
+   "pre_label": "not_asked",
+   "label": "must",
+   "hits": []
+  },
+  {
+   "line_no": 6,
+   "text": "What we're looking for",
+   "pre_label": "not_asked",
+   "label": "not_asked",
+   "hits": []
+  },
+  {
+   "line_no": 7,
+   "text": "Solid Python skills",
+   "pre_label": "must",
+   "label": "must",
+   "hits": [
+    {
+     "key": "tool:python",
+     "skill": "Python",
+     "span": "Python",
+     "level": "proven",
+     "ids": [
+      "tool:python",
+      "project:rag-ids-integrity",
+      "project:adaptive-iot-agent",
+      "project:gradscope",
+      "project:fourierlens",
+      "project:car-price-pipeline",
+      "project:project-hermes",
+      "project:senselink",
+      "project:team-noor"
+     ]
+    }
+   ]
+  },
+  {
+   "line_no": 8,
+   "text": "Hands-on experience with an LLM framework such as LangChain or LlamaIndex",
+   "pre_label": "must",
+   "label": "must",
+   "hits": [
+    {
+     "key": "tool:langchain-js",
+     "skill": "LangChain.js",
+     "span": "LangChain",
+     "level": "proven",
+     "ids": [
+      "tool:langchain-js",
+      "project:agent-builder-platform"
+     ]
+    },
+    {
+     "key": "cap:AI agents and LLM tools",
+     "skill": "AI agents and LLM tools",
+     "span": "LLM",
+     "level": "proven",
+     "ids": [
+      "role:technocit",
+      "project:agent-builder-platform",
+      "project:adaptive-iot-agent"
+     ]
+    }
+   ]
+  },
+  {
+   "line_no": 9,
+   "text": "Currently enrolled in a bachelor's program in computer science or a related field",
+   "pre_label": "screening",
+   "label": "screening",
+   "hits": []
+  },
+  {
+   "line_no": 10,
+   "text": "Available for a 3-month summer internship, on-site in Abu Dhabi",
+   "pre_label": "screening",
+   "label": "screening",
+   "hits": []
+  },
+  {
+   "line_no": 11,
+   "text": "Nice to have",
+   "pre_label": "not_asked",
+   "label": "not_asked",
+   "hits": []
+  },
+  {
+   "line_no": 12,
+   "text": "Experience deploying models with Docker",
+   "pre_label": "nice",
+   "label": "nice",
+   "hits": [
+    {
+     "key": "common:Docker",
+     "skill": "Docker",
+     "span": "Docker",
+     "level": "gap",
+     "ids": []
+    }
+   ]
+  },
+  {
+   "line_no": 13,
+   "text": "Exposure to prompt design and guardrails",
+   "pre_label": "not_asked",
+   "label": "nice",
+   "hits": []
+  },
+  {
+   "line_no": 14,
+   "text": "We offer a monthly stipend, mentorship and a modern office.",
+   "pre_label": "not_asked",
+   "label": "not_asked",
+   "hits": []
+  },
+  {
+   "line_no": 15,
+   "text": "Nimbus Labs is an equal opportunity employer.",
+   "pre_label": "not_asked",
+   "label": "not_asked",
+   "hits": []
+  }
+ ],
+ "requirements": [
+  {
+   "line_no": 3,
+   "span": "retrieval pipelines",
+   "evidence_ids": [
+    "tool:rag",
+    "project:rag-ids-integrity"
+   ],
+   "level": "proven",
+   "rule": null,
+   "checked": true
+  },
+  {
+   "line_no": 3,
+   "span": "vector databases",
+   "evidence_ids": [
+    "tool:vector-embeddings",
+    "project:rag-ids-integrity",
+    "project:adaptive-iot-agent"
+   ],
+   "level": "proven",
+   "rule": null,
+   "checked": true
+  },
+  {
+   "line_no": 4,
+   "span": "LLM orchestration flows",
+   "evidence_ids": [
+    "tool:langgraph-js",
+    "project:agent-builder-platform",
+    "role:technocit",
+    "cv:multi-agent-orchestration"
+   ],
+   "level": "proven",
+   "rule": {
+    "key": "cap:AI agents and LLM tools",
+    "ids": [
+     "role:technocit",
+     "project:agent-builder-platform",
+     "project:adaptive-iot-agent"
+    ],
+    "level": "proven"
+   },
+   "checked": true
+  },
+  {
+   "line_no": 4,
+   "span": "route tasks between specialised agents",
+   "evidence_ids": [
+    "tool:a2a",
+    "project:agent-builder-platform"
+   ],
+   "level": "proven",
+   "rule": null,
+   "checked": true
+  },
+  {
+   "line_no": 5,
+   "span": "evaluation harnesses to measure answer quality",
+   "evidence_ids": [
+    "project:rag-ids-integrity"
+   ],
+   "level": "related",
+   "rule": null,
+   "checked": true
+  },
+  {
+   "line_no": 7,
+   "span": "Python",
+   "evidence_ids": [
+    "tool:python",
+    "project:car-price-pipeline",
+    "project:rag-ids-integrity"
+   ],
+   "level": "proven",
+   "rule": {
+    "key": "tool:python",
+    "ids": [
+     "tool:python",
+     "project:rag-ids-integrity",
+     "project:adaptive-iot-agent",
+     "project:gradscope",
+     "project:fourierlens",
+     "project:car-price-pipeline",
+     "project:project-hermes",
+     "project:senselink",
+     "project:team-noor"
+    ],
+    "level": "proven"
+   },
+   "checked": true
+  },
+  {
+   "line_no": 8,
+   "span": "LLM framework such as LangChain or LlamaIndex",
+   "evidence_ids": [
+    "tool:langchain-js",
+    "tool:langgraph-js",
+    "project:agent-builder-platform"
+   ],
+   "level": "proven",
+   "rule": {
+    "key": "tool:langchain-js",
+    "ids": [
+     "tool:langchain-js",
+     "project:agent-builder-platform"
+    ],
+    "level": "proven"
+   },
+   "checked": true
+  },
+  {
+   "line_no": 12,
+   "span": "Docker",
+   "evidence_ids": [],
+   "level": "gap",
+   "rule": {
+    "key": "common:Docker",
+    "ids": [],
+    "level": "gap"
+   },
+   "checked": true
+  },
+  {
+   "line_no": 13,
+   "span": "prompt design and guardrails",
+   "evidence_ids": [
+    "tool:prompt-engineering",
+    "project:agent-builder-platform"
+   ],
+   "level": "proven",
+   "rule": null,
+   "checked": true
+  }
+ ],
+ "score": null
+}

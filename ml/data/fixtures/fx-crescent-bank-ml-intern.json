@@ -1,0 +1,431 @@
+{
+ "jd_id": "fx-crescent-bank-ml-intern",
+ "title": "Machine Learning Intern, Risk Analytics",
+ "company": "Crescent Bank",
+ "region": "uae",
+ "family": "ml",
+ "seniority": "intern",
+ "split": "val",
+ "source": "hand-written fixture",
+ "synthetic": true,
+ "fixture": true,
+ "lines": [
+  {
+   "line_no": 0,
+   "text": "Machine Learning Intern, Risk Analytics",
+   "pre_label": "must",
+   "label": "not_asked",
+   "hits": [
+    {
+     "key": "cap:Data analysis and insight",
+     "skill": "Data analysis and insight",
+     "span": "Analytics",
+     "level": "proven",
+     "ids": [
+      "role:krutanic",
+      "project:car-price-pipeline"
+     ]
+    },
+    {
+     "key": "cap:Machine learning models",
+     "skill": "Machine learning models",
+     "span": "Machine Learning",
+     "level": "proven",
+     "ids": [
+      "role:krutanic",
+      "project:car-price-pipeline",
+      "project:rag-ids-integrity",
+      "project:gradscope"
+     ]
+    }
+   ]
+  },
+  {
+   "line_no": 1,
+   "text": "Crescent Bank is one of the region's largest retail banks.",
+   "pre_label": "not_asked",
+   "label": "not_asked",
+   "hits": []
+  },
+  {
+   "line_no": 2,
+   "text": "Key duties",
+   "pre_label": "not_asked",
+   "label": "not_asked",
+   "hits": []
+  },
+  {
+   "line_no": 3,
+   "text": "Build credit-risk models using gradient boosting and logistic regression",
+   "pre_label": "must",
+   "label": "must",
+   "hits": [
+    {
+     "key": "cap:Machine learning models",
+     "skill": "Machine learning models",
+     "span": "regression",
+     "level": "proven",
+     "ids": [
+      "role:krutanic",
+      "project:car-price-pipeline",
+      "project:rag-ids-integrity",
+      "project:gradscope"
+     ]
+    },
+    {
+     "key": "cv:Regression",
+     "skill": "Regression",
+     "span": "regression",
+     "level": "on-cv",
+     "ids": [
+      "cv:regression"
+     ]
+    }
+   ]
+  },
+  {
+   "line_no": 4,
+   "text": "Perform exploratory data analysis and feature engineering on loan data",
+   "pre_label": "must",
+   "label": "must",
+   "hits": [
+    {
+     "key": "cap:Data analysis and insight",
+     "skill": "Data analysis and insight",
+     "span": "data analysis",
+     "level": "proven",
+     "ids": [
+      "role:krutanic",
+      "project:car-price-pipeline"
+     ]
+    },
+    {
+     "key": "cv:Feature engineering",
+     "skill": "Feature engineering",
+     "span": "feature engineering",
+     "level": "on-cv",
+     "ids": [
+      "cv:feature-engineering"
+     ]
+    }
+   ]
+  },
+  {
+   "line_no": 5,
+   "text": "Detect anomalies and outliers in transaction streams",
+   "pre_label": "must",
+   "label": "must",
+   "hits": [
+    {
+     "key": "cap:Data quality and validation",
+     "skill": "Data quality and validation",
+     "span": "anomalies",
+     "level": "proven",
+     "ids": [
+      "project:rag-ids-integrity",
+      "project:senselink"
+     ]
+    }
+   ]
+  },
+  {
+   "line_no": 6,
+   "text": "Document models for the validation team",
+   "pre_label": "must",
+   "label": "must",
+   "hits": [
+    {
+     "key": "cap:Data quality and validation",
+     "skill": "Data quality and validation",
+     "span": "validation",
+     "level": "proven",
+     "ids": [
+      "project:rag-ids-integrity",
+      "project:senselink"
+     ]
+    }
+   ]
+  },
+  {
+   "line_no": 7,
+   "text": "Qualifications",
+   "pre_label": "not_asked",
+   "label": "not_asked",
+   "hits": []
+  },
+  {
+   "line_no": 8,
+   "text": "Python with scikit-learn, NumPy and pandas",
+   "pre_label": "must",
+   "label": "must",
+   "hits": [
+    {
+     "key": "tool:scikit-learn",
+     "skill": "scikit-learn",
+     "span": "scikit-learn",
+     "level": "proven",
+     "ids": [
+      "tool:scikit-learn",
+      "project:adaptive-iot-agent",
+      "project:car-price-pipeline"
+     ]
+    },
+    {
+     "key": "tool:pandas",
+     "skill": "pandas",
+     "span": "pandas",
+     "level": "proven",
+     "ids": [
+      "tool:pandas",
+      "project:rag-ids-integrity",
+      "project:car-price-pipeline"
+     ]
+    },
+    {
+     "key": "tool:numpy",
+     "skill": "NumPy",
+     "span": "NumPy",
+     "level": "proven",
+     "ids": [
+      "tool:numpy",
+      "project:rag-ids-integrity",
+      "project:fourierlens",
+      "project:project-hermes"
+     ]
+    },
+    {
+     "key": "tool:python",
+     "skill": "Python",
+     "span": "Python",
+     "level": "proven",
+     "ids": [
+      "tool:python",
+      "project:rag-ids-integrity",
+      "project:adaptive-iot-agent",
+      "project:gradscope",
+      "project:fourierlens",
+      "project:car-price-pipeline",
+      "project:project-hermes",
+      "project:senselink",
+      "project:team-noor"
+     ]
+    }
+   ]
+  },
+  {
+   "line_no": 9,
+   "text": "Good grasp of statistics",
+   "pre_label": "not_asked",
+   "label": "must",
+   "hits": []
+  },
+  {
+   "line_no": 10,
+   "text": "UAE nationals and residents only; no visa sponsorship",
+   "pre_label": "screening",
+   "label": "screening",
+   "hits": []
+  },
+  {
+   "line_no": 11,
+   "text": "Nice to have",
+   "pre_label": "not_asked",
+   "label": "not_asked",
+   "hits": []
+  },
+  {
+   "line_no": 12,
+   "text": "Experience with MLflow or other MLOps tooling",
+   "pre_label": "nice",
+   "label": "nice",
+   "hits": [
+    {
+     "key": "common:MLOps",
+     "skill": "MLOps",
+     "span": "MLOps",
+     "level": "gap",
+     "ids": []
+    }
+   ]
+  },
+  {
+   "line_no": 13,
+   "text": "Spark",
+   "pre_label": "nice",
+   "label": "nice",
+   "hits": [
+    {
+     "key": "common:Spark",
+     "skill": "Spark",
+     "span": "Spark",
+     "level": "gap",
+     "ids": []
+    }
+   ]
+  }
+ ],
+ "requirements": [
+  {
+   "line_no": 3,
+   "span": "gradient boosting and logistic regression",
+   "evidence_ids": [
+    "project:car-price-pipeline",
+    "tool:scikit-learn"
+   ],
+   "level": "related",
+   "rule": {
+    "key": "cap:Machine learning models",
+    "ids": [
+     "role:krutanic",
+     "project:car-price-pipeline",
+     "project:rag-ids-integrity",
+     "project:gradscope"
+    ],
+    "level": "proven"
+   },
+   "checked": true
+  },
+  {
+   "line_no": 4,
+   "span": "exploratory data analysis",
+   "evidence_ids": [
+    "cv:eda"
+   ],
+   "level": "on-cv",
+   "rule": {
+    "key": "cap:Data analysis and insight",
+    "ids": [
+     "role:krutanic",
+     "project:car-price-pipeline"
+    ],
+    "level": "proven"
+   },
+   "checked": true
+  },
+  {
+   "line_no": 4,
+   "span": "feature engineering",
+   "evidence_ids": [
+    "cv:feature-engineering"
+   ],
+   "level": "on-cv",
+   "rule": {
+    "key": "cv:Feature engineering",
+    "ids": [
+     "cv:feature-engineering"
+    ],
+    "level": "on-cv"
+   },
+   "checked": true
+  },
+  {
+   "line_no": 5,
+   "span": "anomalies and outliers",
+   "evidence_ids": [
+    "project:rag-ids-integrity",
+    "cv:outlier-detection"
+   ],
+   "level": "proven",
+   "rule": {
+    "key": "cap:Data quality and validation",
+    "ids": [
+     "project:rag-ids-integrity",
+     "project:senselink"
+    ],
+    "level": "proven"
+   },
+   "checked": true
+  },
+  {
+   "line_no": 8,
+   "span": "scikit-learn",
+   "evidence_ids": [
+    "tool:scikit-learn",
+    "project:car-price-pipeline",
+    "project:adaptive-iot-agent"
+   ],
+   "level": "proven",
+   "rule": {
+    "key": "tool:scikit-learn",
+    "ids": [
+     "tool:scikit-learn",
+     "project:adaptive-iot-agent",
+     "project:car-price-pipeline"
+    ],
+    "level": "proven"
+   },
+   "checked": true
+  },
+  {
+   "line_no": 8,
+   "span": "NumPy",
+   "evidence_ids": [
+    "tool:numpy",
+    "project:rag-ids-integrity"
+   ],
+   "level": "proven",
+   "rule": {
+    "key": "tool:numpy",
+    "ids": [
+     "tool:numpy",
+     "project:rag-ids-integrity",
+     "project:fourierlens",
+     "project:project-hermes"
+    ],
+    "level": "proven"
+   },
+   "checked": true
+  },
+  {
+   "line_no": 8,
+   "span": "pandas",
+   "evidence_ids": [
+    "tool:pandas",
+    "project:car-price-pipeline",
+    "project:rag-ids-integrity"
+   ],
+   "level": "proven",
+   "rule": {
+    "key": "tool:pandas",
+    "ids": [
+     "tool:pandas",
+     "project:rag-ids-integrity",
+     "project:car-price-pipeline"
+    ],
+    "level": "proven"
+   },
+   "checked": true
+  },
+  {
+   "line_no": 9,
+   "span": "statistics",
+   "evidence_ids": [
+    "tool:scipy"
+   ],
+   "level": "related",
+   "rule": null,
+   "checked": true
+  },
+  {
+   "line_no": 12,
+   "span": "MLflow",
+   "evidence_ids": [],
+   "level": "gap",
+   "rule": null,
+   "checked": true
+  },
+  {
+   "line_no": 13,
+   "span": "Spark",
+   "evidence_ids": [],
+   "level": "gap",
+   "rule": {
+    "key": "common:Spark",
+    "ids": [],
+    "level": "gap"
+   },
+   "checked": true
+  }
+ ],
+ "score": null
+}

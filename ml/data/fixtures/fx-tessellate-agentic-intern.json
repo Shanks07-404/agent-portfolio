@@ -1,0 +1,414 @@
+{
+ "jd_id": "fx-tessellate-agentic-intern",
+ "title": "Agentic AI Intern",
+ "company": "Tessellate",
+ "region": "gcc",
+ "family": "ai",
+ "seniority": "intern",
+ "split": "test",
+ "source": "hand-written fixture",
+ "synthetic": true,
+ "fixture": true,
+ "lines": [
+  {
+   "line_no": 0,
+   "text": "Agentic AI Intern (Remote, GCC)",
+   "pre_label": "must",
+   "label": "not_asked",
+   "hits": [
+    {
+     "key": "cap:AI agents and LLM tools",
+     "skill": "AI agents and LLM tools",
+     "span": "Agentic",
+     "level": "proven",
+     "ids": [
+      "role:technocit",
+      "project:agent-builder-platform",
+      "project:adaptive-iot-agent"
+     ]
+    }
+   ]
+  },
+  {
+   "line_no": 1,
+   "text": "Tessellate is an AI-first consultancy.",
+   "pre_label": "must",
+   "label": "not_asked",
+   "hits": [
+    {
+     "key": "cap:AI agents and LLM tools",
+     "skill": "AI agents and LLM tools",
+     "span": "AI-first",
+     "level": "proven",
+     "ids": [
+      "role:technocit",
+      "project:agent-builder-platform",
+      "project:adaptive-iot-agent"
+     ]
+    }
+   ]
+  },
+  {
+   "line_no": 2,
+   "text": "What you will do",
+   "pre_label": "not_asked",
+   "label": "not_asked",
+   "hits": []
+  },
+  {
+   "line_no": 3,
+   "text": "Build multi-agent systems where agents delegate tasks to each other",
+   "pre_label": "must",
+   "label": "must",
+   "hits": [
+    {
+     "key": "cap:AI agents and LLM tools",
+     "skill": "AI agents and LLM tools",
+     "span": "multi-agent",
+     "level": "proven",
+     "ids": [
+      "role:technocit",
+      "project:agent-builder-platform",
+      "project:adaptive-iot-agent"
+     ]
+    }
+   ]
+  },
+  {
+   "line_no": 4,
+   "text": "Give agents long-term memory so they improve across sessions",
+   "pre_label": "must",
+   "label": "must",
+   "hits": [
+    {
+     "key": "tool:agentic-memory",
+     "skill": "Agentic memory design",
+     "span": "long-term memory",
+     "level": "proven",
+     "ids": [
+      "tool:agentic-memory",
+      "project:adaptive-iot-agent"
+     ]
+    }
+   ]
+  },
+  {
+   "line_no": 5,
+   "text": "Stream model output to the browser with server-sent events",
+   "pre_label": "must",
+   "label": "must",
+   "hits": [
+    {
+     "key": "tool:sse",
+     "skill": "Server-sent events",
+     "span": "server-sent events",
+     "level": "proven",
+     "ids": [
+      "tool:sse",
+      "project:agent-builder-platform"
+     ]
+    }
+   ]
+  },
+  {
+   "line_no": 6,
+   "text": "Connect agents to external tools through MCP or function calling",
+   "pre_label": "not_asked",
+   "label": "must",
+   "hits": []
+  },
+  {
+   "line_no": 7,
+   "text": "Must have",
+   "pre_label": "not_asked",
+   "label": "not_asked",
+   "hits": []
+  },
+  {
+   "line_no": 8,
+   "text": "Experience with at least one LLM provider API (OpenAI, Anthropic, Gemini)",
+   "pre_label": "must",
+   "label": "must",
+   "hits": [
+    {
+     "key": "cap:AI agents and LLM tools",
+     "skill": "AI agents and LLM tools",
+     "span": "LLM",
+     "level": "proven",
+     "ids": [
+      "role:technocit",
+      "project:agent-builder-platform",
+      "project:adaptive-iot-agent"
+     ]
+    },
+    {
+     "key": "common:OpenAI",
+     "skill": "OpenAI",
+     "span": "OpenAI",
+     "level": "in-work",
+     "ids": [
+      "role:technocit"
+     ]
+    },
+    {
+     "key": "common:Anthropic",
+     "skill": "Anthropic",
+     "span": "Anthropic",
+     "level": "in-work",
+     "ids": [
+      "role:technocit"
+     ]
+    },
+    {
+     "key": "common:Gemini",
+     "skill": "Gemini",
+     "span": "Gemini",
+     "level": "in-work",
+     "ids": [
+      "role:technocit"
+     ]
+    }
+   ]
+  },
+  {
+   "line_no": 9,
+   "text": "TypeScript and Node.js",
+   "pre_label": "must",
+   "label": "must",
+   "hits": [
+    {
+     "key": "tool:nodejs-express",
+     "skill": "Node.js / Express",
+     "span": "Node",
+     "level": "proven",
+     "ids": [
+      "tool:nodejs-express",
+      "project:agent-builder-platform"
+     ]
+    },
+    {
+     "key": "tool:typescript",
+     "skill": "TypeScript / JavaScript",
+     "span": "TypeScript",
+     "level": "proven",
+     "ids": [
+      "tool:typescript",
+      "project:agent-builder-platform"
+     ]
+    }
+   ]
+  },
+  {
+   "line_no": 10,
+   "text": "Open to students graduating 2027–2029",
+   "pre_label": "screening",
+   "label": "screening",
+   "hits": []
+  },
+  {
+   "line_no": 11,
+   "text": "Nice to have",
+   "pre_label": "not_asked",
+   "label": "not_asked",
+   "hits": []
+  },
+  {
+   "line_no": 12,
+   "text": "Self-hosted models with Ollama",
+   "pre_label": "nice",
+   "label": "nice",
+   "hits": [
+    {
+     "key": "tool:ollama",
+     "skill": "Ollama",
+     "span": "Ollama",
+     "level": "proven",
+     "ids": [
+      "tool:ollama",
+      "project:rag-ids-integrity"
+     ]
+    }
+   ]
+  },
+  {
+   "line_no": 13,
+   "text": "Vector search",
+   "pre_label": "nice",
+   "label": "nice",
+   "hits": [
+    {
+     "key": "tool:vector-embeddings",
+     "skill": "Vector embeddings",
+     "span": "Vector search",
+     "level": "proven",
+     "ids": [
+      "tool:vector-embeddings",
+      "project:rag-ids-integrity",
+      "project:adaptive-iot-agent"
+     ]
+    }
+   ]
+  },
+  {
+   "line_no": 14,
+   "text": "Fully remote with flexible hours.",
+   "pre_label": "screening",
+   "label": "not_asked",
+   "hits": []
+  }
+ ],
+ "requirements": [
+  {
+   "line_no": 3,
+   "span": "agents delegate tasks to each other",
+   "evidence_ids": [
+    "tool:a2a",
+    "tool:langgraph-js",
+    "project:agent-builder-platform",
+    "role:technocit",
+    "cv:multi-agent-orchestration"
+   ],
+   "level": "proven",
+   "rule": null,
+   "checked": true
+  },
+  {
+   "line_no": 4,
+   "span": "long-term memory",
+   "evidence_ids": [
+    "tool:agentic-memory",
+    "project:adaptive-iot-agent"
+   ],
+   "level": "proven",
+   "rule": {
+    "key": "tool:agentic-memory",
+    "ids": [
+     "tool:agentic-memory",
+     "project:adaptive-iot-agent"
+    ],
+    "level": "proven"
+   },
+   "checked": true
+  },
+  {
+   "line_no": 5,
+   "span": "server-sent events",
+   "evidence_ids": [
+    "tool:sse",
+    "project:agent-builder-platform"
+   ],
+   "level": "proven",
+   "rule": {
+    "key": "tool:sse",
+    "ids": [
+     "tool:sse",
+     "project:agent-builder-platform"
+    ],
+    "level": "proven"
+   },
+   "checked": true
+  },
+  {
+   "line_no": 6,
+   "span": "MCP or function calling",
+   "evidence_ids": [],
+   "level": "gap",
+   "rule": null,
+   "checked": true
+  },
+  {
+   "line_no": 8,
+   "span": "LLM provider API",
+   "evidence_ids": [
+    "project:agent-builder-platform",
+    "role:technocit"
+   ],
+   "level": "proven",
+   "rule": {
+    "key": "cap:AI agents and LLM tools",
+    "ids": [
+     "role:technocit",
+     "project:agent-builder-platform",
+     "project:adaptive-iot-agent"
+    ],
+    "level": "proven"
+   },
+   "checked": true
+  },
+  {
+   "line_no": 9,
+   "span": "TypeScript",
+   "evidence_ids": [
+    "tool:typescript",
+    "project:agent-builder-platform"
+   ],
+   "level": "proven",
+   "rule": {
+    "key": "tool:typescript",
+    "ids": [
+     "tool:typescript",
+     "project:agent-builder-platform"
+    ],
+    "level": "proven"
+   },
+   "checked": true
+  },
+  {
+   "line_no": 9,
+   "span": "Node.js",
+   "evidence_ids": [
+    "tool:nodejs-express",
+    "project:agent-builder-platform"
+   ],
+   "level": "proven",
+   "rule": {
+    "key": "tool:nodejs-express",
+    "ids": [
+     "tool:nodejs-express",
+     "project:agent-builder-platform"
+    ],
+    "level": "proven"
+   },
+   "checked": true
+  },
+  {
+   "line_no": 12,
+   "span": "Ollama",
+   "evidence_ids": [
+    "tool:ollama",
+    "project:rag-ids-integrity"
+   ],
+   "level": "proven",
+   "rule": {
+    "key": "tool:ollama",
+    "ids": [
+     "tool:ollama",
+     "project:rag-ids-integrity"
+    ],
+    "level": "proven"
+   },
+   "checked": true
+  },
+  {
+   "line_no": 13,
+   "span": "Vector search",
+   "evidence_ids": [
+    "tool:vector-embeddings",
+    "project:rag-ids-integrity",
+    "project:adaptive-iot-agent"
+   ],
+   "level": "proven",
+   "rule": {
+    "key": "tool:vector-embeddings",
+    "ids": [
+     "tool:vector-embeddings",
+     "project:rag-ids-integrity",
+     "project:adaptive-iot-agent"
+    ],
+    "level": "proven"
+   },
+   "checked": true
+  }
+ ],
+ "score": null
+}

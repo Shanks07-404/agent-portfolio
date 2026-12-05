@@ -1,0 +1,3 @@
+# Adds the MiniLM sentence-embedding matcher (downloads ~90 MB from Hugging Face on first run)
+-r requirements.txt
+sentence-transformers>=5.0

@@ -43,3 +43,11 @@ next-env.d.ts
 # test output
 /test-results/
 /playwright-report/
+
+# ML fit ranker: job-description text stays local (see ml/README.md)
+/ml/data/raw/
+/ml/data/labels/
+/ml/data/tables/
+/ml/results/baselines.json
+/ml/.venv/
+__pycache__/

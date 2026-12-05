@@ -1,0 +1,399 @@
+{
+ "jd_id": "fx-orbit-backend-intern",
+ "title": "Backend Engineering Intern",
+ "company": "Orbit Systems",
+ "region": "global",
+ "family": "backend",
+ "seniority": "intern",
+ "split": "train",
+ "source": "hand-written fixture",
+ "synthetic": true,
+ "fixture": true,
+ "lines": [
+  {
+   "line_no": 0,
+   "text": "Backend Engineering Intern",
+   "pre_label": "not_asked",
+   "label": "not_asked",
+   "hits": []
+  },
+  {
+   "line_no": 1,
+   "text": "Orbit Systems is a leading provider of fleet telematics.",
+   "pre_label": "not_asked",
+   "label": "not_asked",
+   "hits": []
+  },
+  {
+   "line_no": 2,
+   "text": "The role",
+   "pre_label": "not_asked",
+   "label": "not_asked",
+   "hits": []
+  },
+  {
+   "line_no": 3,
+   "text": "Design and build REST APIs in Node.js",
+   "pre_label": "must",
+   "label": "must",
+   "hits": [
+    {
+     "key": "tool:nodejs-express",
+     "skill": "Node.js / Express",
+     "span": "Node",
+     "level": "proven",
+     "ids": [
+      "tool:nodejs-express",
+      "project:agent-builder-platform"
+     ]
+    }
+   ]
+  },
+  {
+   "line_no": 4,
+   "text": "Implement authentication with OAuth 2.0 and single sign-on",
+   "pre_label": "must",
+   "label": "must",
+   "hits": [
+    {
+     "key": "tool:oauth-oidc",
+     "skill": "OAuth 2.0 / OIDC",
+     "span": "OAuth",
+     "level": "proven",
+     "ids": [
+      "tool:oauth-oidc",
+      "project:enterprise-sso"
+     ]
+    }
+   ]
+  },
+  {
+   "line_no": 5,
+   "text": "Work with MongoDB and Redis",
+   "pre_label": "must",
+   "label": "must",
+   "hits": [
+    {
+     "key": "tool:mongodb",
+     "skill": "MongoDB",
+     "span": "MongoDB",
+     "level": "on-cv",
+     "ids": [
+      "tool:mongodb"
+     ]
+    },
+    {
+     "key": "common:Redis",
+     "skill": "Redis",
+     "span": "Redis",
+     "level": "gap",
+     "ids": []
+    }
+   ]
+  },
+  {
+   "line_no": 6,
+   "text": "Stream real-time vehicle updates to the dashboard over WebSockets",
+   "pre_label": "must",
+   "label": "must",
+   "hits": [
+    {
+     "key": "tool:websockets",
+     "skill": "WebSockets",
+     "span": "WebSockets",
+     "level": "proven",
+     "ids": [
+      "tool:websockets",
+      "project:gradscope"
+     ]
+    },
+    {
+     "key": "cap:Dashboards and reporting",
+     "skill": "Dashboards and reporting",
+     "span": "dashboard",
+     "level": "proven",
+     "ids": [
+      "role:krutanic",
+      "project:car-price-pipeline",
+      "project:senselink"
+     ]
+    }
+   ]
+  },
+  {
+   "line_no": 7,
+   "text": "You have",
+   "pre_label": "not_asked",
+   "label": "not_asked",
+   "hits": []
+  },
+  {
+   "line_no": 8,
+   "text": "Strong JavaScript or TypeScript",
+   "pre_label": "must",
+   "label": "must",
+   "hits": [
+    {
+     "key": "tool:typescript",
+     "skill": "TypeScript / JavaScript",
+     "span": "TypeScript",
+     "level": "proven",
+     "ids": [
+      "tool:typescript",
+      "project:agent-builder-platform"
+     ]
+    }
+   ]
+  },
+  {
+   "line_no": 9,
+   "text": "Understanding of Git workflows",
+   "pre_label": "must",
+   "label": "must",
+   "hits": [
+    {
+     "key": "tool:git",
+     "skill": "Git / GitHub",
+     "span": "Git",
+     "level": "on-cv",
+     "ids": [
+      "tool:git"
+     ]
+    },
+    {
+     "key": "cap:Automated workflows",
+     "skill": "Automated workflows",
+     "span": "workflows",
+     "level": "proven",
+     "ids": [
+      "role:technocit",
+      "project:agent-builder-platform"
+     ]
+    }
+   ]
+  },
+  {
+   "line_no": 10,
+   "text": "1+ years of internship or project experience",
+   "pre_label": "screening",
+   "label": "screening",
+   "hits": []
+  },
+  {
+   "line_no": 11,
+   "text": "Graduating in 2027 or 2028",
+   "pre_label": "screening",
+   "label": "screening",
+   "hits": []
+  },
+  {
+   "line_no": 12,
+   "text": "Bonus points",
+   "pre_label": "not_asked",
+   "label": "not_asked",
+   "hits": []
+  },
+  {
+   "line_no": 13,
+   "text": "Kubernetes or any container orchestration",
+   "pre_label": "nice",
+   "label": "nice",
+   "hits": [
+    {
+     "key": "cap:Automated workflows",
+     "skill": "Automated workflows",
+     "span": "orchestration",
+     "level": "proven",
+     "ids": [
+      "role:technocit",
+      "project:agent-builder-platform"
+     ]
+    },
+    {
+     "key": "common:Kubernetes",
+     "skill": "Kubernetes",
+     "span": "Kubernetes",
+     "level": "gap",
+     "ids": []
+    }
+   ]
+  },
+  {
+   "line_no": 14,
+   "text": "Experience with message queues like Kafka",
+   "pre_label": "nice",
+   "label": "nice",
+   "hits": [
+    {
+     "key": "common:Kafka",
+     "skill": "Kafka",
+     "span": "Kafka",
+     "level": "gap",
+     "ids": []
+    }
+   ]
+  },
+  {
+   "line_no": 15,
+   "text": "Apply with your CV and GitHub profile.",
+   "pre_label": "not_asked",
+   "label": "not_asked",
+   "hits": []
+  }
+ ],
+ "requirements": [
+  {
+   "line_no": 3,
+   "span": "REST APIs",
+   "evidence_ids": [
+    "cv:restful-apis",
+    "tool:nodejs-express",
+    "project:agent-builder-platform"
+   ],
+   "level": "proven",
+   "rule": null,
+   "checked": true
+  },
+  {
+   "line_no": 3,
+   "span": "Node.js",
+   "evidence_ids": [
+    "tool:nodejs-express",
+    "project:agent-builder-platform"
+   ],
+   "level": "proven",
+   "rule": {
+    "key": "tool:nodejs-express",
+    "ids": [
+     "tool:nodejs-express",
+     "project:agent-builder-platform"
+    ],
+    "level": "proven"
+   },
+   "checked": true
+  },
+  {
+   "line_no": 4,
+   "span": "OAuth 2.0 and single sign-on",
+   "evidence_ids": [
+    "tool:oauth-oidc",
+    "project:enterprise-sso"
+   ],
+   "level": "proven",
+   "rule": {
+    "key": "tool:oauth-oidc",
+    "ids": [
+     "tool:oauth-oidc",
+     "project:enterprise-sso"
+    ],
+    "level": "proven"
+   },
+   "checked": true
+  },
+  {
+   "line_no": 5,
+   "span": "MongoDB",
+   "evidence_ids": [
+    "tool:mongodb"
+   ],
+   "level": "on-cv",
+   "rule": {
+    "key": "tool:mongodb",
+    "ids": [
+     "tool:mongodb"
+    ],
+    "level": "on-cv"
+   },
+   "checked": true
+  },
+  {
+   "line_no": 5,
+   "span": "Redis",
+   "evidence_ids": [],
+   "level": "gap",
+   "rule": {
+    "key": "common:Redis",
+    "ids": [],
+    "level": "gap"
+   },
+   "checked": true
+  },
+  {
+   "line_no": 6,
+   "span": "WebSockets",
+   "evidence_ids": [
+    "tool:websockets",
+    "project:gradscope"
+   ],
+   "level": "proven",
+   "rule": {
+    "key": "tool:websockets",
+    "ids": [
+     "tool:websockets",
+     "project:gradscope"
+    ],
+    "level": "proven"
+   },
+   "checked": true
+  },
+  {
+   "line_no": 8,
+   "span": "JavaScript or TypeScript",
+   "evidence_ids": [
+    "tool:typescript",
+    "project:agent-builder-platform"
+   ],
+   "level": "proven",
+   "rule": {
+    "key": "tool:typescript",
+    "ids": [
+     "tool:typescript",
+     "project:agent-builder-platform"
+    ],
+    "level": "proven"
+   },
+   "checked": true
+  },
+  {
+   "line_no": 9,
+   "span": "Git",
+   "evidence_ids": [
+    "tool:git"
+   ],
+   "level": "on-cv",
+   "rule": {
+    "key": "tool:git",
+    "ids": [
+     "tool:git"
+    ],
+    "level": "on-cv"
+   },
+   "checked": true
+  },
+  {
+   "line_no": 13,
+   "span": "Kubernetes",
+   "evidence_ids": [],
+   "level": "gap",
+   "rule": {
+    "key": "common:Kubernetes",
+    "ids": [],
+    "level": "gap"
+   },
+   "checked": true
+  },
+  {
+   "line_no": 14,
+   "span": "Kafka",
+   "evidence_ids": [],
+   "level": "gap",
+   "rule": {
+    "key": "common:Kafka",
+    "ids": [],
+    "level": "gap"
+   },
+   "checked": true
+  }
+ ],
+ "score": null
+}

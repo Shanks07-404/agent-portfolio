@@ -1,0 +1,226 @@
+{
+ "data": "fixtures (smoke test)",
+ "note": "Smoke run on hand-written fixtures: checks the pipeline, says nothing about real performance.",
+ "line_classifier": {
+  "n_train": 74,
+  "n_val": 26,
+  "n_test": 29,
+  "test_jds": 2,
+  "C": 30,
+  "per_class_f1": {
+   "rules": {
+    "must": 0.762,
+    "nice": 1.0,
+    "screening": 0.857,
+    "not_asked": 0.727
+   },
+   "tfidf_lr": {
+    "must": 0.909,
+    "nice": 0.75,
+    "screening": 1.0,
+    "not_asked": 0.909
+   }
+  },
+  "rules": {
+   "macro_f1": 0.837,
+   "ci95": [
+    0.759,
+    0.896
+   ]
+  },
+  "tfidf_lr": {
+   "macro_f1": 0.892,
+   "ci95": [
+    0.792,
+    1.0
+   ]
+  },
+  "delta_ci95": [
+   0.033,
+   0.104
+  ],
+  "confusions": [
+   {
+    "text": "Forecast energy demand with time-series models",
+    "gold": "must",
+    "rules": "not_asked",
+    "lr": "must"
+   },
+   {
+    "text": "Clean sensor data and handle missing values",
+    "gold": "must",
+    "rules": "not_asked",
+    "lr": "must"
+   },
+   {
+    "text": "Agentic AI Intern (Remote, GCC)",
+    "gold": "not_asked",
+    "rules": "must",
+    "lr": "not_asked"
+   },
+   {
+    "text": "Tessellate is an AI-first consultancy.",
+    "gold": "not_asked",
+    "rules": "must",
+    "lr": "not_asked"
+   },
+   {
+    "text": "Connect agents to external tools through MCP or function calling",
+    "gold": "must",
+    "rules": "not_asked",
+    "lr": "must"
+   },
+   {
+    "text": "Experience with at least one LLM provider API (OpenAI, Anthropic, Gemini)",
+    "gold": "must",
+    "rules": "must",
+    "lr": "nice"
+   },
+   {
+    "text": "Vector search",
+    "gold": "nice",
+    "rules": "nice",
+    "lr": "not_asked"
+   },
+   {
+    "text": "Fully remote with flexible hours.",
+    "gold": "not_asked",
+    "rules": "screening",
+    "lr": "must"
+   }
+  ]
+ },
+ "matcher": {
+  "embedder": "tfidf-char (offline fallback)",
+  "query": "span",
+  "threshold": 0.162,
+  "n_test": 19,
+  "test_jds": 2,
+  "n_tune": 44,
+  "exact": {
+   "precision_at_1": 0.765,
+   "precision_at_1_ci95": [
+    0.667,
+    0.875
+   ],
+   "coverage": 0.824,
+   "coverage_ci95": [
+    0.778,
+    0.875
+   ],
+   "level_accuracy": 0.842,
+   "level_accuracy_ci95": [
+    0.8,
+    0.889
+   ],
+   "gap_recall": 1.0,
+   "gap_recall_ci95": [
+    1.0,
+    1.0
+   ],
+   "credit_mae": 0.158,
+   "credit_mae_ci95": [
+    0.111,
+    0.2
+   ]
+  },
+  "embedding": {
+   "precision_at_1": 0.882,
+   "precision_at_1_ci95": [
+    0.778,
+    1.0
+   ],
+   "coverage": 0.941,
+   "coverage_ci95": [
+    0.889,
+    1.0
+   ],
+   "level_accuracy": 0.842,
+   "level_accuracy_ci95": [
+    0.7,
+    1.0
+   ],
+   "gap_recall": 1.0,
+   "gap_recall_ci95": [
+    1.0,
+    1.0
+   ],
+   "credit_mae": 0.105,
+   "credit_mae_ci95": [
+    0.0,
+    0.2
+   ]
+  },
+  "errors": [
+   {
+    "span": "Clean sensor data",
+    "gold": [
+     "project:car-price-pipeline",
+     "role:smartlife",
+     "project:senselink"
+    ],
+    "level": "proven",
+    "exact": [
+     null,
+     "gap"
+    ],
+    "embedding": [
+     "cv:sensor-fusion",
+     "on-cv",
+     0.496
+    ]
+   },
+   {
+    "span": "Regression",
+    "gold": [
+     "project:car-price-pipeline",
+     "cv:regression"
+    ],
+    "level": "proven",
+    "exact": [
+     "role:krutanic",
+     "proven"
+    ],
+    "embedding": [
+     "cv:regression",
+     "on-cv",
+     1.0
+    ]
+   },
+   {
+    "span": "IoT",
+    "gold": [
+     "project:adaptive-iot-agent"
+    ],
+    "level": "proven",
+    "exact": [
+     null,
+     "gap"
+    ],
+    "embedding": [
+     null,
+     "gap",
+     0.117
+    ]
+   },
+   {
+    "span": "agents delegate tasks to each other",
+    "gold": [
+     "tool:a2a",
+     "tool:langgraph-js",
+     "project:agent-builder-platform"
+    ],
+    "level": "proven",
+    "exact": [
+     null,
+     "gap"
+    ],
+    "embedding": [
+     "tool:a2a",
+     "proven",
+     0.276
+    ]
+   }
+  ]
+ }
+}
