@@ -52,6 +52,7 @@ const M = {
   alu: std(0xb9bcc2, { metalness: 0.95, roughness: 0.3 }),
   brass: std(0xc59a4a, { metalness: 1, roughness: 0.3 })
 };
+M.LOW = LOW;
 
 // ---------- build the loft ----------
 const room = buildRoom(scene, M);
@@ -449,7 +450,8 @@ function tick(now) {
     camNow.p.lerp(base.clone().add(new THREE.Vector3(px * 2.5, -py * 1.5, 0)), 0.08);
     tmpQ.setFromEuler(new THREE.Euler(-py * 0.8 * D2R, -px * 1.2 * D2R, 0)); camNow.q.slerp(bq.clone().multiply(tmpQ), 0.08);
   }
-  if (STILL && STILL !== 'landing' && PAGES[STILL]) { const pg = PAGES[STILL]; camNow.p.set(...pg.cam); camNow.q.copy(qFromEuler(aim(pg.cam, pg.tgt))); }
+  if (STILL && Q.has('cam')) { const c = Q.get('cam').split(',').map(Number), g = Q.get('tgt').split(',').map(Number); camNow.p.set(...c); camNow.q.copy(qFromEuler(aim(c, g))); }
+  else if (STILL && STILL !== 'landing' && PAGES[STILL]) { const pg = PAGES[STILL]; camNow.p.set(...pg.cam); camNow.q.copy(qFromEuler(aim(pg.cam, pg.tgt))); }
   camera.position.copy(camNow.p); camera.quaternion.copy(camNow.q);
   // camera acceleration -> pseudo-force on hanging things
   const v = camera.position.clone().sub(prevCam).divideScalar(Math.max(dt, 1e-3)); camAcc.copy(v).sub(camVel).divideScalar(Math.max(dt, 1e-3)); camVel.copy(v); prevCam.copy(camera.position);
@@ -468,9 +470,9 @@ function tick(now) {
   if (t > 3.5) {
     const D = misc.research.drone; D.position.set(266, 78.68 + Math.sin(t * 1.6) * 3, -20); D.rotation.set(Math.sin(t * 0.9) * 0.03, Math.sin(t * 0.4) * 0.26, Math.cos(t * 1.1) * 0.03);
     misc.research.rotors.forEach((r, i) => r.rotation.y += (i % 2 ? 1 : -1) * 1.1);
-    desk.figure.arms.forEach(a => { a.elbow.rotation.x = (-72 + Math.sin(t * 9 + (a.sd > 0 ? 1.7 : 0)) * 3) * D2R; a.hand.rotation.x = Math.max(0, Math.sin(t * 13 + a.sd)) * 0.12; });
+    desk.figure.arms.forEach(a => { a.elbow.rotation.x = (35 + Math.sin(t * 9 + (a.sd > 0 ? 1.7 : 0)) * 2.5) * D2R; a.hand.rotation.x = -Math.max(0, Math.sin(t * 13 + a.sd)) * 0.14; });
     desk.figure.head.rotation.set(Math.sin(t * 0.5) * 0.04, Math.sin(t * 0.23) * 0.08, 0);
-    desk.cat.body.scale.set(1, 1 + Math.sin(t * 1.8) * 0.045, 1 + Math.sin(t * 1.8) * 0.02);
+    desk.cat.body.scale.set(1 + Math.sin(t * 1.6) * 0.012, 1 + Math.sin(t * 1.6) * 0.03, 1 + Math.sin(t * 1.6) * 0.012);
   }
   if (introDone) {
     const leds = desk.rack.leds; if (now % 250 < 20) { const c = new THREE.Color(); for (let i = 0; i < 6; i++) { const j = (Math.random() * leds.count) | 0; leds.getColorAt(j, c); c.multiplyScalar(Math.random() > 0.3 ? 1.6 : 0.3); c.r = Math.min(c.r, 1); c.g = Math.min(c.g, 1); c.b = Math.min(c.b, 1); if (c.r + c.g + c.b < 0.15) c.setHex([0x3cff7a, 0xffb03c, 0x58a6ff][j % 3]); leds.setColorAt(j, c); } leds.instanceColor.needsUpdate = true; }

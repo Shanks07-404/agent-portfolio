@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { std, phys, emis, mesh, box, rbox, cyl, sph, lathe, tube, group, rod, extrude, instBoxes, roundedRectShape, D2R } from './util.js';
 import * as T from './tex.js';
+import { buildCat as buildTabby } from './cat.js';
 
 export function buildDesk(scene, M, R) {
   const g = group('Desk Zone', scene);
@@ -30,7 +31,7 @@ export function buildDesk(scene, M, R) {
   desk.lamp = buildLamp(g, M);
   desk.chair = buildChair(g, M);
   desk.figure = buildFigure(g, M);
-  desk.cat = buildCat(scene, M);
+  desk.cat = buildTabby(scene, M, M.LOW);
   desk.rack = buildRack(scene, M);
   return desk;
 }
@@ -223,9 +224,9 @@ function buildFigure(g, M) {
   [-1, 1].forEach(sd => {
     const sh = group('Arm', torso, [sd * 9.3, 21.5, -0.5]);
     sph(4, hood, { parent: sh });
-    const upper = group('', sh); upper.rotation.set(-62 * D2R, 0, sd * -10 * D2R);
+    const upper = group('', sh); upper.rotation.set(50 * D2R, 0, sd * -8 * D2R);
     cap(3.1, 9, hood, [0, -6.5, 0], [0, 0, 0], upper);
-    const elbow = group('', upper, [0, -12.5, 0]); elbow.rotation.x = -72 * D2R;
+    const elbow = group('', upper, [0, -12.5, 0]); elbow.rotation.x = 35 * D2R;
     cap(2.7, 9, hood, [0, -6, 0], [0, 0, 0], elbow);
     cyl(2.9, 2.9, 2, std(0xffffff, { map: T.fabric([38, 40, 46], 8), roughness: 1 }), { p: [0, -11, 0], parent: elbow });
     const hand = group('', elbow, [0, -13.6, 0]);
