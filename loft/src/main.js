@@ -17,6 +17,7 @@ import { buildDesk } from './desk.js';
 import { buildShelf, pageTex } from './shelf.js';
 import { buildMisc } from './misc.js';
 import { Lanyard } from './lanyard.js';
+import { mergeStatic, dedupeMaterials } from './merge.js';
 import { PAGES, ALIAS, BOOKS as BOOK_HTML, MEDALS as MEDAL_HTML } from './content.js';
 
 const Q = new URLSearchParams(location.search);
@@ -27,10 +28,11 @@ const STILL = Q.get('pose'); // ?pose=landing|ID Lanyard|... renders a still for
 // ---------- renderer ----------
 const canvas = document.getElementById('gl');
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance', preserveDrawingBuffer: !!STILL });
-renderer.setPixelRatio(Math.min(devicePixelRatio, LOW ? 1.5 : 2));
+let PR = Math.min(devicePixelRatio, LOW ? 1 : 1.25);
+renderer.setPixelRatio(PR);
 renderer.setSize(innerWidth, innerHeight);
 renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.2;
-renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap; renderer.shadowMap.autoUpdate = false;
 RectAreaLightUniformsLib.init();
 
 const scene = new THREE.Scene();
@@ -59,7 +61,7 @@ const misc = buildMisc(scene, M);
 const lanyard = new Lanyard(scene, desk.lamp.anchor);
 
 // ---------- lights ----------
-const hemi = new THREE.HemisphereLight(0x3a4a78, 0x1a120c, 0.75); scene.add(hemi);
+const hemi = new THREE.HemisphereLight(0x3a4a78, 0x1a120c, 0.6); scene.add(hemi);
 const moon = new THREE.DirectionalLight(0x9fb6ff, 1.7);
 moon.position.set(350, 420, -650); moon.target.position.set(60, 0, 20); scene.add(moon, moon.target);
 moon.castShadow = true; moon.shadow.mapSize.set(LOW ? 1024 : 2048, LOW ? 1024 : 2048);
@@ -67,8 +69,8 @@ Object.assign(moon.shadow.camera, { left: -360, right: 360, top: 360, bottom: -3
 const windowFill = new THREE.RectAreaLight(0x6f86c8, 0.7, 225, 360); windowFill.position.set(152.5, 200, -174); windowFill.lookAt(152.5, 150, 100); scene.add(windowFill);
 const neonLight = new THREE.PointLight(0xff2a22, 0, 260, 1.5); neonLight.position.set(2, 192, -160); scene.add(neonLight);
 const mezzLight = new THREE.PointLight(0xffc48a, 0, 320, 1.6); mezzLight.position.set(-210, 222, -152); scene.add(mezzLight);
-const rackLight = new THREE.PointLight(0x48ff9a, 0, 90, 1.8); rackLight.position.set(-12, 50, -128); scene.add(rackLight);
 const benchLight = misc.pendants[2].light;
+const sconceLight = new THREE.PointLight(0xffb070, 0, 260, 1.6); sconceLight.position.set(-212, 118, 107); scene.add(sconceLight);
 const sconces = [[-223, 118, 40], [-223, 118, 175]].map(([x, y, z]) => {
   const g = new THREE.Group(); g.position.set(x, y, z); scene.add(g);
   const blk = std(0x151517, { metalness: 0.6, roughness: 0.4 });
@@ -77,8 +79,7 @@ const sconces = [[-223, 118, 40], [-223, 118, 175]].map(([x, y, z]) => {
   const bulb = new THREE.Mesh(new THREE.SphereGeometry(2.2, 20, 14), new THREE.MeshStandardMaterial({ color: 0x000000, emissive: 0xffc890, emissiveIntensity: 3 })); bulb.position.set(7, 0, 0); g.add(bulb);
   for (let i = 0; i < 6; i++) { const r = new THREE.Mesh(new THREE.TorusGeometry(3.2, 0.18, 6, 24, Math.PI), blk); r.position.set(7, 0, 0); r.rotation.set(0, i / 6 * Math.PI, 0); g.add(r); }
   const cage = new THREE.Mesh(new THREE.TorusGeometry(3.2, 0.2, 6, 24), blk); cage.position.set(7, 0, 0); cage.rotation.y = Math.PI / 2; g.add(cage);
-  const l = new THREE.PointLight(0xffb070, 0, 300, 1.6); l.position.set(10, 0, 0); g.add(l);
-  return { g, bulb, l };
+  return { g, bulb };
 });
 
 // ---------- atmosphere: moonbeam shafts + dust ----------
@@ -114,7 +115,7 @@ const composer = new EffectComposer(renderer, new THREE.WebGLRenderTarget(innerW
 composer.setPixelRatio(renderer.getPixelRatio());
 composer.addPass(new RenderPass(scene, camera));
 let gtao = null;
-if (!LOW) { gtao = new GTAOPass(scene, camera, innerWidth, innerHeight); gtao.updateGtaoMaterial({ radius: 6, distanceExponent: 1.4, thickness: 2, scale: 1.2, samples: 12 }); gtao.blendIntensity = 0.85; composer.addPass(gtao); }
+if (!LOW) { gtao = new GTAOPass(scene, camera, innerWidth, innerHeight); gtao.updateGtaoMaterial({ radius: 6, distanceExponent: 1.4, thickness: 2, scale: 1.2, samples: 12 }); gtao.blendIntensity = 0.85; gtao.enabled = Q.has('hq'); composer.addPass(gtao); }
 const outline = new OutlinePass(new THREE.Vector2(innerWidth, innerHeight), scene, camera);
 Object.assign(outline, { edgeStrength: 5, edgeGlow: 0.9, edgeThickness: 1.6, pulsePeriod: 2.4 }); outline.visibleEdgeColor.set(0xffb070); outline.hiddenEdgeColor.set(0x6b3a10);
 composer.addPass(outline);
@@ -130,7 +131,27 @@ const finish = new ShaderPass({ uniforms: { tDiffuse: { value: null }, uTime: { 
       col += (h(vUv * uRes + fract(uTime) * 100.0) - 0.5) * 0.035;
       gl_FragColor = vec4(col, 1.0); }` });
 composer.addPass(finish);
-if (!LOW) composer.addPass(new SMAAPass(innerWidth * renderer.getPixelRatio(), innerHeight * renderer.getPixelRatio()));
+const smaa = new SMAAPass(innerWidth * PR, innerHeight * PR); smaa.enabled = !LOW; composer.addPass(smaa);
+
+// ---------- adaptive quality: measure real frame times after the intro, then step resolution/effects ----------
+function setPR(v) { PR = v; renderer.setPixelRatio(v); composer.setPixelRatio(v); renderer.setSize(innerWidth, innerHeight); composer.setSize(innerWidth, innerHeight); dust.uniforms.uPx.value = v; }
+const Qs = { samples: [], steps: 0, settled: Q.has('hq') || Q.has('low') || !!STILL, wait: 0 };
+function quality(now, dt) {
+  if (Qs.settled || !introDone || document.hidden || glide) { Qs.samples.length = 0; return; }
+  if (now < Qs.wait) return;
+  Qs.samples.push(dt * 1000); if (Qs.samples.length < 90) return;
+  const s = Qs.samples.slice().sort((a, b) => a - b); const med = s[s.length >> 1]; Qs.samples.length = 0; Qs.steps++;
+  if (Q.has('debug')) console.log('quality', med.toFixed(1), 'ms at pr', PR, 'gtao', gtao && gtao.enabled);
+  if (med < 13 && gtao && !gtao.enabled) { gtao.enabled = true; Qs.wait = now + 500; }
+  else if (med < 13 && PR < Math.min(devicePixelRatio, 2)) { setPR(Math.min(devicePixelRatio, 2, PR + 0.25)); Qs.wait = now + 500; }
+  else if (med > 21) {
+    if (gtao && gtao.enabled) gtao.enabled = false;
+    else if (PR > 0.75) { setPR(Math.max(0.75, PR - 0.25)); if (PR <= 1) smaa.enabled = false; }
+    else { bloom.enabled = false; Qs.settled = true; }
+    Qs.wait = now + 500;
+  } else Qs.settled = true;
+  if (Qs.steps > 6) Qs.settled = true;
+}
 
 // ---------- intro light sequence (same timings as the Spline script) ----------
 const emitters = [];
@@ -139,16 +160,16 @@ const setLevel = (e, v) => { e.v = v; const o = e.obj; if (e.kind === 'light') o
 const seq = [];
 const at = (t, list, flick) => seq.push({ t, list: list.filter(Boolean), flick });
 const pend = misc.pendants;
-at(0.6, [E(pend[1].light, 5200, 'light'), E(pend[1].bulb, 1), E(pend[1].fil, 1, 'visible')], true);
+at(0.6, [E(pend[1].light, 3200, 'light'), E(pend[1].bulb, 1), E(pend[1].fil, 1, 'visible')], true);
 at(0.95, [E(pend[2].light, 5600, 'light'), E(pend[2].bulb, 1), E(pend[2].fil, 1, 'visible')], true);
-at(1.3, [E(pend[0].light, 5200, 'light'), E(pend[0].bulb, 1), E(pend[0].fil, 1, 'visible')], true);
+at(1.3, [E(pend[0].light, 3400, 'light'), E(pend[0].bulb, 1), E(pend[0].fil, 1, 'visible')], true);
 at(1.8, [E(desk.lamp.light, 2400, 'light'), E(desk.lamp.bulb, 1)], true);
 at(2.1, [E(desk.monitors.group, 1), E(desk.monitors.area, 2.2, 'light')], false);
 at(2.9, [E(misc.neon.group, 1), E(neonLight, 1800, 'light')], true);
-at(3.4, [E(misc.mezzLamp.group, 1), E(mezzLight, 4200, 'light')], true);
-at(1.55, sconces.flatMap(s => [E(s.bulb, 1), E(s.l, 2600, 'light')]), true);
-at(3.5, [E(desk.rack.leds, 1, 'visible'), E(rackLight, 260, 'light')], false);
-at(3.2, [...shelf.strips.flatMap(s => [E(s.d, 1), E(s.ra, 17, 'light')]), E(misc.research.bar, 1), E(misc.research.benchArea, 120, 'light'), E(misc.research.picLight, 1400, 'light'), E(misc.research.picBar, 1)], true);
+at(3.4, [E(misc.mezzLamp.group, 1), E(mezzLight, 2400, 'light')], true);
+at(1.55, [...sconces.map(s => E(s.bulb, 1)), E(sconceLight, 1500, 'light')], true);
+at(3.5, [E(desk.rack.leds, 1, 'visible')], false);
+at(3.2, [...shelf.strips.map(s => E(s.d, 1)), E(shelf.strips.ra, 0.7, 'light'), E(misc.research.bar, 1), E(misc.research.benchArea, 120, 'light'), E(misc.research.picBar, 1)], true);
 at(3.7, [...misc.research.leds.map(l => E(l, 1)), ...shelf.gLeds.map(l => E(l, 1))], false);
 at(0.2, [E(shaftMat.uniforms.uOn, 1, 'uniform'), E(dust.uniforms.uOn, 1, 'uniform')], false);
 emitters.forEach(e => setLevel(e, 0));
@@ -185,6 +206,17 @@ function showCard(html) {
 $('skip').onclick = () => { skipped = true; };
 if (matchMedia('(pointer: coarse)').matches) hint.textContent = 'Drag or tilt to look around. Tap an object to open it.';
 const doneUI = () => { $('me').classList.add('on'); hint.classList.add('on'); $('skip').classList.add('off'); };
+
+// ---------- merge static meshes (draw calls) ----------
+[misc.neon.group, misc.mezzLamp.group, desk.lamp.group, misc.research.drone, ...misc.pendants.map(p => p.pivot)].forEach(o => o.userData.owner = true);
+Object.values(shelf.books).forEach(b => b.group.userData.book = b.data.name);
+shelf.medals.forEach(m => m.pivot.userData.medal = m.name); shelf.trophy.userData.medal = 'Trophy';
+const KEYROOTS = { 'Monitors': [desk.monitors.group, desk.keyboard], 'Shelving': [shelf.group], 'Research Zone': [misc.research.zone, misc.research.drone], 'ID Lanyard': [lanyard.group], 'Telescope': [misc.telescope] };
+Object.entries(KEYROOTS).forEach(([k, l]) => l.forEach(o => o.userData.key = k));
+const skip = new Set([lanyard.group, desk.cat.body, ...desk.figure.arms.map(a => a.sh), desk.figure.head, ...misc.research.rotors, ...Object.values(shelf.books).map(b => b.hinge), ...misc.pendants.map(p => p.fil)]);
+const deduped = dedupeMaterials(scene);
+const mergeInfo = mergeStatic(scene, skip); mergeInfo.deduped = deduped;
+if (Q.has('debug')) console.log('merged', mergeInfo);
 
 // ---------- interaction targets ----------
 const KEY = {
@@ -337,7 +369,7 @@ addEventListener('touchmove', (e) => { const t = e.touches[0]; if (!t || draggin
 addEventListener('resize', () => { fitFov(); renderer.setSize(innerWidth, innerHeight); composer.setSize(innerWidth, innerHeight); outline.setSize(innerWidth, innerHeight); finish.uniforms.uRes.value.set(innerWidth, innerHeight); });
 
 // ---------- loop ----------
-let last = performance.now();
+let last = performance.now(), frame = 0;
 const tmpE = new THREE.Euler(), tmpQ = new THREE.Quaternion();
 function tick(now) {
   const dt = Math.min(0.05, (now - last) / 1000); last = now;
@@ -390,6 +422,8 @@ function tick(now) {
     desk.monitors.term.draw(t);
   }
   shaftMat.uniforms.uTime.value = t; dust.uniforms.uTime.value = t; finish.uniforms.uTime.value = t;
+  if ((frame++ % 3) === 0) renderer.shadowMap.needsUpdate = true;
+  quality(now, dt);
   composer.render(dt);
   requestAnimationFrame(tick);
 }

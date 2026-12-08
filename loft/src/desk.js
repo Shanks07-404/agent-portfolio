@@ -55,7 +55,7 @@ function screenTerminal() {
     x.fillStyle = 'rgba(255,255,255,.015)'; for (let y = 0; y < c.height; y += 4) x.fillRect(0, y, c.width, 1);
   };
   draw(0); const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8;
-  return { tex, draw: (t) => { draw(t); tex.needsUpdate = true; } };
+  let lastB = -1; return { tex, draw: (t) => { const b = Math.floor(t * 2) % 2; if (b === lastB) return; lastB = b; draw(t); tex.needsUpdate = true; } };
 }
 function screenCode() {
   return T.textCanvas(512, 860, (x, w, h) => {

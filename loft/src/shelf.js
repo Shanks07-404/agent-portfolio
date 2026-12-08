@@ -48,10 +48,9 @@ export function buildShelf(scene, M) {
   [36, 67, 98, 129].forEach(y => {
     box(176, 0.5, 1.2, M.alu, { p: [-130, y - 1.25, -155.2], parent: S, cast: false });
     const d = box(175, 0.2, 0.8, new THREE.MeshStandardMaterial({ color: 0x000000, emissive: 0xffc58a, emissiveIntensity: 2.2, toneMapped: false }), { p: [-130, y - 1.55, -155.2], parent: S, cast: false, name: 'Shelf LED' });
-    const ra = new THREE.RectAreaLight(0xffc28a, 0, 176, 1.5); ra.position.set(-130, y - 1.7, -156); ra.lookAt(-130, y - 40, -160); S.add(ra);
-    strips.push({ d, ra });
+    strips.push({ d });
   });
-  S.userData.strips = strips;
+  const ra = new THREE.RectAreaLight(0xffc28a, 0, 176, 128); ra.position.set(-130, 70, -150); ra.lookAt(-130, 70, -175); S.add(ra); strips.ra = ra;
 
   // filler books: rounded boards + cream page block peeking at the top
   const palette = [0x5b2a2a, 0x2a3a5c, 0x2e4a3a, 0x8a6a2c, 0xd8cfb8, 0x1c1c1e, 0x9a4a2c, 0x3d3550, 0x6a7a6a, 0xb8a888, 0x4a2a1c, 0x1f3f4f];

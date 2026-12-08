@@ -121,7 +121,6 @@ function buildPendants(scene, M) {
     const bulb = lathe([[0, -5.6], [1.6, -5.4], [2.6, -4.2], [2.7, -2.6], [1.8, -0.4], [1.2, 1.8], [0, 1.8]], bulbGlass, { parent: shade, cast: false, name: 'Pendant Bulb' });
     const fil = tube([[-0.8, -1.2, 0], [-0.5, -3.4, 0], [0, -3.8, 0], [0.5, -3.4, 0], [0.8, -1.2, 0]], 0.12, new THREE.MeshBasicMaterial({ color: 0xffe0a0, toneMapped: false }), { parent: shade, cast: false }, 24, 4);
     const light = new THREE.PointLight(0xffb878, 0, 520, 1.6); light.position.set(0, -L - 3, 0); pivot.add(light);
-    if (i < 2) { light.castShadow = true; light.shadow.mapSize.set(1024, 1024); light.shadow.bias = -0.002; light.shadow.radius = 4; light.shadow.camera.near = 2; }
     return { pivot, light, bulb, fil, ang: new THREE.Vector2(), vel: new THREE.Vector2(), len: L };
   });
 }
@@ -192,7 +191,7 @@ function buildResearch(scene, M) {
   // Hermes poster
   const poster = T.textCanvas(520, 740, (x, w, h) => { x.fillStyle = '#0d1424'; x.fillRect(0, 0, w, h); for (let k = 0; k < 18; k++) { x.strokeStyle = `rgba(232,163,90,${0.15 + k * 0.03})`; x.lineWidth = 1.5; x.beginPath(); for (let i = 0; i <= 60; i++) { const a = i / 60 * Math.PI * 2; const r = 40 + k * 11 + T.fbm(Math.cos(a) * 2 + k * 0.3, Math.sin(a) * 2, 2) * 30; const X = w / 2 + Math.cos(a) * r, Y = 330 + Math.sin(a) * r * 0.8; i ? x.lineTo(X, Y) : x.moveTo(X, Y); } x.stroke(); } x.fillStyle = '#3cff7a'; x.beginPath(); x.arc(w / 2 + 30, 340, 8, 0, 7); x.fill(); x.strokeStyle = '#3cff7a'; x.strokeRect(w / 2 + 14, 324, 32, 32); x.fillStyle = '#f4eedf'; x.font = '400 64px "STIX Two Text", serif'; x.fillText('Project', 40, 610); x.fillText('Hermes', 40, 676); x.font = '500 18px "Instrument Sans", sans-serif'; x.fillStyle = '#e8a35a'; x.fillText('SAFE · DIVERT · ABORT', 40, 712); x.fillText('1ST · SPACE WEEK × SUPERNOVA', 40, 60); });
   const po = group('Hermes Poster', Z, [290.4, 110, 85]); po.rotation.y = -Math.PI / 2;
-  box(26, 37, 0.4, std(0xffffff, { map: poster, roughness: 0.6 }), { parent: po, cast: false });
+  box(26, 37, 0.4, std(0xffffff, { map: poster, roughness: 0.6, emissive: 0xffffff, emissiveMap: poster, emissiveIntensity: 0.35 }), { parent: po, cast: false });
   box(27.4, 38.4, 0.6, std(0x111111, { roughness: 0.4 }), { p: [0, 0, -0.4], parent: po });
   box(26, 37, 0.05, phys(0xffffff, { transparent: true, opacity: 0.08, roughness: 0.05 }), { p: [0, 0, 0.3], parent: po, cast: false });
 
@@ -200,7 +199,6 @@ function buildResearch(scene, M) {
   const picBar = cyl(0.9, 0.9, 20, M.brass, { p: [288.5, 131, 85], r: [90, 0, 0], parent: Z });
   rod([291, 131, 85], [288.5, 131, 85], 0.5, M.brass, Z);
   box(0.2, 0.6, 18, new THREE.MeshStandardMaterial({ color: 0x000000, emissive: 0xffd9a8, emissiveIntensity: 2, toneMapped: false }), { p: [288.1, 130.4, 85], parent: Z, cast: false });
-  const picLight = new THREE.SpotLight(0xffd2a0, 0, 80, 0.9, 0.7, 1.4); picLight.position.set(287.5, 130, 85); picLight.target.position.set(290, 105, 85); Z.add(picLight, picLight.target);
   // the drone (separate group, hovers)
   const D = group('Drone', scene, [266, 78.68, -20]);
   const carbon = std(0x1b1c1f, { roughness: 0.35, metalness: 0.4, map: T.textCanvas(64, 64, (x, w, h) => { for (let j = 0; j < h; j += 4) for (let i = 0; i < w; i += 4) { x.fillStyle = ((i + j) / 4) % 2 ? '#222428' : '#16171a'; x.fillRect(i, j, 4, 4); } }) });
@@ -218,7 +216,7 @@ function buildResearch(scene, M) {
   });
   const dLed = sph(0.6, emis(0x3cff7a, 6), { p: [0, -0.2, 4.6], parent: D, cast: false, name: 'Drone LED' });
   const gim = sph(1.3, std(0x111), { p: [0, -2, 3], parent: D }); cyl(0.6, 0.6, 0.4, phys(0x0a1020, { roughness: 0.05 }), { p: [0, -2.1, 4.2], r: [90, 0, 0], parent: D });
-  return { zone: Z, pinboard: PB, drone: D, rotors, leds: [...leds, dLed], poster: po, bar, benchArea, picLight, picBar };
+  return { zone: Z, pinboard: PB, drone: D, rotors, leds: [...leds, dLed], poster: po, bar, benchArea, picBar };
 }
 
 // ---------- monstera in a ceramic pot ----------
