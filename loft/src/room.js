@@ -154,20 +154,25 @@ export function buildCity(scene, M) {
 
   // towers: facade texture with lit windows
   const towers = [[433.4, 31.7, -546.2, 56.7, 143.4, 34.5], [409.1, 98.5, -370.2, 58.4, 277, 40.8], [389.4, 40.5, -399.6, 28.1, 161.1, 43.8], [369.2, 3.9, -340.3, 59.8, 87.8, 28.8], [349.7, 72.9, -569.6, 27.8, 225.9, 31.1], [327.7, 86.5, -436.9, 34.6, 253, 30.3], [304.7, -3.5, -480, 62.3, 73.1, 43.5], [276.7, 90.3, -391.5, 29.6, 260.5, 42.6], [257.7, 89.6, -413.2, 45.2, 259.2, 29.5], [234.5, 94.7, -447.9, 27.6, 269.4, 32.1], [213, 26.5, -457.7, 43.9, 133, 54.3], [191, 29.5, -498.1, 61.7, 139, 32.9], [171.9, 102.9, -537, 33, 285.7, 42.6], [145.2, 65.8, -473.7, 52.5, 211.6, 37.3], [128.7, 69, -332.4, 52, 218, 35.9], [108.7, 97.8, -399.2, 48.2, 275.6, 44.3], [81.8, 109.5, -498.4, 49.1, 298.9, 48.5], [60.3, 93.2, -403.8, 33.8, 266.3, 52.5], [41.9, 73.9, -463.4, 26.7, 227.8, 25], [12.6, 86.7, -431, 62.5, 253.4, 53.4], [-2.8, 28.7, -550.4, 44, 137.4, 47.1], [-22.2, 77.2, -456.7, 56.3, 234.4, 32.6], [-45.5, 8.2, -404.2, 48.2, 96.3, 36.8], [-66.7, 95.2, -363.9, 61.2, 270.4, 54.1], [-87.3, 16.8, -468.9, 26.9, 113.6, 32.8], [-110.3, 64.1, -559.6, 43.4, 208.2, 37]];
-  const facade = (w, h, seedK) => T.textCanvas(256, 512, (x, W, H) => {
-    x.fillStyle = '#0b0e18'; x.fillRect(0, 0, W, H);
-    const cols = Math.max(3, Math.round(w / 7)), rows = Math.max(6, Math.round(h / 9)); const cw = W / cols, ch = H / rows;
-    for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
-      const lit = T.rand() < 0.15; const warm = T.rand() < 0.8;
-      x.fillStyle = lit ? (warm ? `rgba(255,${180 + T.rr(-20, 30) | 0},${100 + T.rr(-20, 40) | 0},${T.rr(0.7, 1)})` : 'rgba(170,200,255,.85)') : `rgba(30,38,56,${T.rr(0.4, 0.9)})`;
-      x.fillRect(c * cw + cw * 0.18, r * ch + ch * 0.2, cw * 0.64, ch * 0.55);
-    }
-    // vertical piers
-    x.fillStyle = 'rgba(0,0,0,.35)'; for (let c = 0; c <= cols; c++) x.fillRect(c * cw - 1, 0, 2, H);
-  });
+  // each tower gets a night facade (lit windows) and a day facade (concrete + sky-reflecting glass) with the same grid
+  const facade = (w, h, i) => {
+    const cols = Math.max(3, Math.round(w / 7)), rows = Math.max(6, Math.round(h / 9));
+    const cells = []; for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) cells.push({ r, c, lit: T.rand() < 0.15, warm: T.rand() < 0.8, a: T.rr(0.4, 0.9), g: T.rand() });
+    const tone = [[188, 186, 182], [168, 172, 178], [205, 196, 182], [150, 156, 166]][i % 4];
+    const night = T.textCanvas(256, 512, (x, W, H) => { const cw = W / cols, ch = H / rows; x.fillStyle = '#0b0e18'; x.fillRect(0, 0, W, H);
+      cells.forEach(k => { x.fillStyle = k.lit ? (k.warm ? `rgba(255,${190 | 0},${120},${0.7 + k.g * 0.3})` : 'rgba(170,200,255,.85)') : `rgba(30,38,56,${k.a})`; x.fillRect(k.c * cw + cw * 0.18, k.r * ch + ch * 0.2, cw * 0.64, ch * 0.55); });
+      x.fillStyle = 'rgba(0,0,0,.35)'; for (let c = 0; c <= cols; c++) x.fillRect(c * cw - 1, 0, 2, H); });
+    const day = T.textCanvas(256, 512, (x, W, H) => { const cw = W / cols, ch = H / rows; x.fillStyle = `rgb(${tone.join(',')})`; x.fillRect(0, 0, W, H);
+      const sky = x.createLinearGradient(0, 0, 0, H); sky.addColorStop(0, '#9cc0e4'); sky.addColorStop(1, '#4a6688');
+      cells.forEach(k => { x.fillStyle = sky; x.globalAlpha = 0.75 + k.g * 0.25; x.fillRect(k.c * cw + cw * 0.18, k.r * ch + ch * 0.2, cw * 0.64, ch * 0.55); }); x.globalAlpha = 1;
+      x.fillStyle = 'rgba(0,0,0,.12)'; for (let c = 0; c <= cols; c++) x.fillRect(c * cw - 1, 0, 2, H); for (let r = 0; r <= rows; r++) x.fillRect(0, r * ch - 1, W, 1); });
+    return { night, day };
+  };
+  const towerMats = [];
   towers.forEach(([x, y, z, w, h, d], i) => {
-    const tex = facade(w, h, i); tex.wrapS = tex.wrapT = THREE.ClampToEdgeWrapping;
-    const mat = new THREE.MeshStandardMaterial({ color: 0x10131c, emissive: 0xffffff, emissiveMap: tex, emissiveIntensity: 0.75, map: tex, roughness: 0.8, metalness: 0.2 });
+    const fx = facade(w, h, i);
+    const mat = new THREE.MeshStandardMaterial({ color: 0x10131c, emissive: 0xffffff, emissiveMap: fx.night, emissiveIntensity: 0.75, map: fx.night, roughness: 0.8, metalness: 0.2 });
+    towerMats.push({ mat, ...fx });
     const m = box(w, h, d, mat, { p: [x, y, z], parent: g, cast: false, recv: false });
     // roof gear: water tank or antenna
     if (i % 3 === 0) cyl(4, 4, 7, std(0x1a1d26), { p: [x + w * 0.2, y + h / 2 + 3.5, z], parent: g, cast: false });
@@ -176,5 +181,8 @@ export function buildCity(scene, M) {
   // street glow far below
   const glow = new THREE.Mesh(new THREE.PlaneGeometry(1200, 300), new THREE.MeshBasicMaterial({ map: T.textCanvas(64, 256, (x, w, h) => { const gr = x.createLinearGradient(0, h, 0, 0); gr.addColorStop(0, 'rgba(255,150,80,.45)'); gr.addColorStop(0.5, 'rgba(120,90,120,.12)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = gr; x.fillRect(0, 0, w, h); }), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false }));
   glow.position.set(150, -60, -330); g.add(glow);
-  return { group: g, stars };
+  // the sun: a bright disc with a soft bloom, only by day
+  const sun = new THREE.Sprite(new THREE.SpriteMaterial({ map: T.textCanvas(256, 256, (x, w) => { const gr = x.createRadialGradient(w / 2, w / 2, 0, w / 2, w / 2, w / 2); gr.addColorStop(0, 'rgba(255,255,245,1)'); gr.addColorStop(0.12, 'rgba(255,246,220,1)'); gr.addColorStop(0.2, 'rgba(255,220,170,.45)'); gr.addColorStop(1, 'rgba(255,200,150,0)'); x.fillStyle = gr; x.fillRect(0, 0, w, w); }), blending: THREE.AdditiveBlending, depthWrite: false, fog: false, toneMapped: false }));
+  sun.scale.set(260, 260, 1); g.add(sun);
+  return { group: g, stars, skyMat, moon, halo, towerMats, glow, sun };
 }

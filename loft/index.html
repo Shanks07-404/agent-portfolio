@@ -56,6 +56,11 @@
   .guide button { height: 40px; padding: 0 16px; border-radius: 999px; border: 1.5px solid #1E2B4A; background: transparent; color: #1E2B4A; font: 500 14px "Instrument Sans", sans-serif; cursor: pointer; }
   .guide button.solid { background: #1E2B4A; color: #F4EEDF; } .guide button:disabled { opacity: .55; }
   @media (prefers-reduced-motion: reduce) { .hot i::after { animation: none; } }
+  .clock { position: fixed; top: 22px; right: 24px; display: grid; justify-items: end; gap: 1px; background: rgba(7,8,11,.42); border: 1px solid rgba(237,230,216,.28); color: #EDE6D8; border-radius: 10px; padding: 7px 12px; cursor: pointer; font: 500 14px "Instrument Sans", sans-serif; backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
+  .clock b { font: 400 17px "STIX Two Text", serif; } .clock span { font-size: 11.5px; color: #CFC7B6; }
+  .clock:focus-visible { outline: 2px solid #C23B2E; outline-offset: 2px; }
+  .tiltbtn { width: auto; padding: 0 14px; font: 500 13px "Instrument Sans", sans-serif; border-radius: 999px; }
+  @media (max-width: 700px) { .clock { top: 14px; right: 12px; padding: 5px 9px; } .clock b { font-size: 14px; } .clock span { font-size: 10.5px; } }
   .loader { position: fixed; inset: 0; display: grid; place-items: center; background: #05060a; color: #CFC7B6; font: italic 18px "STIX Two Text", Georgia, serif; transition: opacity .9s; z-index: 5; }
   .loader.off { opacity: 0; pointer-events: none; }
   .loader i { display: block; width: 120px; height: 1px; margin: 14px auto 0; background: linear-gradient(90deg, transparent, #C23B2E, transparent); animation: sweep 1.4s ease-in-out infinite; }
@@ -72,10 +77,12 @@
   <div class="tag2" id="tag2"></div>
   <div class="card" id="card" role="dialog" aria-live="polite"></div>
   <div class="hots" id="hots" aria-label="Objects you can open"></div>
+  <button class="clock" id="clock" title="Change the time of day"></button>
   <div class="turns" id="turns">
     <button class="turn" id="turnL" aria-label="Turn left">&#8249;</button>
     <span class="turnhint" id="turnhint">Turn around</span>
     <button class="turn" id="turnR" aria-label="Turn right">&#8250;</button>
+    <button class="turn tiltbtn" id="tilt2" style="display:none">Tilt</button>
   </div>
   <div class="guide" id="guide" role="dialog" aria-label="How to explore">
     <p class="k">how to explore</p>

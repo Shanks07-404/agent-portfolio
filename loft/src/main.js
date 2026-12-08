@@ -17,6 +17,7 @@ import { buildDesk } from './desk.js';
 import { buildShelf, pageTex } from './shelf.js';
 import { buildMisc } from './misc.js';
 import { buildFrontWall } from './frontwall.js';
+import { computeEnv, PHASES, phaseName } from './daylight.js';
 import { Lanyard } from './lanyard.js';
 import { mergeStatic, dedupeMaterials } from './merge.js';
 import { PAGES, ALIAS, BOOKS as BOOK_HTML, MEDALS as MEDAL_HTML } from './content.js';
@@ -88,21 +89,22 @@ const sconces = [[-223, 118, 40], [-223, 118, 175]].map(([x, y, z]) => {
 // ---------- atmosphere: moonbeam shafts + dust ----------
 const shaftMat = new THREE.ShaderMaterial({
   transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
-  uniforms: { uOn: { value: 0 }, uTime: { value: 0 } },
+  uniforms: { uOn: { value: 0 }, uTime: { value: 0 }, uCol: { value: new THREE.Color(0x9fb8ff) }, uStr: { value: 1 } },
   vertexShader: 'varying float vT; varying vec2 vU; void main(){ vT = uv.y; vU = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.); }',
-  fragmentShader: 'uniform float uOn; uniform float uTime; varying float vT; varying vec2 vU; void main(){ float a = (1.0 - vT) * smoothstep(0.0, 0.12, vT) * 0.05; a *= 0.75 + 0.25 * sin(vU.x * 40.0 + uTime * 0.3); gl_FragColor = vec4(vec3(0.62,0.72,1.0) * a * uOn, 1.0); }'
+  fragmentShader: 'uniform float uOn; uniform float uTime; uniform vec3 uCol; uniform float uStr; varying float vT; varying vec2 vU; void main(){ float a = (1.0 - vT) * smoothstep(0.0, 0.12, vT) * 0.05 * uStr; a *= 0.75 + 0.25 * sin(vU.x * 40.0 + uTime * 0.3); gl_FragColor = vec4(uCol * a * uOn, 1.0); }'
 });
-{
-  const dir = new THREE.Vector3(60, 0, 20).sub(moon.position).normalize();
+const shafts = [];
+function setShaftDir(dir) {
   const L = 420; const pts = [[40, 380], [265, 380], [265, 20], [40, 20]];
   for (let k = 0; k < 4; k++) {
-    const g = new THREE.BufferGeometry(); const a = pts[k], b = pts[(k + 1) % 4];
+    const a = pts[k], b = pts[(k + 1) % 4];
     const A = new THREE.Vector3(a[0], a[1], -176), B = new THREE.Vector3(b[0], b[1], -176);
-    const v = [A, B, B.clone().addScaledVector(dir, L), A.clone().addScaledVector(dir, L)];
-    g.setAttribute('position', new THREE.Float32BufferAttribute(v.flatMap(p => p.toArray()), 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute([0, 0, 1, 0, 1, 1, 0, 1], 2)); g.setIndex([0, 1, 2, 0, 2, 3]);
-    const m = new THREE.Mesh(g, shaftMat); m.frustumCulled = false; m.renderOrder = 5; scene.add(m);
+    const v = [A, B, B.clone().addScaledVector(dir, L), A.clone().addScaledVector(dir, L)].flatMap(p => p.toArray());
+    if (!shafts[k]) { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(v, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute([0, 0, 1, 0, 1, 1, 0, 1], 2)); g.setIndex([0, 1, 2, 0, 2, 3]); const mm = new THREE.Mesh(g, shaftMat); mm.frustumCulled = false; mm.renderOrder = 5; scene.add(mm); shafts[k] = mm; }
+    else { shafts[k].geometry.attributes.position.array.set(v); shafts[k].geometry.attributes.position.needsUpdate = true; }
   }
 }
+setShaftDir(new THREE.Vector3(60, 0, 20).sub(moon.position).normalize());
 const dust = (() => {
   const n = LOW ? 260 : 600; const g = new THREE.BufferGeometry(); const p = new Float32Array(n * 3); const sd = new Float32Array(n);
   for (let i = 0; i < n; i++) { p.set([T.rr(-200, 280), T.rr(5, 300), T.rr(-170, 200)], i * 3); sd[i] = T.rand() * 100; }
@@ -159,7 +161,9 @@ function quality(now, dt) {
 // ---------- intro light sequence (same timings as the Spline script) ----------
 const emitters = [];
 const E = (obj, target, kind = 'emissive') => { if (!obj) return null; const e = { obj, target, kind, v: 0 }; emitters.push(e); return e; };
-const setLevel = (e, v) => { e.v = v; const o = e.obj; if (e.kind === 'light') o.intensity = e.target * v; else if (e.kind === 'emissive') { o.traverse?.(m => { if (m.material && m.material.emissiveIntensity !== undefined) { m.material.userData.base ??= m.material.emissiveIntensity; m.material.emissiveIntensity = m.material.userData.base * v; } }); } else if (e.kind === 'uniform') o.value = e.target * v; else if (e.kind === 'visible') o.visible = v > 0.5; };
+const LAMP = new Set(), SOFT = new Set(), DESKL = new Set(); let lampF = 1;
+const classF = (o) => LAMP.has(o) ? lampF : SOFT.has(o) ? Math.max(0.4, lampF) : DESKL.has(o) ? Math.max(0.3, lampF) : 1;
+const setLevel = (e, v) => { e.v = v; const o = e.obj; v *= classF(o); if (e.kind === 'light') o.intensity = e.target * v; else if (e.kind === 'emissive') { o.traverse?.(m => { if (m.material && m.material.emissiveIntensity !== undefined) { m.material.userData.base ??= m.material.emissiveIntensity; m.material.emissiveIntensity = m.material.userData.base * v; } }); } else if (e.kind === 'uniform') o.value = e.target * v; else if (e.kind === 'visible') o.visible = v > 0.5; };
 const seq = [];
 const at = (t, list, flick) => seq.push({ t, list: list.filter(Boolean), flick });
 const pend = misc.pendants;
@@ -176,7 +180,43 @@ at(3.2, [...shelf.strips.map(s => E(s.d, 1)), E(shelf.strips.ra, 0.7, 'light'), 
 at(3.7, [...misc.research.leds.map(l => E(l, 1)), ...shelf.gLeds.map(l => E(l, 1))], false);
 at(3.05, [E(front.wash, 3.5, 'light')], true);
 at(0.2, [E(shaftMat.uniforms.uOn, 1, 'uniform'), E(dust.uniforms.uOn, 1, 'uniform')], false);
+[...pend.flatMap(p => [p.light, p.bulb, p.fil]), misc.mezzLamp.group, mezzLight, ...sconces.map(s => s.bulb), sconceLight].forEach(o => LAMP.add(o));
+[...shelf.strips.map(s => s.d), shelf.strips.ra, misc.research.bar, misc.research.benchArea, misc.research.picBar, front.wash].forEach(o => SOFT.add(o));
+[desk.lamp.light, desk.lamp.bulb].forEach(o => DESKL.add(o));
 emitters.forEach(e => setLevel(e, 0));
+
+// ---------- time of day: the visitor's local clock picks sunrise, morning, afternoon, sunset or night ----------
+const LIGHT_TARGET = new THREE.Vector3(60, 0, 20);
+const lastDir = new THREE.Vector3();
+function applyEnv(e) {
+  const u = city.skyMat.uniforms; u.top.value.copy(e.sky[0]); u.mid.value.copy(e.sky[1]); u.hor.value.copy(e.sky[2]);
+  city.stars.material.opacity = 0.85 * e.stars; city.stars.visible = e.stars > 0.02;
+  city.moon.visible = e.moon > 0.05; city.halo.visible = e.moon > 0.05; city.halo.material.opacity = e.moon;
+  city.sun.visible = e.sunUp && e.sun > 0.1; city.sun.position.copy(e.sunPos); city.sun.material.color.copy(e.sunCol);
+  if (e.sunUp && e.sun >= Math.max(0.3, e.moon * 1.7)) { moon.position.copy(e.sunPos); moon.color.copy(e.sunCol); moon.intensity = e.sun; }
+  else { moon.position.copy(e.moonPos); moon.color.set(0x9fb6ff); moon.intensity = 1.7 * Math.max(e.moon, 0.35); }
+  const dir = LIGHT_TARGET.clone().sub(moon.position).normalize(); if (dir.distanceTo(lastDir) > 0.002) { setShaftDir(dir); lastDir.copy(dir); renderer.shadowMap.needsUpdate = true; }
+  shaftMat.uniforms.uCol.value.copy(e.shaftCol); shaftMat.uniforms.uStr.value = e.shaft;
+  hemi.color.copy(e.hemiSky); hemi.groundColor.copy(e.hemiGround); hemi.intensity = e.hemi;
+  windowFill.color.copy(e.fillCol); windowFill.intensity = e.fill;
+  renderer.toneMappingExposure = e.exposure; scene.fog.color.copy(e.fog); scene.environmentIntensity = e.env;
+  city.towerMats.forEach(t => { const dayMap = e.day > 0.35; const want = dayMap ? t.day : t.night; if (t.mat.map !== want) { t.mat.map = want; t.mat.needsUpdate = true; } if (dayMap) { const k = 0.45 + 0.55 * e.day; t.mat.color.setRGB(k, k, k); } else t.mat.color.set(0x10131c); t.mat.emissiveIntensity = 0.75 * Math.pow(1 - e.day, 2); });
+  city.glow.material.opacity = e.glow;
+  lampF = e.lamps; emitters.forEach(x => setLevel(x, x.v));
+}
+const fixedHour = Q.has('hour') ? +Q.get('hour') : null;
+const localHour = () => { const d = new Date(); return d.getHours() + d.getMinutes() / 60; };
+let envHour = fixedHour ?? localHour(), envAnim = null, preview = -1, lastClock = 0;
+applyEnv(computeEnv(envHour));
+const clockEl = document.getElementById('clock');
+function updateClock() {
+  if (preview >= 0) { clockEl.innerHTML = '<b>' + PHASES[preview].name + '</b><span>preview · tap for next</span>'; return; }
+  const d = new Date(); const hh = String(d.getHours()).padStart(2, '0'), mm = String(d.getMinutes()).padStart(2, '0');
+  clockEl.innerHTML = '<b>' + (fixedHour !== null ? phaseName(fixedHour) : hh + ':' + mm + ' · ' + phaseName(envHour)) + '</b><span>your time · tap to change</span>';
+}
+function setHour(target) { const delta = ((target - envHour) % 24 + 24) % 24; envAnim = { s: performance.now(), h0: envHour, d: delta, dur: 1400 + delta * 160 }; }
+clockEl.onclick = () => { preview++; if (preview >= PHASES.length) { preview = -1; setHour(fixedHour ?? localHour()); } else setHour(PHASES[preview].hour); updateClock(); };
+updateClock();
 
 // ---------- camera choreography ----------
 // 360° look-around: the camera rides an obstacle-aware ring around the room centre, always facing inward
@@ -197,7 +237,16 @@ const START = BASE.p.clone().add(new THREE.Vector3(0, 35, 12));
 const ease = (p) => p < .5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2;
 const clamp01 = (x) => Math.min(1, Math.max(0, x));
 function aim(p, t) { const m = new THREE.Matrix4().lookAt(new THREE.Vector3(...p), new THREE.Vector3(...t), new THREE.Vector3(0, 1, 0)); return new THREE.Euler().setFromRotationMatrix(m, 'XYZ'); }
-function fitFov() { const a = innerWidth / innerHeight; camera.fov = a < 1.3 ? Math.min(78, 2 * Math.atan(Math.tan(22.5 * D2R) * 1.3 / a) / D2R) : 45; camera.aspect = a; camera.updateProjectionMatrix(); }
+let baseFov = 45;
+function fitFov() { const a = innerWidth / innerHeight; baseFov = a < 1.3 ? Math.min(78, 2 * Math.atan(Math.tan(22.5 * D2R) * 1.3 / a) / D2R) : 45; camera.fov = baseFov; camera.aspect = a; camera.updateProjectionMatrix(); }
+// zoom: narrows the lens and aims toward what you zoomed at (wheel, pinch, + and - keys)
+const zoom = { amt: 0, target: 0, yaw: 0, pitch: 0 };
+function zoomAt(cx, cy, delta) {
+  if (!introDone || glide) return;
+  if (delta > 0) { const ty = Math.tan(camera.fov * D2R / 2); const nx = cx / innerWidth * 2 - 1, ny = -(cy / innerHeight) * 2 + 1; zoom.yaw += -Math.atan(nx * ty * camera.aspect) * 0.45; zoom.pitch += Math.atan(ny * ty) * 0.45; }
+  zoom.target = Math.max(0, Math.min(1, zoom.target + delta)); clampZoom(); outline.selectedObjects = []; hovered = null;
+}
+function clampZoom() { zoom.yaw = Math.max(-0.7, Math.min(0.7, zoom.yaw)); zoom.pitch = Math.max(-0.5, Math.min(0.5, zoom.pitch)); }
 fitFov();
 
 let mx = 0, my = 0, px = 0, py = 0;
@@ -206,7 +255,7 @@ let glide = null, focused = null;
 const camNow = { p: START.clone(), q: new THREE.Quaternion().setFromEuler(BASE.r) };
 const prevCam = new THREE.Vector3(), camVel = new THREE.Vector3(), camAcc = new THREE.Vector3();
 
-function glideTo(pos, quat, done, dur = 1400) { glide = { s: performance.now(), d: dur, p0: camNow.p.clone(), q0: camNow.q.clone(), p1: pos.clone(), q1: quat.clone(), done }; }
+function glideTo(pos, quat, done, dur = 1400) { zoom.target = 0; glide = { s: performance.now(), d: dur, p0: camNow.p.clone(), q0: camNow.q.clone(), p1: pos.clone(), q1: quat.clone(), done }; }
 const qFromEuler = (e) => new THREE.Quaternion().setFromEuler(e);
 
 // ---------- UI ----------
@@ -319,17 +368,24 @@ function backToLoft() {
   const leave = () => { card.classList.remove('on'); glideTo(orbitPos(orbit.th), qFromEuler(orbitEuler(orbit.th)), () => { focused = null; }); };
   if (openBook) putBack(leave); else leave();
 }
-addEventListener('keydown', (e) => { if (!focused && introDone && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) { orbit.vel += (e.key === 'ArrowLeft' ? 1 : -1) * 1.4; markTurned(); return; } if (e.key !== 'Escape' || !focused || glide || busy) return; if (openBook) putBack(() => showCard(PAGES.Shelving.html)); else backToLoft(); });
+addEventListener('keydown', (e) => { if (introDone && (e.key === '+' || e.key === '=' || e.key === '-')) { zoomAt(innerWidth / 2, innerHeight / 2, e.key === '-' ? -0.2 : 0.2); return; } if (e.key === 'Escape' && zoom.target > 0.03) { zoom.target = 0; return; } if (!focused && introDone && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) { orbit.vel = Math.max(-0.9, Math.min(0.9, orbit.vel + (e.key === 'ArrowLeft' ? 1 : -1) * 0.6)); markTurned(); return; } if (e.key !== 'Escape' || !focused || glide || busy) return; if (openBook) putBack(() => showCard(PAGES.Shelving.html)); else backToLoft(); });
 
 // ---------- pointer ----------
-let hovered = null, downAt = null, dragging = false, turning = false, turnHold = 0, lastTurnX = 0, lastTurnT = 0;
+let hovered = null, downAt = null, dragging = false, turning = false, turnHold = 0, lastTurnX = 0, lastTurnT = 0, lastTurnY = 0;
+const ptrs = new Map(); let pinch = null;
+const pdist = () => { const a = [...ptrs.values()]; return Math.hypot(a[0].x - a[1].x, a[0].y - a[1].y); };
 addEventListener('pointermove', (e) => {
   if (e.pointerType !== 'touch') { mx = e.clientX / innerWidth * 2 - 1; my = e.clientY / innerHeight * 2 - 1; }
+  if (ptrs.has(e.pointerId)) ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  if (pinch && ptrs.size === 2) { zoom.target = Math.max(0, Math.min(1, pinch.z0 + Math.log(pdist() / pinch.d0) * 0.9)); return; }
   if (dragging) { dragTo(e.clientX, e.clientY); return; }
-  if (downAt && !focused && introDone && !glide && (turning || Math.abs(e.clientX - downAt.x) > 7)) {
-    if (!turning) { turning = true; lastTurnX = e.clientX; lastTurnT = performance.now(); outline.selectedObjects = []; hovered = null; markTurned(); }
-    const now = performance.now(), dx = e.clientX - lastTurnX; const k = (e.pointerType === 'touch' ? 0.0068 : 0.0045);
-    orbit.th += dx * k; orbit.vel = dx * k / Math.max(0.008, (now - lastTurnT) / 1000); lastTurnX = e.clientX; lastTurnT = now; canvas.style.cursor = 'grabbing'; return;
+  const zoomed = zoom.target > 0.03;
+  if (downAt && introDone && !glide && (!focused || zoomed) && (turning || Math.hypot(e.clientX - downAt.x, e.clientY - downAt.y) > 7)) {
+    if (!turning) { turning = true; lastTurnX = e.clientX; lastTurnY = e.clientY; lastTurnT = performance.now(); outline.selectedObjects = []; hovered = null; markTurned(); }
+    const now = performance.now(), dx = e.clientX - lastTurnX, dy = e.clientY - lastTurnY;
+    if (zoomed) { const k2 = 0.0022 * camera.fov / 45; zoom.yaw += dx * k2; zoom.pitch += dy * k2; clampZoom(); }
+    else { const k = (e.pointerType === 'touch' ? 0.0034 : 0.0022); orbit.th += dx * k; orbit.vel = Math.max(-1.1, Math.min(1.1, dx * k / Math.max(0.012, (now - lastTurnT) / 1000))); }
+    lastTurnX = e.clientX; lastTurnY = e.clientY; lastTurnT = now; canvas.style.cursor = 'grabbing'; return;
   }
   if (!introDone || glide || e.pointerType === 'touch') return;
   const h = pick(e.clientX, e.clientY);
@@ -343,12 +399,18 @@ addEventListener('pointermove', (e) => {
   }
 });
 canvas.addEventListener('pointerdown', (e) => {
+  ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  if (ptrs.size === 2) { const a = [...ptrs.values()]; pinch = { d0: pdist(), z0: zoom.target }; turning = false; downAt = null; dragging = false; lanyard.grab = null; if (zoom.target < 0.03) zoomAt((a[0].x + a[1].x) / 2, (a[0].y + a[1].y) / 2, 0.001); return; }
   downAt = { x: e.clientX, y: e.clientY, t: performance.now() };
   if (focused === 'ID Lanyard' && !glide) { const h = pick(e.clientX, e.clientY); if (h && h.key === 'ID Lanyard') { dragging = true; canvas.setPointerCapture(e.pointerId); canvas.style.cursor = 'grabbing'; dragTo(e.clientX, e.clientY); } }
 });
+const lift = (e) => { ptrs.delete(e.pointerId); if (ptrs.size < 2) pinch = null; };
+addEventListener('pointercancel', (e) => { lift(e); turning = false; downAt = null; });
+canvas.addEventListener('wheel', (e) => { e.preventDefault(); zoomAt(e.clientX, e.clientY, Math.max(-0.25, Math.min(0.25, -e.deltaY * 0.0012))); }, { passive: false });
 addEventListener('pointerup', (e) => {
+  const wasPinch = !!pinch; lift(e); if (wasPinch || ptrs.size) { downAt = null; turning = false; return; }
   if (dragging) { dragging = false; lanyard.grab = null; canvas.style.cursor = 'grab'; return; }
-  if (turning) { turning = false; downAt = null; canvas.style.cursor = 'default'; if (performance.now() - lastTurnT > 80) orbit.vel = 0; return; }
+  if (turning) { turning = false; downAt = null; canvas.style.cursor = 'default'; if (performance.now() - lastTurnT > 80 || zoom.target > 0.03) orbit.vel = 0; return; }
   if (!downAt || Math.hypot(e.clientX - downAt.x, e.clientY - downAt.y) > 8) { downAt = null; return; }
   downAt = null; if (!introDone || glide || e.target !== canvas) return;
   const h = pick(e.clientX, e.clientY); if (Q.has('debug')) console.log('click', h && h.key, h && h.book, h && h.medal, focused); if (!h) return;
@@ -375,19 +437,47 @@ function kickMedal(name, s) { const m = shelf.medals.find(m => m.name === name);
 const coarse = matchMedia('(pointer: coarse)').matches;
 const clampU = (v) => Math.max(-1, Math.min(1, v));
 const gravityTilt = new THREE.Vector3();
+// Turning the phone turns the view (integrated rotation rate), tilting it looks up and down,
+// and the hanging things feel the tilt. iOS asks for permission from a tap; Android starts at once.
+let gyroOn = false, gyroYaw = 0, gyroPitch = 0, lastMotion = 0, b0 = null;
+function onMotion(ev) {
+  const r = ev.rotationRate; if (!r || r.alpha == null && r.beta == null && r.gamma == null) return;
+  const now = performance.now(); const dt = lastMotion ? Math.min(0.1, (now - lastMotion) / 1000) : 0; lastMotion = now; if (!dt) return;
+  const ang = (screen.orientation && typeof screen.orientation.angle === 'number') ? screen.orientation.angle : (window.orientation || 0);
+  const a = ((ang % 360) + 360) % 360; const rb = r.beta || 0, rg = r.gamma || 0;
+  let yaw = a === 90 ? rb : a === 270 ? -rb : a === 180 ? -rg : rg; let pitch = a === 90 ? -rg : a === 270 ? rg : a === 180 ? -rb : rb;
+  if (Math.abs(yaw) < 1.5) yaw = 0; if (Math.abs(pitch) < 1.5) pitch = 0;
+  if (!focused && !glide && introDone && zoom.target < 0.03) { gyroYaw += yaw * D2R * dt; gyroPitch = Math.max(-0.42, Math.min(0.42, gyroPitch + pitch * D2R * dt)); }
+  else if (zoom.target >= 0.03) { zoom.yaw += yaw * D2R * dt; zoom.pitch += pitch * D2R * dt; clampZoom(); }
+  else { mx = clampU(mx + yaw * dt / 25); my = clampU(my - pitch * dt / 25); }
+}
+let lastAlpha = null, lastBeta = null;
+function onOrient(ev) {
+  if (ev.gamma == null || ev.beta == null) return; if (b0 === null) b0 = ev.beta; gravityTilt.set(clampU(ev.gamma / 45), 0, clampU((ev.beta - b0) / 45));
+  // fallback for devices that report orientation but no rotation rate: use the change in heading and tilt
+  if (lastMotion && performance.now() - lastMotion < 1000) { lastAlpha = ev.alpha; lastBeta = ev.beta; return; }
+  if (ev.alpha != null && lastAlpha != null && !focused && !glide && introDone && zoom.target < 0.03) { let d = ev.alpha - lastAlpha; if (d > 180) d -= 360; if (d < -180) d += 360; if (Math.abs(d) > 0.15) gyroYaw += d * D2R; const db = ev.beta - lastBeta; if (Math.abs(db) > 0.15) gyroPitch = Math.max(-0.42, Math.min(0.42, gyroPitch + db * D2R)); }
+  lastAlpha = ev.alpha; lastBeta = ev.beta;
+}
 async function enableTilt() {
+  if (gyroOn) return true;
   try {
-    if (typeof DeviceOrientationEvent !== 'undefined' && typeof DeviceOrientationEvent.requestPermission === 'function') { const r = await DeviceOrientationEvent.requestPermission(); if (r !== 'granted') return false; }
-    let b0 = null;
-    addEventListener('deviceorientation', (ev) => { if (ev.gamma == null || ev.beta == null) return; if (b0 === null) b0 = ev.beta; mx = clampU(ev.gamma / 22); my = clampU((ev.beta - b0) / 22); gravityTilt.set(clampU(ev.gamma / 45), 0, clampU((ev.beta - b0) / 45)); });
+    if (typeof DeviceMotionEvent !== 'undefined' && typeof DeviceMotionEvent.requestPermission === 'function') { const r = await DeviceMotionEvent.requestPermission(); if (r !== 'granted') return false; }
+    if (typeof DeviceOrientationEvent !== 'undefined' && typeof DeviceOrientationEvent.requestPermission === 'function') { try { await DeviceOrientationEvent.requestPermission(); } catch (e) {} }
+    addEventListener('devicemotion', onMotion); addEventListener('deviceorientation', onOrient); gyroOn = true;
     return true;
   } catch (err) { return false; }
 }
+const needsTiltTap = typeof DeviceMotionEvent !== 'undefined' && typeof DeviceMotionEvent.requestPermission === 'function';
 const guide = $('guide');
 if (coarse) {
-  $('guideText').textContent = 'Tap a glowing dot to open that part of the room. Drag sideways to turn around.';
-  $('tilt').onclick = async () => { const ok = await enableTilt(); $('tilt').textContent = ok ? 'Tilt is on' : 'Tilt isn’t available'; $('tilt').disabled = true; };
-} else { $('tilt').style.display = 'none'; $('guideText').textContent = 'Hover anything that glows and click to open it. Drag, or use the arrow keys, to turn around the room.'; }
+  $('guideText').textContent = 'Tap a glowing dot to open that part of the room. Drag or turn your phone to look around, and pinch to zoom in.';
+  const tiltDone = (ok) => { ['tilt', 'tilt2'].forEach(id => { const b = $(id); b.textContent = ok ? 'Tilt on' : 'Tilt unavailable'; b.disabled = true; }); };
+  const askTilt = async () => tiltDone(await enableTilt());
+  $('tilt').onclick = askTilt; $('tilt2').onclick = askTilt; $('tilt2').style.display = '';
+  // try straight away (Android grants silently); otherwise the first touch on the room asks (iOS needs a tap)
+  enableTilt().then(ok => { if (ok) tiltDone(true); else canvas.addEventListener('pointerdown', () => askTilt(), { once: true }); });
+} else { $('tilt').style.display = 'none'; $('guideText').textContent = 'Hover anything that glows and click to open it. Drag or use the arrow keys to turn around, and scroll to zoom in.'; }
 $('gotit').onclick = () => { guide.classList.remove('on'); try { localStorage.setItem('loft-guide', '1'); } catch (e) {} };
 let guideShown = false; const showGuide = () => { if (guideShown || STILL) return; guideShown = true; let seen = false; try { seen = localStorage.getItem('loft-guide') === '1'; } catch (e) {} if (!seen || coarse) guide.classList.add('on'); };
 function markTurned() { $('turnhint').classList.add('off'); }
@@ -438,12 +528,13 @@ function tick(now) {
     camNow.p.set(START.x + (BASE.p.x - START.x) * e + px * 14 * k, START.y + (BASE.p.y - START.y) * e - py * 6 * k, START.z + (BASE.p.z - START.z) * e);
     tmpE.set(BASE.r.x - py * 2.5 * k * D2R, BASE.r.y - px * 4 * k * D2R, 0, 'XYZ'); camNow.q.setFromEuler(tmpE);
   } else if (!focused) {
-    if (!turning) { orbit.th += orbit.vel * dt; orbit.vel *= Math.pow(0.04, dt); if (Math.abs(orbit.vel) < 0.002) orbit.vel = 0; }
-    if (turnHold) orbit.th += turnHold * 1.1 * dt;
+    if (!turning) { orbit.th += orbit.vel * dt; orbit.vel *= Math.pow(0.15, dt); if (Math.abs(orbit.vel) < 0.002) orbit.vel = 0; }
+    if (turnHold) orbit.th += turnHold * 0.5 * dt;
+    if (gyroYaw) { orbit.th += gyroYaw; gyroYaw = 0; }
     const tp = orbitPos(orbit.th); const right = new THREE.Vector3(Math.cos(orbit.th), 0, -Math.sin(orbit.th));
     tp.addScaledVector(right, px * 14).add(new THREE.Vector3(0, -py * 6, 0));
-    camNow.p.lerp(tp, STILL ? 1 : 0.16);
-    camNow.q.setFromEuler(orbitEuler(orbit.th, -3 - py * 2.5, -px * 4));
+    camNow.p.lerp(tp, STILL ? 1 : 0.09);
+    camNow.q.setFromEuler(orbitEuler(orbit.th, -3 - py * 2.5 + gyroPitch / D2R, -px * 4));
   } else {
     // focused: a gentle breathing parallax so close-ups aren't frozen
     const pg = PAGES[focused]; const base = new THREE.Vector3(...pg.cam); const bq = qFromEuler(aim(pg.cam, pg.tgt));
@@ -453,6 +544,10 @@ function tick(now) {
   if (STILL && Q.has('cam')) { const c = Q.get('cam').split(',').map(Number), g = Q.get('tgt').split(',').map(Number); camNow.p.set(...c); camNow.q.copy(qFromEuler(aim(c, g))); }
   else if (STILL && STILL !== 'landing' && PAGES[STILL]) { const pg = PAGES[STILL]; camNow.p.set(...pg.cam); camNow.q.copy(qFromEuler(aim(pg.cam, pg.tgt))); }
   camera.position.copy(camNow.p); camera.quaternion.copy(camNow.q);
+  zoom.amt += (zoom.target - zoom.amt) * Math.min(1, dt * 6);
+  if (zoom.target < 0.01) { const f = 1 - Math.min(1, dt * 4); zoom.yaw *= f; zoom.pitch *= f; }
+  if (zoom.amt > 0.0005 || Math.abs(zoom.yaw) > 1e-4) { const w = Math.min(1, zoom.amt * 3 + 0.0001); tmpQ.setFromEuler(new THREE.Euler(zoom.pitch * w, zoom.yaw * w, 0, 'YXZ')); camera.quaternion.multiply(tmpQ); }
+  const fz = baseFov * (1 - 0.72 * zoom.amt); if (Math.abs(camera.fov - fz) > 0.01) { camera.fov = fz; camera.updateProjectionMatrix(); }
   // camera acceleration -> pseudo-force on hanging things
   const v = camera.position.clone().sub(prevCam).divideScalar(Math.max(dt, 1e-3)); camAcc.copy(v).sub(camVel).divideScalar(Math.max(dt, 1e-3)); camVel.copy(v); prevCam.copy(camera.position);
   const wind = STILL ? new THREE.Vector3() : camAcc.clone().multiplyScalar(-0.02).clampLength(0, 60);
@@ -479,6 +574,8 @@ function tick(now) {
     desk.monitors.term.draw(t);
   }
   updateHots();
+  if (envAnim) { const q = clamp01((now - envAnim.s) / envAnim.dur); envHour = envAnim.h0 + envAnim.d * ease(q); applyEnv(computeEnv(envHour)); if (q >= 1) envAnim = null; }
+  else if (preview < 0 && fixedHour === null && now - lastClock > 30000) { lastClock = now; envHour = localHour(); applyEnv(computeEnv(envHour)); updateClock(); }
   $('turns').classList.toggle('hide', !!focused || !!glide);
   shaftMat.uniforms.uTime.value = t; dust.uniforms.uTime.value = t; finish.uniforms.uTime.value = t;
   if ((frame++ % 3) === 0) renderer.shadowMap.needsUpdate = true;
