@@ -1,0 +1,398 @@
+// Night loft — Three.js rebuild of the Spline scene, with physics, gyro and silhouette highlights.
+import * as THREE from 'three';
+import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
+import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
+import { OutlinePass } from 'three/examples/jsm/postprocessing/OutlinePass.js';
+import { GTAOPass } from 'three/examples/jsm/postprocessing/GTAOPass.js';
+import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
+import { ShaderPass } from 'three/examples/jsm/postprocessing/ShaderPass.js';
+import { SMAAPass } from 'three/examples/jsm/postprocessing/SMAAPass.js';
+import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
+import { RectAreaLightUniformsLib } from 'three/examples/jsm/lights/RectAreaLightUniformsLib.js';
+import { std, phys, emis, D2R } from './util.js';
+import * as T from './tex.js';
+import { buildRoom, buildCity } from './room.js';
+import { buildDesk } from './desk.js';
+import { buildShelf, pageTex } from './shelf.js';
+import { buildMisc } from './misc.js';
+import { Lanyard } from './lanyard.js';
+import { PAGES, ALIAS, BOOKS as BOOK_HTML, MEDALS as MEDAL_HTML } from './content.js';
+
+const Q = new URLSearchParams(location.search);
+const LOW = Q.has('low') || matchMedia('(pointer: coarse)').matches;
+const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const STILL = Q.get('pose'); // ?pose=landing|ID Lanyard|... renders a still for checks
+
+// ---------- renderer ----------
+const canvas = document.getElementById('gl');
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance', preserveDrawingBuffer: !!STILL });
+renderer.setPixelRatio(Math.min(devicePixelRatio, LOW ? 1.5 : 2));
+renderer.setSize(innerWidth, innerHeight);
+renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.2;
+renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+RectAreaLightUniformsLib.init();
+
+const scene = new THREE.Scene();
+scene.fog = new THREE.FogExp2(0x070912, 0.00055);
+const pmrem = new THREE.PMREMGenerator(renderer);
+scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture; scene.environmentIntensity = 0.12;
+
+const camera = new THREE.PerspectiveCamera(45, innerWidth / innerHeight, 1, 4000);
+camera.rotation.order = 'XYZ';
+
+// shared materials
+const M = {
+  steelDark: std(0x1a1b1e, { metalness: 0.75, roughness: 0.42 }),
+  steelBlack: std(0x111214, { metalness: 0.6, roughness: 0.45 }),
+  chrome: std(0xd6d9de, { metalness: 1, roughness: 0.15 }),
+  alu: std(0xb9bcc2, { metalness: 0.95, roughness: 0.3 }),
+  brass: std(0xc59a4a, { metalness: 1, roughness: 0.3 })
+};
+
+// ---------- build the loft ----------
+const room = buildRoom(scene, M);
+const city = buildCity(scene, M);
+const desk = buildDesk(scene, M);
+const shelf = buildShelf(scene, M);
+const misc = buildMisc(scene, M);
+const lanyard = new Lanyard(scene, desk.lamp.anchor);
+
+// ---------- lights ----------
+const hemi = new THREE.HemisphereLight(0x3a4a78, 0x1a120c, 0.75); scene.add(hemi);
+const moon = new THREE.DirectionalLight(0x9fb6ff, 1.7);
+moon.position.set(350, 420, -650); moon.target.position.set(60, 0, 20); scene.add(moon, moon.target);
+moon.castShadow = true; moon.shadow.mapSize.set(LOW ? 1024 : 2048, LOW ? 1024 : 2048);
+Object.assign(moon.shadow.camera, { left: -360, right: 360, top: 360, bottom: -360, near: 300, far: 1600 }); moon.shadow.bias = -0.0006; moon.shadow.normalBias = 0.6;
+const windowFill = new THREE.RectAreaLight(0x6f86c8, 0.7, 225, 360); windowFill.position.set(152.5, 200, -174); windowFill.lookAt(152.5, 150, 100); scene.add(windowFill);
+const neonLight = new THREE.PointLight(0xff2a22, 0, 260, 1.5); neonLight.position.set(2, 192, -160); scene.add(neonLight);
+const mezzLight = new THREE.PointLight(0xffc48a, 0, 320, 1.6); mezzLight.position.set(-210, 222, -152); scene.add(mezzLight);
+const rackLight = new THREE.PointLight(0x48ff9a, 0, 90, 1.8); rackLight.position.set(-12, 50, -128); scene.add(rackLight);
+const benchLight = misc.pendants[2].light;
+const sconces = [[-223, 118, 40], [-223, 118, 175]].map(([x, y, z]) => {
+  const g = new THREE.Group(); g.position.set(x, y, z); scene.add(g);
+  const blk = std(0x151517, { metalness: 0.6, roughness: 0.4 });
+  const plate = new THREE.Mesh(new THREE.CylinderGeometry(3.2, 3.2, 1, 24), blk); plate.rotation.z = Math.PI / 2; g.add(plate);
+  const arm = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.5, 6, 10), blk); arm.rotation.z = Math.PI / 2; arm.position.x = 3.5; g.add(arm);
+  const bulb = new THREE.Mesh(new THREE.SphereGeometry(2.2, 20, 14), new THREE.MeshStandardMaterial({ color: 0x000000, emissive: 0xffc890, emissiveIntensity: 3 })); bulb.position.set(7, 0, 0); g.add(bulb);
+  for (let i = 0; i < 6; i++) { const r = new THREE.Mesh(new THREE.TorusGeometry(3.2, 0.18, 6, 24, Math.PI), blk); r.position.set(7, 0, 0); r.rotation.set(0, i / 6 * Math.PI, 0); g.add(r); }
+  const cage = new THREE.Mesh(new THREE.TorusGeometry(3.2, 0.2, 6, 24), blk); cage.position.set(7, 0, 0); cage.rotation.y = Math.PI / 2; g.add(cage);
+  const l = new THREE.PointLight(0xffb070, 0, 300, 1.6); l.position.set(10, 0, 0); g.add(l);
+  return { g, bulb, l };
+});
+
+// ---------- atmosphere: moonbeam shafts + dust ----------
+const shaftMat = new THREE.ShaderMaterial({
+  transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
+  uniforms: { uOn: { value: 0 }, uTime: { value: 0 } },
+  vertexShader: 'varying float vT; varying vec2 vU; void main(){ vT = uv.y; vU = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.); }',
+  fragmentShader: 'uniform float uOn; uniform float uTime; varying float vT; varying vec2 vU; void main(){ float a = (1.0 - vT) * smoothstep(0.0, 0.12, vT) * 0.05; a *= 0.75 + 0.25 * sin(vU.x * 40.0 + uTime * 0.3); gl_FragColor = vec4(vec3(0.62,0.72,1.0) * a * uOn, 1.0); }'
+});
+{
+  const dir = new THREE.Vector3(60, 0, 20).sub(moon.position).normalize();
+  const L = 420; const pts = [[40, 380], [265, 380], [265, 20], [40, 20]];
+  for (let k = 0; k < 4; k++) {
+    const g = new THREE.BufferGeometry(); const a = pts[k], b = pts[(k + 1) % 4];
+    const A = new THREE.Vector3(a[0], a[1], -176), B = new THREE.Vector3(b[0], b[1], -176);
+    const v = [A, B, B.clone().addScaledVector(dir, L), A.clone().addScaledVector(dir, L)];
+    g.setAttribute('position', new THREE.Float32BufferAttribute(v.flatMap(p => p.toArray()), 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute([0, 0, 1, 0, 1, 1, 0, 1], 2)); g.setIndex([0, 1, 2, 0, 2, 3]);
+    const m = new THREE.Mesh(g, shaftMat); m.frustumCulled = false; m.renderOrder = 5; scene.add(m);
+  }
+}
+const dust = (() => {
+  const n = LOW ? 260 : 600; const g = new THREE.BufferGeometry(); const p = new Float32Array(n * 3); const sd = new Float32Array(n);
+  for (let i = 0; i < n; i++) { p.set([T.rr(-200, 280), T.rr(5, 300), T.rr(-170, 200)], i * 3); sd[i] = T.rand() * 100; }
+  g.setAttribute('position', new THREE.BufferAttribute(p, 3)); g.setAttribute('seed', new THREE.BufferAttribute(sd, 1));
+  const mat = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { uTime: { value: 0 }, uOn: { value: 0 }, uPx: { value: renderer.getPixelRatio() } },
+    vertexShader: 'attribute float seed; uniform float uTime; uniform float uPx; varying float vA; void main(){ vec3 p = position; p.x += sin(uTime*0.07 + seed)*6.0; p.y += sin(uTime*0.05 + seed*1.7)*8.0; p.z += cos(uTime*0.06 + seed*0.7)*6.0; vec4 mv = modelViewMatrix * vec4(p,1.); gl_Position = projectionMatrix * mv; gl_PointSize = uPx * 90.0 / -mv.z; vA = 0.35 + 0.65 * fract(seed*13.37); }',
+    fragmentShader: 'uniform float uOn; varying float vA; void main(){ float d = length(gl_PointCoord - 0.5); float a = smoothstep(0.5, 0.0, d) * 0.22 * vA * uOn; gl_FragColor = vec4(vec3(1.0,0.92,0.82)*a, 1.0); }' });
+  const pts = new THREE.Points(g, mat); pts.frustumCulled = false; scene.add(pts); return mat;
+})();
+
+// ---------- post-processing ----------
+const composer = new EffectComposer(renderer, new THREE.WebGLRenderTarget(innerWidth, innerHeight, { type: THREE.HalfFloatType, samples: 0 }));
+composer.setPixelRatio(renderer.getPixelRatio());
+composer.addPass(new RenderPass(scene, camera));
+let gtao = null;
+if (!LOW) { gtao = new GTAOPass(scene, camera, innerWidth, innerHeight); gtao.updateGtaoMaterial({ radius: 6, distanceExponent: 1.4, thickness: 2, scale: 1.2, samples: 12 }); gtao.blendIntensity = 0.85; composer.addPass(gtao); }
+const outline = new OutlinePass(new THREE.Vector2(innerWidth, innerHeight), scene, camera);
+Object.assign(outline, { edgeStrength: 5, edgeGlow: 0.9, edgeThickness: 1.6, pulsePeriod: 2.4 }); outline.visibleEdgeColor.set(0xffb070); outline.hiddenEdgeColor.set(0x6b3a10);
+composer.addPass(outline);
+const bloom = new UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), 0.7, 0.55, 0.9); composer.addPass(bloom);
+composer.addPass(new OutputPass());
+const finish = new ShaderPass({ uniforms: { tDiffuse: { value: null }, uTime: { value: 0 }, uRes: { value: new THREE.Vector2(innerWidth, innerHeight) } },
+  vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.); }',
+  fragmentShader: `uniform sampler2D tDiffuse; uniform float uTime; uniform vec2 uRes; varying vec2 vUv;
+    float h(vec2 p){ return fract(sin(dot(p, vec2(12.9898,78.233))) * 43758.5453); }
+    void main(){ vec2 c = vUv - 0.5; float r = dot(c,c);
+      vec2 off = c * r * 0.006; vec3 col = vec3(texture2D(tDiffuse, vUv + off).r, texture2D(tDiffuse, vUv).g, texture2D(tDiffuse, vUv - off).b);
+      col *= 1.0 - smoothstep(0.18, 0.75, r) * 0.55;
+      col += (h(vUv * uRes + fract(uTime) * 100.0) - 0.5) * 0.035;
+      gl_FragColor = vec4(col, 1.0); }` });
+composer.addPass(finish);
+if (!LOW) composer.addPass(new SMAAPass(innerWidth * renderer.getPixelRatio(), innerHeight * renderer.getPixelRatio()));
+
+// ---------- intro light sequence (same timings as the Spline script) ----------
+const emitters = [];
+const E = (obj, target, kind = 'emissive') => { if (!obj) return null; const e = { obj, target, kind, v: 0 }; emitters.push(e); return e; };
+const setLevel = (e, v) => { e.v = v; const o = e.obj; if (e.kind === 'light') o.intensity = e.target * v; else if (e.kind === 'emissive') { o.traverse?.(m => { if (m.material && m.material.emissiveIntensity !== undefined) { m.material.userData.base ??= m.material.emissiveIntensity; m.material.emissiveIntensity = m.material.userData.base * v; } }); } else if (e.kind === 'uniform') o.value = e.target * v; else if (e.kind === 'visible') o.visible = v > 0.5; };
+const seq = [];
+const at = (t, list, flick) => seq.push({ t, list: list.filter(Boolean), flick });
+const pend = misc.pendants;
+at(0.6, [E(pend[1].light, 5200, 'light'), E(pend[1].bulb, 1), E(pend[1].fil, 1, 'visible')], true);
+at(0.95, [E(pend[2].light, 5600, 'light'), E(pend[2].bulb, 1), E(pend[2].fil, 1, 'visible')], true);
+at(1.3, [E(pend[0].light, 5200, 'light'), E(pend[0].bulb, 1), E(pend[0].fil, 1, 'visible')], true);
+at(1.8, [E(desk.lamp.light, 2400, 'light'), E(desk.lamp.bulb, 1)], true);
+at(2.1, [E(desk.monitors.group, 1), E(desk.monitors.area, 2.2, 'light')], false);
+at(2.9, [E(misc.neon.group, 1), E(neonLight, 1800, 'light')], true);
+at(3.4, [E(misc.mezzLamp.group, 1), E(mezzLight, 4200, 'light')], true);
+at(1.55, sconces.flatMap(s => [E(s.bulb, 1), E(s.l, 2600, 'light')]), true);
+at(3.5, [E(desk.rack.leds, 1, 'visible'), E(rackLight, 260, 'light')], false);
+at(3.2, [...shelf.strips.flatMap(s => [E(s.d, 1), E(s.ra, 17, 'light')]), E(misc.research.bar, 1), E(misc.research.benchArea, 120, 'light'), E(misc.research.picLight, 1400, 'light'), E(misc.research.picBar, 1)], true);
+at(3.7, [...misc.research.leds.map(l => E(l, 1)), ...shelf.gLeds.map(l => E(l, 1))], false);
+at(0.2, [E(shaftMat.uniforms.uOn, 1, 'uniform'), E(dust.uniforms.uOn, 1, 'uniform')], false);
+emitters.forEach(e => setLevel(e, 0));
+
+// ---------- camera choreography ----------
+const BASE = { p: new THREE.Vector3(175, 105, 250), r: new THREE.Euler(-3 * D2R, 27 * D2R, 0) };
+const START = new THREE.Vector3(175, 140, 262);
+const ease = (p) => p < .5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2;
+const clamp01 = (x) => Math.min(1, Math.max(0, x));
+function aim(p, t) { const m = new THREE.Matrix4().lookAt(new THREE.Vector3(...p), new THREE.Vector3(...t), new THREE.Vector3(0, 1, 0)); return new THREE.Euler().setFromRotationMatrix(m, 'XYZ'); }
+function fitFov() { const a = innerWidth / innerHeight; camera.fov = a < 1.3 ? Math.min(78, 2 * Math.atan(Math.tan(22.5 * D2R) * 1.3 / a) / D2R) : 45; camera.aspect = a; camera.updateProjectionMatrix(); }
+fitFov();
+
+let mx = 0, my = 0, px = 0, py = 0;
+let t0 = performance.now(), skipped = RM || !!STILL, introDone = false;
+let glide = null, focused = null;
+const camNow = { p: START.clone(), q: new THREE.Quaternion().setFromEuler(BASE.r) };
+const prevCam = new THREE.Vector3(), camVel = new THREE.Vector3(), camAcc = new THREE.Vector3();
+
+function glideTo(pos, quat, done, dur = 1400) { glide = { s: performance.now(), d: dur, p0: camNow.p.clone(), q0: camNow.q.clone(), p1: pos.clone(), q1: quat.clone(), done }; }
+const qFromEuler = (e) => new THREE.Quaternion().setFromEuler(e);
+
+// ---------- UI ----------
+const $ = (id) => document.getElementById(id);
+const card = $('card'), tag2 = $('tag2'), hint = $('hint');
+let tagTimer = 0;
+function tag(text) { tag2.textContent = text; tag2.classList.add('on'); clearTimeout(tagTimer); tagTimer = setTimeout(() => tag2.classList.remove('on'), 1600); }
+function showCard(html) {
+  card.innerHTML = html; card.classList.add('on'); card.scrollTop = 0;
+  card.querySelectorAll('[data-back]').forEach(b => b.onclick = backToLoft);
+  card.querySelectorAll('[data-put]').forEach(b => b.onclick = () => putBack(() => showCard(PAGES.Shelving.html)));
+  card.querySelectorAll('[data-work]').forEach(b => b.onclick = () => showCard(PAGES.Shelving.html));
+}
+$('skip').onclick = () => { skipped = true; };
+if (matchMedia('(pointer: coarse)').matches) hint.textContent = 'Drag or tilt to look around. Tap an object to open it.';
+const doneUI = () => { $('me').classList.add('on'); hint.classList.add('on'); $('skip').classList.add('off'); };
+
+// ---------- interaction targets ----------
+const KEY = {
+  'Monitors': [desk.monitors.group, desk.keyboard],
+  'Shelving': [shelf.group, ...Object.values(shelf.books).map(b => b.group), ...shelf.medals.map(m => m.pivot), shelf.trophy],
+  'Research Zone': [misc.research.zone, misc.research.drone],
+  'ID Lanyard': [lanyard.group],
+  'Telescope': [misc.telescope]
+};
+const pickables = [];
+Object.entries(KEY).forEach(([k, list]) => list.forEach(o => { o.userData.key = k; o.traverse(m => { if (m.isMesh || m.isInstancedMesh) pickables.push(m); }); }));
+Object.entries(shelf.books).forEach(([n, b]) => b.group.userData.book = n);
+shelf.medals.forEach(m => m.pivot.userData.medal = m.name);
+shelf.trophy.userData.medal = 'Trophy';
+const raycaster = new THREE.Raycaster(); const ndc = new THREE.Vector2();
+// generous invisible hit volumes so the landing view never has dead gaps between parts
+const proxyMat = new THREE.MeshBasicMaterial({ visible: false });
+const proxies = [
+  ['Shelving', [-130, 70, -160], [190, 142, 26]], ['Monitors', [102, 58, -158], [86, 34, 14]], ['Research Zone', [272, 92, -20], [44, 120, 130]],
+  ['ID Lanyard', [54.2, 52, -157.2], [9, 25, 7]], ['Telescope', [-72, 182, -102], [56, 72, 34]]
+].map(([k, p, s]) => { const m = new THREE.Mesh(new THREE.BoxGeometry(...s), proxyMat); m.position.set(...p); m.userData.key = k; scene.add(m); return m; });
+function pick(cx, cy) {
+  ndc.set(cx / innerWidth * 2 - 1, -(cy / innerHeight) * 2 + 1); raycaster.setFromCamera(ndc, camera);
+  let hit = raycaster.intersectObjects(pickables, false)[0];
+  if (!hit && !focused) hit = raycaster.intersectObjects(proxies, false)[0];
+  if (!hit) return null;
+  let o = hit.object, key = null, book = null, medal = null;
+  while (o) { if (o.userData.book && !book) book = o.userData.book; if (o.userData.medal && !medal) medal = o.userData.medal; if (o.userData.key) { key = o.userData.key; break; } o = o.parent; }
+  return key ? { key, book, medal, point: hit.point, object: hit.object } : null;
+}
+const outlineFor = (h) => {
+  if (!h) return [];
+  if (focused === 'Shelving') { if (h.book) return [shelf.books[h.book].group]; if (h.medal === 'Trophy') return [shelf.trophy]; if (h.medal) return [shelf.medals.find(m => m.name === h.medal).pivot]; return []; }
+  if (focused) return [];
+  return KEY[h.key];
+};
+
+// ---------- books ----------
+const books = shelf.books; const BY = 111.5, BZ = -162.77;
+Object.values(books).forEach(b => { b.first.material.map = pageTex(pageLines(b.data.name), b.data.title); b.first.material.needsUpdate = true; b.state = { p: b.home.clone(), r: new THREE.Euler(), open: 0 }; });
+function pageLines(n) { const tmp = document.createElement('div'); tmp.innerHTML = BOOK_HTML[n].html; const ps = [...tmp.querySelectorAll('p:not(.k), li')].map(e => e.textContent).filter(Boolean); return ps.slice(0, 4); }
+const tweens = new Map();
+function tween(n, p, r, open, dur, done) { const b = books[n]; tweens.set(n, { s: performance.now(), d: dur, p0: b.state.p.clone(), r0: b.state.r.clone(), o0: b.state.open, p1: p, r1: r, o1: open, done }); }
+let openBook = null, busy = false, hoverBook = null, hoverTimer = 0;
+const home = (n) => books[n].home.clone();
+function pullOut(n) {
+  if (busy) return;
+  const go = () => {
+    busy = true; openBook = n; card.classList.remove('on');
+    const b = books[n]; const x0 = b.home.x;
+    const front = new THREE.Vector3(camera.position.x - 16, 97, -14);
+    tween(n, new THREE.Vector3(x0, BY + 3, BZ + 20), new THREE.Euler(), 0, 520, () => {
+      tween(n, front, new THREE.Euler(-6 * D2R, -64 * D2R, 2 * D2R), 0, 900, () => {
+        tween(n, front, new THREE.Euler(-6 * D2R, -64 * D2R, 2 * D2R), 1, 650, () => { busy = false; showCard(BOOK_HTML[n].html); });
+      });
+    });
+  };
+  if (openBook && openBook !== n) putBack(go); else if (!openBook) go();
+}
+function putBack(done) {
+  const n = openBook; if (!n) { done && done(); return; }
+  busy = true; card.classList.remove('on'); const b = books[n];
+  tween(n, b.state.p.clone(), b.state.r.clone(), 0, 420, () => tween(n, new THREE.Vector3(b.home.x, BY + 3, BZ + 20), new THREE.Euler(), 0, 760, () => tween(n, home(n), new THREE.Euler(), 0, 420, () => { busy = false; openBook = null; done && done(); })));
+}
+function hoverLift(n) {
+  if (openBook === n || busy) return;
+  if (hoverBook && hoverBook !== n && hoverBook !== openBook) tween(hoverBook, home(hoverBook), new THREE.Euler(), 0, 220);
+  hoverBook = n; tween(n, new THREE.Vector3(books[n].home.x, BY + 3.5, BZ + 2), new THREE.Euler(0, 0, 0), 0, 220);
+}
+function hoverDrop() { if (hoverBook && hoverBook !== openBook && !busy) tween(hoverBook, home(hoverBook), new THREE.Euler(), 0, 260); hoverBook = null; }
+
+// ---------- pages ----------
+function openPage(key) {
+  const pg = PAGES[key]; if (!pg || focused || glide || !introDone) return;
+  focused = key; tag2.classList.remove('on'); hint.classList.remove('on'); outline.selectedObjects = [];
+  if (key === 'ID Lanyard') lanyard.impulse(new THREE.Vector3(0, 0, 60));
+  glideTo(new THREE.Vector3(...pg.cam), qFromEuler(aim(pg.cam, pg.tgt)), () => showCard(pg.html));
+}
+function backToLoft() {
+  const leave = () => { card.classList.remove('on'); glideTo(BASE.p, qFromEuler(BASE.r), () => { focused = null; }); };
+  if (openBook) putBack(leave); else leave();
+}
+addEventListener('keydown', (e) => { if (e.key !== 'Escape' || !focused || glide || busy) return; if (openBook) putBack(() => showCard(PAGES.Shelving.html)); else backToLoft(); });
+
+// ---------- pointer ----------
+let hovered = null, downAt = null, dragging = false;
+addEventListener('pointermove', (e) => {
+  mx = e.clientX / innerWidth * 2 - 1; my = e.clientY / innerHeight * 2 - 1;
+  if (dragging) { dragTo(e.clientX, e.clientY); return; }
+  if (!introDone || glide || e.pointerType === 'touch') return;
+  const h = pick(e.clientX, e.clientY);
+  const sig = h ? (focused === 'Shelving' ? (h.book || h.medal || '') : (focused ? '' : h.key)) : '';
+  if (Q.has('debug')) console.log('hover', sig, hovered && hovered.sig, h && h.key);
+  if (sig !== (hovered?.sig || '')) {
+    hovered = h ? { ...h, sig } : null; outline.selectedObjects = outlineFor(h).filter(Boolean);
+    canvas.style.cursor = sig ? 'pointer' : (focused === 'ID Lanyard' && h?.key === 'ID Lanyard' ? 'grab' : 'default');
+    if (focused === 'Shelving') { if (h?.book) { hoverLift(h.book); if (openBook !== h.book) tag(BOOK_HTML[h.book].label + ' · click to pull out'); } else hoverDrop(); if (h?.medal) { tag(MEDAL_HTML[h.medal].label + ' · click to see the win'); kickMedal(h.medal, 0.6); } }
+    else if (!focused && h) { tag(PAGES[h.key].label + ' · click to open'); if (h.key === 'ID Lanyard') lanyard.impulse(new THREE.Vector3(T.rr(-30, 30), 0, 25)); }
+  }
+});
+canvas.addEventListener('pointerdown', (e) => {
+  downAt = { x: e.clientX, y: e.clientY, t: performance.now() };
+  if (focused === 'ID Lanyard' && !glide) { const h = pick(e.clientX, e.clientY); if (h && h.key === 'ID Lanyard') { dragging = true; canvas.setPointerCapture(e.pointerId); canvas.style.cursor = 'grabbing'; dragTo(e.clientX, e.clientY); } }
+});
+addEventListener('pointerup', (e) => {
+  if (dragging) { dragging = false; lanyard.grab = null; canvas.style.cursor = 'grab'; return; }
+  if (!downAt || Math.hypot(e.clientX - downAt.x, e.clientY - downAt.y) > 8) { downAt = null; return; }
+  downAt = null; if (!introDone || glide || e.target !== canvas) return;
+  const h = pick(e.clientX, e.clientY); if (Q.has('debug')) console.log('click', h && h.key, h && h.book, h && h.medal, focused); if (!h) return;
+  if (focused === 'Shelving') {
+    if (h.book) { if (openBook === h.book) putBack(() => showCard(PAGES.Shelving.html)); else pullOut(h.book); }
+    else if (h.medal) { kickMedal(h.medal, 2.2); putBack(() => showCard(MEDAL_HTML[h.medal].html)); }
+    return;
+  }
+  if (focused === 'ID Lanyard' && h.key === 'ID Lanyard') { lanyard.impulse(new THREE.Vector3(T.rr(-40, 40), 30, 80)); return; }
+  if (focused) return;
+  openPage(h.key);
+});
+const dragPlane = new THREE.Plane(); const dragHit = new THREE.Vector3();
+function dragTo(cx, cy) {
+  ndc.set(cx / innerWidth * 2 - 1, -(cy / innerHeight) * 2 + 1); raycaster.setFromCamera(ndc, camera);
+  const c = lanyard.P[lanyard.iB].p; dragPlane.setFromNormalAndCoplanarPoint(camera.getWorldDirection(new THREE.Vector3()).negate(), c);
+  if (raycaster.ray.intersectPlane(dragPlane, dragHit)) lanyard.grab = { i: lanyard.iB, target: dragHit.clone() };
+}
+
+// medals: damped pendulums (x = toward camera, z = sideways)
+function kickMedal(name, s) { const m = shelf.medals.find(m => m.name === name); if (m) { m.vel.x += T.rr(-1, 1) * s; m.vel.y += T.rr(0.4, 1) * s; } }
+
+// ---------- phone / iPad: gyro with drag fallback ----------
+const coarse = matchMedia('(pointer: coarse)').matches;
+const motionBtn = $('motion'); const clampU = (v) => Math.max(-1, Math.min(1, v));
+const gravityTilt = new THREE.Vector3();
+if (coarse) {
+  setTimeout(() => motionBtn.classList.add('on'), 4800);
+  motionBtn.onclick = async () => {
+    try {
+      if (typeof DeviceOrientationEvent !== 'undefined' && typeof DeviceOrientationEvent.requestPermission === 'function') { const r = await DeviceOrientationEvent.requestPermission(); if (r !== 'granted') throw new Error('denied'); }
+      let b0 = null, got = false;
+      addEventListener('deviceorientation', (ev) => { if (ev.gamma == null || ev.beta == null) return; got = true; if (b0 === null) b0 = ev.beta; mx = clampU(ev.gamma / 22); my = clampU((ev.beta - b0) / 22); gravityTilt.set(clampU(ev.gamma / 45), 0, clampU((ev.beta - b0) / 45)); });
+      motionBtn.textContent = 'Tilt to look around';
+      setTimeout(() => { if (!got) motionBtn.textContent = 'Drag to look around'; setTimeout(() => motionBtn.classList.remove('on'), 1800); }, 1500);
+    } catch (err) { motionBtn.textContent = 'Drag to look around'; setTimeout(() => motionBtn.classList.remove('on'), 2200); }
+  };
+}
+let sx = 0, sy = 0, m0x = 0, m0y = 0;
+addEventListener('touchstart', (e) => { const t = e.touches[0]; if (!t) return; sx = t.clientX; sy = t.clientY; m0x = mx; m0y = my; }, { passive: true });
+addEventListener('touchmove', (e) => { const t = e.touches[0]; if (!t || dragging) return; mx = clampU(m0x + (t.clientX - sx) / 160); my = clampU(m0y + (t.clientY - sy) / 160); }, { passive: true });
+
+// ---------- resize ----------
+addEventListener('resize', () => { fitFov(); renderer.setSize(innerWidth, innerHeight); composer.setSize(innerWidth, innerHeight); outline.setSize(innerWidth, innerHeight); finish.uniforms.uRes.value.set(innerWidth, innerHeight); });
+
+// ---------- loop ----------
+let last = performance.now();
+const tmpE = new THREE.Euler(), tmpQ = new THREE.Quaternion();
+function tick(now) {
+  const dt = Math.min(0.05, (now - last) / 1000); last = now;
+  let t = (now - t0) / 1000;
+  if (skipped && !introDone) { t0 = now - 6000; t = 6; }
+  if (!introDone) {
+    for (const s of seq) { const d = t - s.t; const on = d >= 0.55 || (d >= 0 && (!s.flick || Math.sin(d * 55) > 0.15)); const lvl = d < 0 ? 0 : on ? (d >= 0.55 ? 1 : 0.85) : 0.05; s.list.forEach(e => setLevel(e, lvl)); }
+    if (t > 3.9) doneUI(); if (t > 4.6) introDone = true;
+  }
+  // camera
+  const e = ease(clamp01(t / 4.4)); px += (mx - px) * 0.05; py += (my - py) * 0.05; const k = introDone ? 1 : e;
+  if (glide) {
+    const q = clamp01((now - glide.s) / glide.d), k2 = ease(q);
+    camNow.p.lerpVectors(glide.p0, glide.p1, k2); camNow.q.slerpQuaternions(glide.q0, glide.q1, k2);
+    if (q >= 1) { const d = glide.done; glide = null; d && d(); }
+  } else if (!focused) {
+    camNow.p.set(START.x + (BASE.p.x - START.x) * e + px * 14 * k, START.y + (BASE.p.y - START.y) * e - py * 6 * k, START.z + (BASE.p.z - START.z) * e);
+    tmpE.set(BASE.r.x - py * 2.5 * k * D2R, BASE.r.y - px * 4 * k * D2R, 0, 'XYZ'); camNow.q.setFromEuler(tmpE);
+  } else {
+    // focused: a gentle breathing parallax so close-ups aren't frozen
+    const pg = PAGES[focused]; const base = new THREE.Vector3(...pg.cam); const bq = qFromEuler(aim(pg.cam, pg.tgt));
+    camNow.p.lerp(base.clone().add(new THREE.Vector3(px * 2.5, -py * 1.5, 0)), 0.08);
+    tmpQ.setFromEuler(new THREE.Euler(-py * 0.8 * D2R, -px * 1.2 * D2R, 0)); camNow.q.slerp(bq.clone().multiply(tmpQ), 0.08);
+  }
+  if (STILL && STILL !== 'landing' && PAGES[STILL]) { const pg = PAGES[STILL]; camNow.p.set(...pg.cam); camNow.q.copy(qFromEuler(aim(pg.cam, pg.tgt))); }
+  camera.position.copy(camNow.p); camera.quaternion.copy(camNow.q);
+  // camera acceleration -> pseudo-force on hanging things
+  const v = camera.position.clone().sub(prevCam).divideScalar(Math.max(dt, 1e-3)); camAcc.copy(v).sub(camVel).divideScalar(Math.max(dt, 1e-3)); camVel.copy(v); prevCam.copy(camera.position);
+  const wind = STILL ? new THREE.Vector3() : camAcc.clone().multiplyScalar(-0.02).clampLength(0, 60);
+
+  // physics
+  lanyard.wind.add(wind.clone().multiplyScalar(0.5)).add(new THREE.Vector3(Math.sin(t * 0.7) * 6, 0, Math.sin(t * 0.43) * 5));
+  lanyard.gravity.set(gravityTilt.x * 160, -490, gravityTilt.z * 160);
+  lanyard.step(dt);
+  for (const m of shelf.medals) { const acc = new THREE.Vector2(-m.ang.x * 38 - m.vel.x * 2.4 + wind.x * 0.004 + gravityTilt.x * 2, -m.ang.y * 38 - m.vel.y * 2.4 - wind.z * 0.004); m.vel.addScaledVector(acc, dt); m.ang.addScaledVector(m.vel, dt); m.ang.y = Math.max(m.ang.y, -0.05); m.pivot.rotation.set(m.ang.y, 0, m.ang.x); }
+  for (const p of misc.pendants) { const g = 490 / p.len; const acc = new THREE.Vector2(-p.ang.x * g - p.vel.x * 0.5 + Math.sin(t * 0.3 + p.len) * 0.0015 + wind.x * 0.00004, -p.ang.y * g - p.vel.y * 0.5 + Math.cos(t * 0.27 + p.len) * 0.0015); p.vel.addScaledVector(acc, dt); p.ang.addScaledVector(p.vel, dt); p.pivot.rotation.set(p.ang.y, 0, p.ang.x); }
+  // book tweens
+  tweens.forEach((tw, n) => { const b = books[n]; const q = clamp01((now - tw.s) / tw.d), kk = ease(q); b.state.p.lerpVectors(tw.p0, tw.p1, kk); b.state.r.set(tw.r0.x + (tw.r1.x - tw.r0.x) * kk, tw.r0.y + (tw.r1.y - tw.r0.y) * kk, tw.r0.z + (tw.r1.z - tw.r0.z) * kk); b.state.open = tw.o0 + (tw.o1 - tw.o0) * kk; b.group.position.copy(b.state.p); b.group.rotation.copy(b.state.r); b.hinge.rotation.y = -b.state.open * 150 * D2R; if (q >= 1) { tweens.delete(n); tw.done && tw.done(); } });
+
+  // idle life
+  if (t > 3.5) {
+    const D = misc.research.drone; D.position.set(266, 78.68 + Math.sin(t * 1.6) * 3, -20); D.rotation.set(Math.sin(t * 0.9) * 0.03, Math.sin(t * 0.4) * 0.26, Math.cos(t * 1.1) * 0.03);
+    misc.research.rotors.forEach((r, i) => r.rotation.y += (i % 2 ? 1 : -1) * 1.1);
+    desk.figure.arms.forEach(a => { a.elbow.rotation.x = (-72 + Math.sin(t * 9 + (a.sd > 0 ? 1.7 : 0)) * 3) * D2R; a.hand.rotation.x = Math.max(0, Math.sin(t * 13 + a.sd)) * 0.12; });
+    desk.figure.head.rotation.set(Math.sin(t * 0.5) * 0.04, Math.sin(t * 0.23) * 0.08, 0);
+    desk.cat.body.scale.set(1, 1 + Math.sin(t * 1.8) * 0.045, 1 + Math.sin(t * 1.8) * 0.02);
+  }
+  if (introDone) {
+    const leds = desk.rack.leds; if (now % 250 < 20) { const c = new THREE.Color(); for (let i = 0; i < 6; i++) { const j = (Math.random() * leds.count) | 0; leds.getColorAt(j, c); c.multiplyScalar(Math.random() > 0.3 ? 1.6 : 0.3); c.r = Math.min(c.r, 1); c.g = Math.min(c.g, 1); c.b = Math.min(c.b, 1); if (c.r + c.g + c.b < 0.15) c.setHex([0x3cff7a, 0xffb03c, 0x58a6ff][j % 3]); leds.setColorAt(j, c); } leds.instanceColor.needsUpdate = true; }
+    desk.monitors.term.draw(t);
+  }
+  shaftMat.uniforms.uTime.value = t; dust.uniforms.uTime.value = t; finish.uniforms.uTime.value = t;
+  composer.render(dt);
+  requestAnimationFrame(tick);
+}
+if (STILL) { $('me').classList.add('on'); }
+requestAnimationFrame(tick);
+window.__loft = { scene, camera, renderer, PAGES, books, lanyard, pick, outline, get introDone() { return introDone; }, openPage: (k) => { introDone = true; openPage(k); }, pullOut: (n) => pullOut(n), get focused() { return focused; } };

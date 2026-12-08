@@ -12,6 +12,9 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // Night loft: standalone Three.js page with its own build (see loft/README.md).
+    "loft/**",
+    "public/loft/**",
   ]),
 ]);
 

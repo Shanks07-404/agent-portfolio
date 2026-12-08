@@ -1,0 +1,16 @@
+{
+  "name": "night-loft",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Three.js night loft landing for the portfolio. Builds to ../public/loft.",
+  "scripts": {
+    "build": "esbuild src/main.js --bundle --minify --format=iife --target=es2020 --outfile=../public/loft/app.js && cp index.html ../public/loft/index.html",
+    "dev": "esbuild src/main.js --bundle --format=iife --target=es2020 --outfile=../public/loft/app.js --watch"
+  },
+  "devDependencies": {
+    "esbuild": "0.24.0"
+  },
+  "dependencies": {
+    "three": "0.170.0"
+  }
+}
