@@ -304,7 +304,7 @@ const raycaster = new THREE.Raycaster(); const ndc = new THREE.Vector2();
 const proxyMat = new THREE.MeshBasicMaterial({ visible: false });
 const proxies = [
   ['Shelving', [-130, 70, -160], [190, 142, 26]], ['Monitors', [102, 58, -158], [86, 34, 14]], ['Research Zone', [272, 92, -20], [44, 120, 130]],
-  ['ID Lanyard', [54.2, 52, -157.2], [9, 25, 7]], ['Telescope', [-72, 182, -102], [56, 72, 34]],
+  ['ID Lanyard', [51, 50, -158], [9, 27, 7]], ['Telescope', [-72, 182, -102], [56, 72, 34]],
   ['Posters', [85, 150, 260], [360, 140, 8]], ['Door', [-140, 56, 260], [56, 114, 8]]
 ].map(([k, p, s]) => { const m = new THREE.Mesh(new THREE.BoxGeometry(...s), proxyMat); m.position.set(...p); m.userData.key = k; scene.add(m); return m; });
 function pick(cx, cy) {
@@ -484,7 +484,7 @@ function markTurned() { $('turnhint').classList.add('off'); }
 // on-screen turn buttons (hold to turn)
 [['turnL', 1], ['turnR', -1]].forEach(([id, d]) => { const b = $(id); const on = (e) => { e.preventDefault(); turnHold = d; markTurned(); }; const off = () => { turnHold = 0; }; b.addEventListener('pointerdown', on); b.addEventListener('pointerup', off); b.addEventListener('pointerleave', off); b.addEventListener('pointercancel', off); });
 // hotspots: a pulsing dot + label pinned to each object
-const ANCHORS = { 'Monitors': [99, 64, -158], 'Shelving': [-130, 104, -152], 'Research Zone': [270, 96, -24], 'ID Lanyard': [54, 49, -156.5], 'Telescope': [-62, 208, -106], 'Posters': [85, 200, 262], 'Door': [-140, 96, 262] };
+const ANCHORS = { 'Monitors': [99, 64, -158], 'Shelving': [-130, 104, -152], 'Research Zone': [270, 96, -24], 'ID Lanyard': [51, 45, -157.8], 'Telescope': [-62, 208, -106], 'Posters': [85, 200, 262], 'Door': [-140, 96, 262] };
 const hotWrap = $('hots'); const hots = Object.entries(ANCHORS).map(([key, p]) => {
   const el = document.createElement('button'); el.className = 'hot'; el.type = 'button'; el.setAttribute('aria-label', 'Open ' + PAGES[key].label);
   el.innerHTML = '<i></i><span>' + PAGES[key].label + '</span>'; el.onclick = (e) => { e.stopPropagation(); openPage(key); }; hotWrap.appendChild(el);
@@ -511,7 +511,7 @@ addEventListener('resize', () => { fitFov(); renderer.setSize(innerWidth, innerH
 let last = performance.now(), frame = 0;
 const tmpE = new THREE.Euler(), tmpQ = new THREE.Quaternion();
 function tick(now) {
-  const dt = Math.min(0.05, (now - last) / 1000); last = now;
+  const dt = Math.max(0, Math.min(0.05, (now - last) / 1000)); last = now;
   let t = (now - t0) / 1000;
   if (skipped && !introDone) { t0 = now - 6000; t = 6; }
   if (!introDone) {

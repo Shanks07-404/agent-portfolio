@@ -5,31 +5,38 @@ import * as T from './tex.js';
 
 const G = 490; // 9.8 m/s² at 50 units per metre
 
+// Monitor body the card must not pass through (AABB, with a small skin)
+const OBSTACLES = [{ min: new THREE.Vector3(55.6, 47.8, -164), max: new THREE.Vector3(114.4, 71.4, -156.75) }];
+
 export class Lanyard {
   constructor(scene, anchor) {
     this.group = group('ID Lanyard', scene);
     this.anchor = anchor.clone();
-    const N = 11; this.N = N;
-    const CW = 4.5, CH = 6.5;
-    this.CW = CW; this.CH = CH;
-    // particles: strand L (N), strand R (N), card TL, TR, B
+    const N = 12; this.N = N;
+    const CW = 4.5, CH = 6.5, RING = 2.0; // ring top sits 2.0 above the card's top edge
+    this.CW = CW; this.CH = CH; this.RING = RING;
+    // the lanyard is draped over the lamp arm: one strand in front of the arm, one behind, meeting at the ring
     const P = []; const top = anchor.clone();
-    for (let s = 0; s < 2; s++) for (let i = 0; i < N; i++) { const t = i / (N - 1); P.push({ p: new THREE.Vector3(top.x + (s ? 0.7 : -0.7) * (1 - t) + (s ? 0.35 : -0.35) * t, top.y - 12 * t, top.z + 0.2 * t), q: null, fixed: i === 0 }); }
-    const clipY = top.y - 12.4;
-    const tl = new THREE.Vector3(top.x - 0.9, clipY - 0.4, top.z + 0.2), tr = new THREE.Vector3(top.x + 0.9, clipY - 0.4, top.z + 0.2), b = new THREE.Vector3(top.x, clipY - CH - 0.6, top.z + 0.2);
-    P.push({ p: tl }, { p: tr }, { p: b });
-    P.forEach(o => { o.q = o.p.clone(); o.a = new THREE.Vector3(); });
+    const ringY = top.y - 12.2, cx = top.x, cz = top.z + 0.9;
+    for (let s = 0; s < 2; s++) for (let i = 0; i < N; i++) { const t = i / (N - 1); const z0 = s ? top.z - 0.75 : top.z + 0.75; P.push({ p: new THREE.Vector3(cx + (s ? 0.25 : -0.25) * t, top.y + 0.55 - (top.y + 0.55 - ringY - 0.35) * t, z0 + (cz - z0) * t), fixed: i === 0 }); }
+    // card frame: ring point + four corners (card plane faces +z)
+    const ring = new THREE.Vector3(cx, ringY, cz);
+    const tl = new THREE.Vector3(cx - CW / 2, ringY - RING, cz), tr = new THREE.Vector3(cx + CW / 2, ringY - RING, cz);
+    const bl = new THREE.Vector3(cx - CW / 2, ringY - RING - CH, cz), br = new THREE.Vector3(cx + CW / 2, ringY - RING - CH, cz);
+    P.push({ p: ring }, { p: tl }, { p: tr }, { p: bl }, { p: br });
+    P.forEach(o => { o.q = o.p.clone(); });
     this.P = P;
-    this.iTL = 2 * N; this.iTR = 2 * N + 1; this.iB = 2 * N + 2;
-    // constraints
+    this.iR = 2 * N; this.iTL = 2 * N + 1; this.iTR = 2 * N + 2; this.iBL = 2 * N + 3; this.iBR = 2 * N + 4; this.iB = this.iBL;
     const C = []; const link = (a, b, stiff = 1) => C.push({ a, b, d: P[a].p.distanceTo(P[b].p), k: stiff });
     for (let s = 0; s < 2; s++) for (let i = 0; i < N - 1; i++) link(s * N + i, s * N + i + 1, 1);
-    link(N - 1, this.iTL); link(2 * N - 1, this.iTR);
-    link(this.iTL, this.iTR); link(this.iTL, this.iB); link(this.iTR, this.iB);
-    // the two strands stay roughly a ribbon-width apart near the top
-    for (let i = 1; i < 4; i++) link(i, N + i, 0.3);
+    link(N - 1, this.iR); link(2 * N - 1, this.iR);
+    // rigid card: every pair of the five frame points
+    const F = [this.iR, this.iTL, this.iTR, this.iBL, this.iBR]; for (let i = 0; i < 5; i++) for (let j = i + 1; j < 5; j++) link(F[i], F[j], 1);
+    // keep the two strands a little apart near the arm (they straddle it)
+    for (let i = 1; i < 3; i++) link(i, N + i, 0.4);
     this.C = C;
     this.grab = null; this.wind = new THREE.Vector3(); this.gravity = new THREE.Vector3(0, -G, 0);
+    this.armDir = new THREE.Vector3(13, 8, 0).normalize();
 
     // ---- meshes ----
     const ribTex = T.textCanvas(64, 1024, (x, w, h) => { x.fillStyle = '#c23b2e'; x.fillRect(0, 0, w, h); x.fillStyle = 'rgba(0,0,0,.18)'; x.fillRect(0, 0, 4, h); x.fillRect(w - 4, 0, 4, h); x.save(); x.translate(w / 2 + 9, 0); x.rotate(Math.PI / 2); x.fillStyle = '#f4eedf'; x.font = '600 26px "Instrument Sans", sans-serif'; for (let y = 30; y < h; y += 230) x.fillText('VT-3 · VRUSHANK', y, 0); x.restore(); });
@@ -67,42 +74,71 @@ export class Lanyard {
     const clip = group('ID Clip', this.card, [0, 0.55, 0]);
     rbox(1.4, 1.3, 0.5, 0.2, std(0xb8bcc2, { metalness: 1, roughness: 0.25 }), { parent: clip });
     mesh(new THREE.TorusGeometry(0.45, 0.09, 8, 20), std(0xb8bcc2, { metalness: 1, roughness: 0.25 }), { p: [0, 1.0, 0], parent: clip });
+    // sewn ribbon loop through the split ring (axis along the card's x, around the ring's top wire)
+    const red = std(0xb8342a, { roughness: 0.8, side: THREE.DoubleSide });
+    const band = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.42, 1.1, 24, 1, true), red); band.rotation.z = Math.PI / 2; band.scale.set(1, 1, 1); band.position.set(0, 2.15, 0); band.scale.set(1.55, 1, 0.55); band.castShadow = true; this.card.add(band);
+    const sewn = rbox(1.15, 0.7, 0.34, 0.12, std(0x9c2a22, { roughness: 0.85 }), { p: [0, 2.75, 0], parent: this.card });
+    box(0.9, 0.05, 0.36, std(0xf4eedf, { roughness: 0.9 }), { p: [0, 2.62, 0], parent: this.card, cast: false });
+    box(0.9, 0.05, 0.36, std(0xf4eedf, { roughness: 0.9 }), { p: [0, 2.88, 0], parent: this.card, cast: false });
     this.cardMesh = cardMesh;
   }
 
   // external acceleration from camera motion (pseudo-force) and tilt (gyro)
   step(dt) {
-    const P = this.P; const h = 1 / 240; this.acc = Math.min((this.acc || 0) + dt, 1 / 15);
+    const P = this.P; const h = 1 / 240; this.acc = Math.max(0, Math.min((this.acc || 0) + Math.max(0, dt), 1 / 15));
+    const half = new THREE.Vector3();
     while (this.acc >= h) { this.acc -= h;
       for (const o of P) {
         if (o.fixed) continue;
         const v = o.p.clone().sub(o.q).multiplyScalar(0.992);
         o.q.copy(o.p); o.p.add(v).addScaledVector(this.gravity, h * h).addScaledVector(this.wind, h * h);
       }
-      if (this.grab) { const o = P[this.grab.i]; o.p.lerp(this.grab.target, 0.35); }
+      if (this.grab) { half.copy(P[this.iBR].p).sub(P[this.iBL].p).multiplyScalar(0.5); P[this.iBL].p.lerp(this.grab.target.clone().sub(half), 0.35); P[this.iBR].p.lerp(this.grab.target.clone().add(half), 0.35); }
       for (let it = 0; it < 10; it++) {
         for (const c of this.C) {
           const A = P[c.a], B = P[c.b]; const d = B.p.clone().sub(A.p); const L = d.length() || 1e-6; const diff = (L - c.d) / L * c.k;
           const wa = A.fixed ? 0 : 1, wb = B.fixed ? 0 : 1; const sum = wa + wb || 1;
           A.p.addScaledVector(d, diff * wa / sum); B.p.addScaledVector(d, -diff * wb / sum);
         }
-        for (const o of P) { if (o.fixed) continue; if (o.p.z < -158.4) o.p.z = -158.4; if (o.p.y < 38.2) o.p.y = 38.2; }
+        this.collide();
       }
     }
     this.wind.multiplyScalar(0.9);
     this.render();
   }
-  impulse(v) { const P = this.P; for (let i = 0; i < P.length; i++) { const o = P[i]; if (o.fixed) continue; const w = i >= this.iTL ? 1 : (i % this.N) / (this.N - 1); o.q.addScaledVector(v, -w / 240); } }
+  // push points out of the monitor (and keep them above the desk and in front of the wall/lamp)
+  collide() {
+    const P = this.P; const pts = []; for (let i = 0; i < P.length; i++) if (!P[i].fixed) pts.push(P[i]);
+    // also test the mid-points of the card's right and left edges (the monitor's edge is vertical)
+    for (const o of pts) this.pushOut(o.p);
+    const mids = [[this.iTR, this.iBR], [this.iTL, this.iBL], [this.iBL, this.iBR]];
+    for (const [a, b] of mids) { const m = P[a].p.clone().add(P[b].p).multiplyScalar(0.5); const before = m.clone(); this.pushOut(m); const d = m.sub(before); if (d.lengthSq() > 0) { P[a].p.add(d); P[b].p.add(d); } }
+  }
+  pushOut(p) {
+    if (p.y < 38.2) p.y = 38.2; if (p.z < -172) p.z = -172;
+    for (const b of OBSTACLES) {
+      if (p.x > b.min.x && p.x < b.max.x && p.y > b.min.y && p.y < b.max.y && p.z > b.min.z && p.z < b.max.z) {
+        const dx0 = p.x - b.min.x, dx1 = b.max.x - p.x, dy1 = b.max.y - p.y, dz1 = b.max.z - p.z, dy0 = p.y - b.min.y;
+        const m = Math.min(dx0, dx1, dy0, dy1, dz1);
+        if (m === dx0) p.x = b.min.x; else if (m === dz1) p.z = b.max.z; else if (m === dx1) p.x = b.max.x; else if (m === dy1) p.y = b.max.y; else p.y = b.min.y;
+      }
+    }
+  }
+  impulse(v) { const P = this.P; for (let i = 0; i < P.length; i++) { const o = P[i]; if (o.fixed) continue; const w = i >= this.iR ? 1 : (i % this.N) / (this.N - 1); o.q.addScaledVector(v, -w / 240); } }
   render() {
-    const P = this.P, N = this.N; const tl = P[this.iTL].p, tr = P[this.iTR].p, b = P[this.iB].p;
-    const xAxis = tr.clone().sub(tl).normalize(); const topMid = tl.clone().add(tr).multiplyScalar(0.5);
-    const yAxis = topMid.clone().sub(b).normalize(); const zAxis = xAxis.clone().cross(yAxis).normalize(); xAxis.copy(yAxis.clone().cross(zAxis));
-    const m = new THREE.Matrix4().makeBasis(xAxis, yAxis, zAxis); this.card.quaternion.setFromRotationMatrix(m); this.card.position.copy(topMid).addScaledVector(yAxis, -0.25);
+    const P = this.P, N = this.N; const tl = P[this.iTL].p, tr = P[this.iTR].p, bl = P[this.iBL].p, br = P[this.iBR].p;
+    const xAxis = tr.clone().sub(tl).add(br.clone().sub(bl)).normalize(); const topMid = tl.clone().add(tr).multiplyScalar(0.5), botMid = bl.clone().add(br).multiplyScalar(0.5);
+    const yAxis = topMid.clone().sub(botMid).normalize(); const zAxis = xAxis.clone().cross(yAxis).normalize(); xAxis.copy(yAxis.clone().cross(zAxis));
+    const m = new THREE.Matrix4().makeBasis(xAxis, yAxis, zAxis); this.card.quaternion.setFromRotationMatrix(m); this.card.position.copy(topMid);
+    // strands run to the ring; the last stretch tucks into the sewn loop through the ring
+    const ringTop = P[this.iR].p;
     this.ribbons.forEach((rib, s) => {
       const arr = rib.geometry.attributes.position.array;
       for (let i = 0; i < N; i++) {
-        const p = P[s * N + i].p; const next = P[s * N + Math.min(N - 1, i + 1)].p, prev = P[s * N + Math.max(0, i - 1)].p;
-        const tan = next.clone().sub(prev).normalize(); const side = tan.clone().cross(new THREE.Vector3(0, 0, 1)).normalize().multiplyScalar(0.55);
+        const p = i === N - 1 ? ringTop.clone().addScaledVector(yAxis, 0.9).addScaledVector(zAxis, s ? -0.12 : 0.12) : P[s * N + i].p;
+        const next = P[s * N + Math.min(N - 1, i + 1)].p, prev = P[s * N + Math.max(0, i - 1)].p;
+        const tan = next.clone().sub(prev).normalize(); let side = tan.clone().cross(zAxis); if (side.lengthSq() < 1e-4) side = xAxis.clone(); side.normalize().multiplyScalar(0.55);
+        if (i === 0) side.copy(this.armDir).multiplyScalar(0.55);
         arr.set([p.x - side.x, p.y - side.y, p.z - side.z, p.x + side.x, p.y + side.y, p.z + side.z], i * 6);
       }
       rib.geometry.attributes.position.needsUpdate = true; rib.geometry.computeVertexNormals(); rib.geometry.computeBoundingSphere();

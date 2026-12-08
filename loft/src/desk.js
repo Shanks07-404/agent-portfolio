@@ -159,7 +159,7 @@ function buildLamp(g, M) {
   lathe([[0.9, 0], [1.2, 0.4], [3.4, 4.4], [6.0, 7.4], [6.25, 7.6], [6.0, 7.65], [3.3, 4.6], [1.0, 0.6]], new THREE.MeshStandardMaterial({ color: 0x161618, roughness: 0.35, metalness: 0.5, side: THREE.DoubleSide }), { p: [0, -0.6, 0], parent: sh });
   const bulb = sph(1.6, emis(0xffd29a, 4), { p: [0, 3.6, 0], parent: sh, cast: false, name: 'Desk Lamp Bulb' });
   const light = new THREE.SpotLight(0xffc98a, 0, 120, 0.85, 0.6, 1.6); light.position.set(head[0] + 1, head[1] - 2, head[2] + 2); light.target.position.set(66, 37.6, -148); light.castShadow = true; light.shadow.mapSize.set(1024, 1024); light.shadow.bias = -0.0004; L.add(light, light.target);
-  return { group: L, bulb, light, anchor: new THREE.Vector3(54.2, 63.9, -157.2) };
+  return { group: L, bulb, light, anchor: new THREE.Vector3(50.8, 61.6, -159) };
 }
 
 // ---------- office chair ----------
