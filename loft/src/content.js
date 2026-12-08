@@ -18,6 +18,10 @@ const PAGES = {
   'Telescope': { label: 'Contact', hl: 'HL Telescope', cam: [-175, 222, -40], tgt: [-60, 205, -108],
     html: '<p class="k">the telescope</p><h2>Contact</h2><p>Open to internships in the UAE, Summer 2027.</p><p>vrushank.works@gmail.com</p><div class="row"><a href="mailto:vrushank.works@gmail.com">Email me</a>' + BACK + '</div>' }
 };
+PAGES['Posters'] = { label: 'Things I like', hl: '', cam: [85, 150, 12], tgt: [85, 150, 264],
+  html: '<p class="k">the poster wall</p><h2>Things I like</h2><p>Maths that looks good on a wall, the Moon, and the ideas behind the models I build.</p>' + ul(['Euler\'s identity and the Mandelbrot set', 'Tranquility Base, where Apollo 11 landed', 'The Lorenz attractor and the golden ratio', 'A Hohmann transfer to Mars', 'Attention, drawn as a heatmap', 'Conway\'s Game of Life']) + '<div class="row">' + BACK + '</div>' };
+PAGES['Door'] = { label: 'The door', hl: '', cam: [-128, 84, 128], tgt: [-138, 60, 264],
+  html: '<p class="k">the door</p><h2>Leave the loft</h2><p>The full site has every page in plain text: work, research, the VT-3 agent and how to reach me.</p><div class="row"><a href="' + LIVE + '" target="_blank" rel="noopener">Open the full site</a>' + BACK + '</div>' };
 const ALIAS = { 'Pinboard Group': 'Research Zone' };
 
 const BOOKS = {

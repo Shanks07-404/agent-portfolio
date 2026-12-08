@@ -6,6 +6,7 @@ import * as T from './tex.js';
 export const ROOM = { x0: -227, x1: 292, z0: -176, z1: 264, h: 400 };
 export const WIN = { x0: 40, x1: 265, y0: 20, y1: 380, z: -176 };
 
+const skirtMat = () => std(0x18181a, { roughness: 0.6 });
 export function buildRoom(scene, M) {
   const root = group('Room', scene);
 
@@ -25,7 +26,8 @@ export function buildRoom(scene, M) {
   // right wall: painted plaster, dark warm grey
   const plaster = std(0x4a4a4e, { roughness: 0.95, roughnessMap: T.noiseRough(30, 180, 250), bumpMap: T.noiseRough(6, 0, 255), bumpScale: 0.4 });
   box(4, ROOM.h, ROOM.z1 - ROOM.z0, plaster, { p: [ROOM.x1 + 2, ROOM.h / 2, (ROOM.z0 + ROOM.z1) / 2], parent: root, cast: false, name: 'Right Wall' });
-  box(ROOM.x1 - ROOM.x0, ROOM.h, 4, plaster, { p: [(ROOM.x0 + ROOM.x1) / 2, ROOM.h / 2, ROOM.z1 + 2], parent: root, cast: false });
+  box(ROOM.x1 - ROOM.x0, ROOM.h, 4, brickMat(ROOM.x1 - ROOM.x0, ROOM.h), { p: [(ROOM.x0 + ROOM.x1) / 2, ROOM.h / 2, ROOM.z1 + 2], parent: root, cast: false, name: 'Front Wall' });
+  box(ROOM.x1 - ROOM.x0, 8, 3, skirtMat(), { p: [(ROOM.x0 + ROOM.x1) / 2, 4, ROOM.z1 - 1.5], parent: root });
 
   // ---------- ceiling: board-formed concrete + steel I-beams + duct ----------
   const ceilMat = std(0x1d1d20, { roughness: 0.95, bumpMap: T.noiseRough(10, 0, 255), bumpScale: 0.5 });

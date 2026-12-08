@@ -36,6 +36,26 @@
 
   html, body { background: #05060a; overflow: hidden; touch-action: none; }
   #gl { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+  .hots { position: fixed; inset: 0; pointer-events: none; opacity: 0; transition: opacity .6s; }
+  .hots.on { opacity: 1; }
+  .hot { position: absolute; left: 0; top: 0; margin: -22px 0 0 -22px; width: 44px; height: 44px; border: 0; background: none; padding: 0; cursor: pointer; transition: opacity .3s; }
+  .hot i { position: absolute; left: 50%; top: 50%; width: 12px; height: 12px; margin: -6px 0 0 -6px; border-radius: 50%; background: #FFB070; box-shadow: 0 0 0 3px rgba(255,176,112,.35), 0 0 18px 4px rgba(255,176,112,.55); }
+  .hot i::after { content: ''; position: absolute; inset: -9px; border-radius: 50%; border: 1.5px solid rgba(255,176,112,.8); animation: ping 2.2s ease-out infinite; }
+  .hot span { position: absolute; left: 34px; top: 50%; transform: translateY(-50%); white-space: nowrap; background: rgba(10,11,16,.72); color: #EDE6D8; font: 500 13px "Instrument Sans", sans-serif; padding: 4px 9px; border-radius: 999px; }
+  @keyframes ping { 0% { transform: scale(.4); opacity: 1 } 100% { transform: scale(1.6); opacity: 0 } }
+  .turns { position: fixed; left: 50%; bottom: 58px; transform: translateX(-50%); display: flex; align-items: center; gap: 10px; opacity: 0; pointer-events: none; transition: opacity .8s; }
+  .turns.on { opacity: 1; pointer-events: auto; } .turns.on.hide { opacity: 0; pointer-events: none; }
+  .turn { width: 44px; height: 44px; border-radius: 50%; border: 1.5px solid rgba(237,230,216,.6); background: rgba(7,8,11,.45); color: #EDE6D8; font: 400 26px/1 "STIX Two Text", serif; cursor: pointer; touch-action: none; }
+  .turn:focus-visible { outline: 2px solid #C23B2E; outline-offset: 2px; }
+  .turnhint { font: italic 15px "STIX Two Text", serif; color: #CFC7B6; transition: opacity .6s; } .turnhint.off { opacity: 0; }
+  .guide { position: fixed; left: 50%; bottom: 116px; transform: translate(-50%, 14px); width: min(360px, calc(100vw - 32px)); box-sizing: border-box; background: #F4EEDF; color: #1E2B4A; border-radius: 4px; padding: 16px 18px 14px; box-shadow: 0 24px 60px rgba(0,0,0,.5); opacity: 0; pointer-events: none; transition: opacity .45s, transform .45s; }
+  .guide.on { opacity: 1; transform: translate(-50%, 0); pointer-events: auto; }
+  .guide .k { font: italic 14px "STIX Two Text", serif; color: #C23B2E; margin: 0 0 4px; }
+  .guide p { margin: 0 0 12px; color: #4A5370; font-size: 15px; }
+  .guide .row { display: flex; gap: 8px; justify-content: flex-end; }
+  .guide button { height: 40px; padding: 0 16px; border-radius: 999px; border: 1.5px solid #1E2B4A; background: transparent; color: #1E2B4A; font: 500 14px "Instrument Sans", sans-serif; cursor: pointer; }
+  .guide button.solid { background: #1E2B4A; color: #F4EEDF; } .guide button:disabled { opacity: .55; }
+  @media (prefers-reduced-motion: reduce) { .hot i::after { animation: none; } }
   .loader { position: fixed; inset: 0; display: grid; place-items: center; background: #05060a; color: #CFC7B6; font: italic 18px "STIX Two Text", Georgia, serif; transition: opacity .9s; z-index: 5; }
   .loader.off { opacity: 0; pointer-events: none; }
   .loader i { display: block; width: 120px; height: 1px; margin: 14px auto 0; background: linear-gradient(90deg, transparent, #C23B2E, transparent); animation: sweep 1.4s ease-in-out infinite; }
@@ -51,7 +71,17 @@
   <button class="skip" id="skip">Skip intro</button>
   <div class="tag2" id="tag2"></div>
   <div class="card" id="card" role="dialog" aria-live="polite"></div>
-  <button class="motion" id="motion">Enable motion to look around</button>
+  <div class="hots" id="hots" aria-label="Objects you can open"></div>
+  <div class="turns" id="turns">
+    <button class="turn" id="turnL" aria-label="Turn left">&#8249;</button>
+    <span class="turnhint" id="turnhint">Turn around</span>
+    <button class="turn" id="turnR" aria-label="Turn right">&#8250;</button>
+  </div>
+  <div class="guide" id="guide" role="dialog" aria-label="How to explore">
+    <p class="k">how to explore</p>
+    <p id="guideText"></p>
+    <div class="row"><button id="tilt">Turn on tilt</button><button id="gotit" class="solid">Got it</button></div>
+  </div>
   <script>
     (function () {
       // Resolve files next to this page whether it is served as /loft, /loft/ or /loft/index.html.

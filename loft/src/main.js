@@ -16,6 +16,7 @@ import { buildRoom, buildCity } from './room.js';
 import { buildDesk } from './desk.js';
 import { buildShelf, pageTex } from './shelf.js';
 import { buildMisc } from './misc.js';
+import { buildFrontWall } from './frontwall.js';
 import { Lanyard } from './lanyard.js';
 import { mergeStatic, dedupeMaterials } from './merge.js';
 import { PAGES, ALIAS, BOOKS as BOOK_HTML, MEDALS as MEDAL_HTML } from './content.js';
@@ -59,6 +60,7 @@ const desk = buildDesk(scene, M);
 const shelf = buildShelf(scene, M);
 const misc = buildMisc(scene, M);
 const lanyard = new Lanyard(scene, desk.lamp.anchor);
+const front = buildFrontWall(scene, M);
 
 // ---------- lights ----------
 const hemi = new THREE.HemisphereLight(0x3a4a78, 0x1a120c, 0.6); scene.add(hemi);
@@ -171,12 +173,26 @@ at(1.55, [...sconces.map(s => E(s.bulb, 1)), E(sconceLight, 1500, 'light')], tru
 at(3.5, [E(desk.rack.leds, 1, 'visible')], false);
 at(3.2, [...shelf.strips.map(s => E(s.d, 1)), E(shelf.strips.ra, 0.7, 'light'), E(misc.research.bar, 1), E(misc.research.benchArea, 120, 'light'), E(misc.research.picBar, 1)], true);
 at(3.7, [...misc.research.leds.map(l => E(l, 1)), ...shelf.gLeds.map(l => E(l, 1))], false);
+at(3.05, [E(front.wash, 3.5, 'light')], true);
 at(0.2, [E(shaftMat.uniforms.uOn, 1, 'uniform'), E(dust.uniforms.uOn, 1, 'uniform')], false);
 emitters.forEach(e => setLevel(e, 0));
 
 // ---------- camera choreography ----------
-const BASE = { p: new THREE.Vector3(175, 105, 250), r: new THREE.Euler(-3 * D2R, 27 * D2R, 0) };
-const START = new THREE.Vector3(175, 140, 262);
+// 360° look-around: the camera rides an obstacle-aware ring around the room centre, always facing inward
+const C = new THREE.Vector3(71, 105, 45);
+const TH0 = Math.atan2(104, 205);
+const orbit = { th: Q.has('th') ? (+Q.get('th')) * D2R : TH0, vel: 0 };
+function blocked(x, z) { return (x < -16 && z < -46) || (x < -166 && z > -64 && z < 106) || (x > 246 && z > -84 && z < 24); }
+function orbitPos(th, out = new THREE.Vector3()) {
+  const dx = Math.sin(th), dz = Math.cos(th), m = 16; let d = 230;
+  if (dx > 1e-4) d = Math.min(d, (292 - m - C.x) / dx); if (dx < -1e-4) d = Math.min(d, (-227 + m - C.x) / dx);
+  if (dz > 1e-4) d = Math.min(d, (264 - m - C.z) / dz); if (dz < -1e-4) d = Math.min(d, (-176 + m - C.z) / dz);
+  while (d > 40 && blocked(C.x + dx * d, C.z + dz * d)) d -= 3;
+  return out.set(C.x + dx * d, C.y, C.z + dz * d);
+}
+const orbitEuler = (th, pitch = -3, yawOff = 0) => new THREE.Euler(pitch * D2R, th + yawOff * D2R, 0, 'XYZ');
+const BASE = { p: orbitPos(TH0), r: orbitEuler(TH0) };
+const START = BASE.p.clone().add(new THREE.Vector3(0, 35, 12));
 const ease = (p) => p < .5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2;
 const clamp01 = (x) => Math.min(1, Math.max(0, x));
 function aim(p, t) { const m = new THREE.Matrix4().lookAt(new THREE.Vector3(...p), new THREE.Vector3(...t), new THREE.Vector3(0, 1, 0)); return new THREE.Euler().setFromRotationMatrix(m, 'XYZ'); }
@@ -204,14 +220,14 @@ function showCard(html) {
   card.querySelectorAll('[data-work]').forEach(b => b.onclick = () => showCard(PAGES.Shelving.html));
 }
 $('skip').onclick = () => { skipped = true; };
-if (matchMedia('(pointer: coarse)').matches) hint.textContent = 'Drag or tilt to look around. Tap an object to open it.';
-const doneUI = () => { $('me').classList.add('on'); hint.classList.add('on'); $('skip').classList.add('off'); };
+hint.textContent = matchMedia('(pointer: coarse)').matches ? 'Drag to turn around. Tap a glowing dot.' : 'Drag to turn around the room. Hover anything that glows.';
+const doneUI = () => { $('me').classList.add('on'); hint.classList.add('on'); $('skip').classList.add('off'); $('turns').classList.add('on'); setTimeout(() => showGuide(), 900); };
 
 // ---------- merge static meshes (draw calls) ----------
 [misc.neon.group, misc.mezzLamp.group, desk.lamp.group, misc.research.drone, ...misc.pendants.map(p => p.pivot)].forEach(o => o.userData.owner = true);
 Object.values(shelf.books).forEach(b => b.group.userData.book = b.data.name);
 shelf.medals.forEach(m => m.pivot.userData.medal = m.name); shelf.trophy.userData.medal = 'Trophy';
-const KEYROOTS = { 'Monitors': [desk.monitors.group, desk.keyboard], 'Shelving': [shelf.group], 'Research Zone': [misc.research.zone, misc.research.drone], 'ID Lanyard': [lanyard.group], 'Telescope': [misc.telescope] };
+const KEYROOTS = { 'Posters': [front.posters], 'Door': [front.door], 'Monitors': [desk.monitors.group, desk.keyboard], 'Shelving': [shelf.group], 'Research Zone': [misc.research.zone, misc.research.drone], 'ID Lanyard': [lanyard.group], 'Telescope': [misc.telescope] };
 Object.entries(KEYROOTS).forEach(([k, l]) => l.forEach(o => o.userData.key = k));
 const skip = new Set([lanyard.group, desk.cat.body, ...desk.figure.arms.map(a => a.sh), desk.figure.head, ...misc.research.rotors, ...Object.values(shelf.books).map(b => b.hinge), ...misc.pendants.map(p => p.fil)]);
 const deduped = dedupeMaterials(scene);
@@ -224,7 +240,9 @@ const KEY = {
   'Shelving': [shelf.group, ...Object.values(shelf.books).map(b => b.group), ...shelf.medals.map(m => m.pivot), shelf.trophy],
   'Research Zone': [misc.research.zone, misc.research.drone],
   'ID Lanyard': [lanyard.group],
-  'Telescope': [misc.telescope]
+  'Telescope': [misc.telescope],
+  'Posters': [front.posters],
+  'Door': [front.door]
 };
 const pickables = [];
 Object.entries(KEY).forEach(([k, list]) => list.forEach(o => { o.userData.key = k; o.traverse(m => { if (m.isMesh || m.isInstancedMesh) pickables.push(m); }); }));
@@ -236,7 +254,8 @@ const raycaster = new THREE.Raycaster(); const ndc = new THREE.Vector2();
 const proxyMat = new THREE.MeshBasicMaterial({ visible: false });
 const proxies = [
   ['Shelving', [-130, 70, -160], [190, 142, 26]], ['Monitors', [102, 58, -158], [86, 34, 14]], ['Research Zone', [272, 92, -20], [44, 120, 130]],
-  ['ID Lanyard', [54.2, 52, -157.2], [9, 25, 7]], ['Telescope', [-72, 182, -102], [56, 72, 34]]
+  ['ID Lanyard', [54.2, 52, -157.2], [9, 25, 7]], ['Telescope', [-72, 182, -102], [56, 72, 34]],
+  ['Posters', [85, 150, 260], [360, 140, 8]], ['Door', [-140, 56, 260], [56, 114, 8]]
 ].map(([k, p, s]) => { const m = new THREE.Mesh(new THREE.BoxGeometry(...s), proxyMat); m.position.set(...p); m.userData.key = k; scene.add(m); return m; });
 function pick(cx, cy) {
   ndc.set(cx / innerWidth * 2 - 1, -(cy / innerHeight) * 2 + 1); raycaster.setFromCamera(ndc, camera);
@@ -291,21 +310,26 @@ function hoverDrop() { if (hoverBook && hoverBook !== openBook && !busy) tween(h
 // ---------- pages ----------
 function openPage(key) {
   const pg = PAGES[key]; if (!pg || focused || glide || !introDone) return;
-  focused = key; tag2.classList.remove('on'); hint.classList.remove('on'); outline.selectedObjects = [];
+  focused = key; tag2.classList.remove('on'); $('guide').classList.remove('on'); hint.classList.remove('on'); outline.selectedObjects = [];
   if (key === 'ID Lanyard') lanyard.impulse(new THREE.Vector3(0, 0, 60));
   glideTo(new THREE.Vector3(...pg.cam), qFromEuler(aim(pg.cam, pg.tgt)), () => showCard(pg.html));
 }
 function backToLoft() {
-  const leave = () => { card.classList.remove('on'); glideTo(BASE.p, qFromEuler(BASE.r), () => { focused = null; }); };
+  const leave = () => { card.classList.remove('on'); glideTo(orbitPos(orbit.th), qFromEuler(orbitEuler(orbit.th)), () => { focused = null; }); };
   if (openBook) putBack(leave); else leave();
 }
-addEventListener('keydown', (e) => { if (e.key !== 'Escape' || !focused || glide || busy) return; if (openBook) putBack(() => showCard(PAGES.Shelving.html)); else backToLoft(); });
+addEventListener('keydown', (e) => { if (!focused && introDone && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) { orbit.vel += (e.key === 'ArrowLeft' ? 1 : -1) * 1.4; markTurned(); return; } if (e.key !== 'Escape' || !focused || glide || busy) return; if (openBook) putBack(() => showCard(PAGES.Shelving.html)); else backToLoft(); });
 
 // ---------- pointer ----------
-let hovered = null, downAt = null, dragging = false;
+let hovered = null, downAt = null, dragging = false, turning = false, turnHold = 0, lastTurnX = 0, lastTurnT = 0;
 addEventListener('pointermove', (e) => {
-  mx = e.clientX / innerWidth * 2 - 1; my = e.clientY / innerHeight * 2 - 1;
+  if (e.pointerType !== 'touch') { mx = e.clientX / innerWidth * 2 - 1; my = e.clientY / innerHeight * 2 - 1; }
   if (dragging) { dragTo(e.clientX, e.clientY); return; }
+  if (downAt && !focused && introDone && !glide && (turning || Math.abs(e.clientX - downAt.x) > 7)) {
+    if (!turning) { turning = true; lastTurnX = e.clientX; lastTurnT = performance.now(); outline.selectedObjects = []; hovered = null; markTurned(); }
+    const now = performance.now(), dx = e.clientX - lastTurnX; const k = (e.pointerType === 'touch' ? 0.0068 : 0.0045);
+    orbit.th += dx * k; orbit.vel = dx * k / Math.max(0.008, (now - lastTurnT) / 1000); lastTurnX = e.clientX; lastTurnT = now; canvas.style.cursor = 'grabbing'; return;
+  }
   if (!introDone || glide || e.pointerType === 'touch') return;
   const h = pick(e.clientX, e.clientY);
   const sig = h ? (focused === 'Shelving' ? (h.book || h.medal || '') : (focused ? '' : h.key)) : '';
@@ -323,6 +347,7 @@ canvas.addEventListener('pointerdown', (e) => {
 });
 addEventListener('pointerup', (e) => {
   if (dragging) { dragging = false; lanyard.grab = null; canvas.style.cursor = 'grab'; return; }
+  if (turning) { turning = false; downAt = null; canvas.style.cursor = 'default'; if (performance.now() - lastTurnT > 80) orbit.vel = 0; return; }
   if (!downAt || Math.hypot(e.clientX - downAt.x, e.clientY - downAt.y) > 8) { downAt = null; return; }
   downAt = null; if (!introDone || glide || e.target !== canvas) return;
   const h = pick(e.clientX, e.clientY); if (Q.has('debug')) console.log('click', h && h.key, h && h.book, h && h.medal, focused); if (!h) return;
@@ -345,25 +370,48 @@ function dragTo(cx, cy) {
 // medals: damped pendulums (x = toward camera, z = sideways)
 function kickMedal(name, s) { const m = shelf.medals.find(m => m.name === name); if (m) { m.vel.x += T.rr(-1, 1) * s; m.vel.y += T.rr(0.4, 1) * s; } }
 
-// ---------- phone / iPad: gyro with drag fallback ----------
+// ---------- phone / iPad: gyro, a short guide, and hotspots (there's no hover on touch) ----------
 const coarse = matchMedia('(pointer: coarse)').matches;
-const motionBtn = $('motion'); const clampU = (v) => Math.max(-1, Math.min(1, v));
+const clampU = (v) => Math.max(-1, Math.min(1, v));
 const gravityTilt = new THREE.Vector3();
-if (coarse) {
-  setTimeout(() => motionBtn.classList.add('on'), 4800);
-  motionBtn.onclick = async () => {
-    try {
-      if (typeof DeviceOrientationEvent !== 'undefined' && typeof DeviceOrientationEvent.requestPermission === 'function') { const r = await DeviceOrientationEvent.requestPermission(); if (r !== 'granted') throw new Error('denied'); }
-      let b0 = null, got = false;
-      addEventListener('deviceorientation', (ev) => { if (ev.gamma == null || ev.beta == null) return; got = true; if (b0 === null) b0 = ev.beta; mx = clampU(ev.gamma / 22); my = clampU((ev.beta - b0) / 22); gravityTilt.set(clampU(ev.gamma / 45), 0, clampU((ev.beta - b0) / 45)); });
-      motionBtn.textContent = 'Tilt to look around';
-      setTimeout(() => { if (!got) motionBtn.textContent = 'Drag to look around'; setTimeout(() => motionBtn.classList.remove('on'), 1800); }, 1500);
-    } catch (err) { motionBtn.textContent = 'Drag to look around'; setTimeout(() => motionBtn.classList.remove('on'), 2200); }
-  };
+async function enableTilt() {
+  try {
+    if (typeof DeviceOrientationEvent !== 'undefined' && typeof DeviceOrientationEvent.requestPermission === 'function') { const r = await DeviceOrientationEvent.requestPermission(); if (r !== 'granted') return false; }
+    let b0 = null;
+    addEventListener('deviceorientation', (ev) => { if (ev.gamma == null || ev.beta == null) return; if (b0 === null) b0 = ev.beta; mx = clampU(ev.gamma / 22); my = clampU((ev.beta - b0) / 22); gravityTilt.set(clampU(ev.gamma / 45), 0, clampU((ev.beta - b0) / 45)); });
+    return true;
+  } catch (err) { return false; }
 }
-let sx = 0, sy = 0, m0x = 0, m0y = 0;
-addEventListener('touchstart', (e) => { const t = e.touches[0]; if (!t) return; sx = t.clientX; sy = t.clientY; m0x = mx; m0y = my; }, { passive: true });
-addEventListener('touchmove', (e) => { const t = e.touches[0]; if (!t || dragging) return; mx = clampU(m0x + (t.clientX - sx) / 160); my = clampU(m0y + (t.clientY - sy) / 160); }, { passive: true });
+const guide = $('guide');
+if (coarse) {
+  $('guideText').textContent = 'Tap a glowing dot to open that part of the room. Drag sideways to turn around.';
+  $('tilt').onclick = async () => { const ok = await enableTilt(); $('tilt').textContent = ok ? 'Tilt is on' : 'Tilt isn’t available'; $('tilt').disabled = true; };
+} else { $('tilt').style.display = 'none'; $('guideText').textContent = 'Hover anything that glows and click to open it. Drag, or use the arrow keys, to turn around the room.'; }
+$('gotit').onclick = () => { guide.classList.remove('on'); try { localStorage.setItem('loft-guide', '1'); } catch (e) {} };
+let guideShown = false; const showGuide = () => { if (guideShown || STILL) return; guideShown = true; let seen = false; try { seen = localStorage.getItem('loft-guide') === '1'; } catch (e) {} if (!seen || coarse) guide.classList.add('on'); };
+function markTurned() { $('turnhint').classList.add('off'); }
+// on-screen turn buttons (hold to turn)
+[['turnL', 1], ['turnR', -1]].forEach(([id, d]) => { const b = $(id); const on = (e) => { e.preventDefault(); turnHold = d; markTurned(); }; const off = () => { turnHold = 0; }; b.addEventListener('pointerdown', on); b.addEventListener('pointerup', off); b.addEventListener('pointerleave', off); b.addEventListener('pointercancel', off); });
+// hotspots: a pulsing dot + label pinned to each object
+const ANCHORS = { 'Monitors': [99, 64, -158], 'Shelving': [-130, 104, -152], 'Research Zone': [270, 96, -24], 'ID Lanyard': [54, 49, -156.5], 'Telescope': [-62, 208, -106], 'Posters': [85, 200, 262], 'Door': [-140, 96, 262] };
+const hotWrap = $('hots'); const hots = Object.entries(ANCHORS).map(([key, p]) => {
+  const el = document.createElement('button'); el.className = 'hot'; el.type = 'button'; el.setAttribute('aria-label', 'Open ' + PAGES[key].label);
+  el.innerHTML = '<i></i><span>' + PAGES[key].label + '</span>'; el.onclick = (e) => { e.stopPropagation(); openPage(key); }; hotWrap.appendChild(el);
+  return { key, el, v: new THREE.Vector3(...p) };
+});
+const SHOW_HOTS = coarse || Q.has('hots');
+const fwd = new THREE.Vector3(), rel = new THREE.Vector3(), pv = new THREE.Vector3();
+function updateHots() {
+  const on = SHOW_HOTS && introDone && !focused && !glide;
+  hotWrap.classList.toggle('on', on); if (!on) return;
+  camera.getWorldDirection(fwd);
+  for (const h of hots) {
+    rel.copy(h.v).sub(camera.position); const facing = rel.dot(fwd) / rel.length();
+    pv.copy(h.v).project(camera); const vis = facing > 0.35 && Math.abs(pv.x) < 0.95 && Math.abs(pv.y) < 0.92;
+    h.el.style.opacity = vis ? 1 : 0; h.el.style.pointerEvents = vis ? 'auto' : 'none';
+    if (vis) h.el.style.transform = `translate(${(pv.x + 1) / 2 * innerWidth}px, ${(1 - pv.y) / 2 * innerHeight}px)`;
+  }
+}
 
 // ---------- resize ----------
 addEventListener('resize', () => { fitFov(); renderer.setSize(innerWidth, innerHeight); composer.setSize(innerWidth, innerHeight); outline.setSize(innerWidth, innerHeight); finish.uniforms.uRes.value.set(innerWidth, innerHeight); });
@@ -385,9 +433,16 @@ function tick(now) {
     const q = clamp01((now - glide.s) / glide.d), k2 = ease(q);
     camNow.p.lerpVectors(glide.p0, glide.p1, k2); camNow.q.slerpQuaternions(glide.q0, glide.q1, k2);
     if (q >= 1) { const d = glide.done; glide = null; d && d(); }
-  } else if (!focused) {
+  } else if (!focused && !introDone) {
     camNow.p.set(START.x + (BASE.p.x - START.x) * e + px * 14 * k, START.y + (BASE.p.y - START.y) * e - py * 6 * k, START.z + (BASE.p.z - START.z) * e);
     tmpE.set(BASE.r.x - py * 2.5 * k * D2R, BASE.r.y - px * 4 * k * D2R, 0, 'XYZ'); camNow.q.setFromEuler(tmpE);
+  } else if (!focused) {
+    if (!turning) { orbit.th += orbit.vel * dt; orbit.vel *= Math.pow(0.04, dt); if (Math.abs(orbit.vel) < 0.002) orbit.vel = 0; }
+    if (turnHold) orbit.th += turnHold * 1.1 * dt;
+    const tp = orbitPos(orbit.th); const right = new THREE.Vector3(Math.cos(orbit.th), 0, -Math.sin(orbit.th));
+    tp.addScaledVector(right, px * 14).add(new THREE.Vector3(0, -py * 6, 0));
+    camNow.p.lerp(tp, STILL ? 1 : 0.16);
+    camNow.q.setFromEuler(orbitEuler(orbit.th, -3 - py * 2.5, -px * 4));
   } else {
     // focused: a gentle breathing parallax so close-ups aren't frozen
     const pg = PAGES[focused]; const base = new THREE.Vector3(...pg.cam); const bq = qFromEuler(aim(pg.cam, pg.tgt));
@@ -421,6 +476,8 @@ function tick(now) {
     const leds = desk.rack.leds; if (now % 250 < 20) { const c = new THREE.Color(); for (let i = 0; i < 6; i++) { const j = (Math.random() * leds.count) | 0; leds.getColorAt(j, c); c.multiplyScalar(Math.random() > 0.3 ? 1.6 : 0.3); c.r = Math.min(c.r, 1); c.g = Math.min(c.g, 1); c.b = Math.min(c.b, 1); if (c.r + c.g + c.b < 0.15) c.setHex([0x3cff7a, 0xffb03c, 0x58a6ff][j % 3]); leds.setColorAt(j, c); } leds.instanceColor.needsUpdate = true; }
     desk.monitors.term.draw(t);
   }
+  updateHots();
+  $('turns').classList.toggle('hide', !!focused || !!glide);
   shaftMat.uniforms.uTime.value = t; dust.uniforms.uTime.value = t; finish.uniforms.uTime.value = t;
   if ((frame++ % 3) === 0) renderer.shadowMap.needsUpdate = true;
   quality(now, dt);
