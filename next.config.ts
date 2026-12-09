@@ -49,6 +49,10 @@ const nextConfig: NextConfig = {
       },
     },
   },
+  // The site opens on the 3D loft; VT-3 lives at /ask.
+  async rewrites() {
+    return { beforeFiles: [{ source: "/", destination: "/loft/index.html" }], afterFiles: [], fallback: [] };
+  },
   async headers() {
     return [
       { source: "/:path*", headers: security },
@@ -61,6 +65,8 @@ const nextConfig: NextConfig = {
       },
       { source: "/admin", headers: [{ key: "X-Robots-Tag", value: "noindex, nofollow, noarchive" }, { key: "Cache-Control", value: "no-store, max-age=0" }] },
       { source: "/api/:path*", headers: [{ key: "X-Robots-Tag", value: "noindex" }] },
+      // The 3D loft: always revalidate, so a new build is picked up straight away.
+      { source: "/loft/:path*", headers: [{ key: "Cache-Control", value: "no-cache" }] },
       // Public, read-only agent endpoints: other sites' tools may fetch them.
       ...["/llms.txt", "/.well-known/agent-card.json", "/mcp", "/a2a"].map((source) => ({
         source,

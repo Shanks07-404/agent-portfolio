@@ -5,7 +5,15 @@ import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
 import AxeBuilder from "@axe-core/playwright";
 
-const PAGES = ["/", "/projects", "/experience", "/skills", "/research", "/contact", "/fit"];
+const PAGES = ["/ask", "/projects", "/experience", "/skills", "/research", "/contact", "/fit"];
+
+test("the site root serves the 3D loft", async ({ request }) => {
+  const res = await request.get("/");
+  expect(res.status()).toBe(200);
+  expect(await res.text()).toContain("night loft");
+  const app = await request.get("/loft/app.js");
+  expect(app.status()).toBe(200);
+});
 
 async function inViewport(page: Page, loc: Locator) {
   const vh = page.viewportSize()!.height;
@@ -32,7 +40,7 @@ async function skipBoot(page: Page) {
 
 test.describe("HUD home", () => {
   test("name, role and contact are visible without scrolling", async ({ page }) => {
-    await page.goto("/");
+    await page.goto("/ask");
     await skipBoot(page);
     const h1 = page.getByRole("heading", { level: 1 });
     await expect(h1).toHaveText("Vrushank Tipnis");
@@ -41,12 +49,12 @@ test.describe("HUD home", () => {
   });
 
   test("VT-3 greets the operator", async ({ page }) => {
-    await page.goto("/");
+    await page.goto("/ask");
     await expect(page.locator('[data-msg="vt3"]').last()).toContainText("VT-3 online", { timeout: 8000 });
   });
 
   test("boot plays on the first ever visit only, and can be skipped", async ({ page }) => {
-    await page.goto("/");
+    await page.goto("/ask");
     await expect(page.locator("html")).toHaveAttribute("data-boot", "play");
     await page.locator(".boot").click();
     await expect(page.locator("html")).not.toHaveAttribute("data-boot", /.*/);
@@ -55,7 +63,7 @@ test.describe("HUD home", () => {
   });
 
   test("identifying by command tunes the scan and the projects", async ({ page }) => {
-    await page.goto("/");
+    await page.goto("/ask");
     await skipBoot(page);
     await command(page, "I'm a recruiter");
     await expect(page.locator("[data-scan]")).toContainText("Recruiter");
@@ -66,7 +74,7 @@ test.describe("HUD home", () => {
   });
 
   test("identity buttons and forget", async ({ page }) => {
-    await page.goto("/");
+    await page.goto("/ask");
     await skipBoot(page);
     await page.locator('[data-scan] [data-persona="engineer"]').click();
     await expect(page.locator("[data-scan]")).toContainText("Engineer");
@@ -76,15 +84,15 @@ test.describe("HUD home", () => {
   });
 
   test("remembers a returning visitor", async ({ page }) => {
-    await page.goto("/");
+    await page.goto("/ask");
     await skipBoot(page);
     await page.locator('[data-scan] [data-persona="researcher"]').click();
-    await page.goto("/");
+    await page.goto("/ask");
     await expect(page.locator('[data-msg="vt3"]').last()).toContainText("Welcome back", { timeout: 8000 });
   });
 
   test("unknown commands get an honest answer", async ({ page }) => {
-    await page.goto("/");
+    await page.goto("/ask");
     await skipBoot(page);
     await command(page, "make me a sandwich");
     await expect(page.locator('[data-msg="vt3"]').last()).toContainText("don't have that on file", { timeout: 8000 });
@@ -93,7 +101,7 @@ test.describe("HUD home", () => {
   test.describe("reduced motion", () => {
     test.use({ reducedMotion: "reduce" });
     test("no boot, no WebGL", async ({ page }) => {
-      await page.goto("/");
+      await page.goto("/ask");
       await expect(page.locator("html")).not.toHaveAttribute("data-boot", /.*/);
       await page.mouse.move(300, 300);
       await page.waitForTimeout(1000);
@@ -104,7 +112,7 @@ test.describe("HUD home", () => {
   test.describe("without JavaScript", () => {
     test.use({ javaScriptEnabled: false });
     test("name and modules are reachable", async ({ page }) => {
-      await page.goto("/");
+      await page.goto("/ask");
       await expect(page.getByRole("heading", { level: 1 })).toHaveText("Vrushank Tipnis");
       await expect(page.getByRole("navigation", { name: "Modules list" }).getByRole("link", { name: /Projects/ })).toHaveAttribute("href", "/projects");
     });
@@ -243,7 +251,7 @@ test.describe("self-learning session memory", () => {
     await skipBoot(page);
     await page.locator('[data-project="agent-builder-platform"]').scrollIntoViewIfNeeded();
     await page.waitForTimeout(5200);
-    await page.goto("/");
+    await page.goto("/ask");
     await skipBoot(page);
     await expect(page.locator("[data-learned]")).toContainText("1 of 5");
     await expect(page.locator("[data-learned]")).toContainText(/Projects read\s*[1-9] of \d+/);
@@ -262,7 +270,7 @@ test.describe("self-learning session memory", () => {
         JSON.stringify([{ id: "sold", start: end - 300000, last: end, modules: { skills: 120000 }, missions: ["gradscope"], traces: [], commands: 0 }]),
       );
     });
-    await page.goto("/");
+    await page.goto("/ask");
     await expect(page.locator('[data-msg="vt3"]').last()).toContainText("Last visit was 2 hours ago, 5 minutes", { timeout: 10000 });
     await expect(page.locator('[data-msg="vt3"]').last()).toContainText("studied 1 mission");
     await expect(page.locator('[data-msg="vt3"]').last()).toContainText("haven't opened Projects");
@@ -272,7 +280,7 @@ test.describe("self-learning session memory", () => {
     await page.goto("/skills");
     await skipBoot(page);
     await page.waitForTimeout(5200);
-    await page.goto("/");
+    await page.goto("/ask");
     await skipBoot(page);
     await page.getByRole("button", { name: "Forget me" }).click();
     await expect(page.locator("[data-coverage]")).toHaveText("0%");
@@ -281,7 +289,7 @@ test.describe("self-learning session memory", () => {
 
 test.describe("matrix transition", () => {
   test("core opens into the matrix when a module opens, and folds back", async ({ page }) => {
-    await page.goto("/");
+    await page.goto("/ask");
     await skipBoot(page);
     await expect(page.locator("[data-core]")).toHaveAttribute("data-open", "false");
     await page.goto("/research");
@@ -293,7 +301,7 @@ test.describe("matrix transition", () => {
 
 test.describe("VT-3 answers questions", () => {
   test("answers from his data, links the proof, and refuses to make things up", async ({ page }) => {
-    await page.goto("/");
+    await page.goto("/ask");
     await skipBoot(page);
     await command(page, "Does he know RAG?");
     const last = page.locator('[data-msg="vt3"]').last();
@@ -306,11 +314,11 @@ test.describe("VT-3 answers questions", () => {
     // a question naming a tool is not a company
     await command(page, "has he worked with LangGraph?");
     await expect(page.locator('[data-msg="vt3"]').last()).toContainText("LangGraph.js: yes", { timeout: 10000 });
-    await expect(page).toHaveURL(/\/$/);
+    await expect(page).toHaveURL(/\/ask$/);
   });
 
   test("answer links open the project", async ({ page }) => {
-    await page.goto("/");
+    await page.goto("/ask");
     await skipBoot(page);
     await command(page, "tell me about hermes");
     const link = page.locator('[data-msg="vt3"]').last().locator("[data-msg-links] a").first();
@@ -344,7 +352,7 @@ test.describe("plain view and undo", () => {
     await page.goto("/projects");
     await expect(page.locator("html")).toHaveAttribute("data-plain", "1");
     expect(await firstShown(page)).toBe("agent-builder-platform");
-    await page.goto("/");
+    await page.goto("/ask");
     await expect(page.locator("[data-plain-note]")).toBeVisible();
     await page.getByRole("link", { name: /^M-04/ }).first().click().catch(() => page.goto("/research"));
     await expect(page.locator('[data-msg="vt3"]').last()).not.toContainText("Research: the papers");
@@ -360,7 +368,7 @@ test.describe("plain view and undo", () => {
   });
 
   test("undo reverses VT-3's last change", async ({ page }) => {
-    await page.goto("/");
+    await page.goto("/ask");
     await skipBoot(page);
     await expect(page.locator("[data-undo]")).toHaveCount(0);
     await command(page, "I'm a recruiter");
@@ -473,7 +481,7 @@ test.describe("job-description fit check", () => {
   });
 
   test("pasting a job description into VT-3 runs the fit check", async ({ page }) => {
-    await page.goto("/");
+    await page.goto("/ask");
     await skipBoot(page);
     const jd = "Backend Intern, Abu Dhabi. Requirements: Node.js, MongoDB, OAuth, REST APIs, JWT. Nice to have: Kubernetes, Go. ".repeat(3);
     await page.locator("#vt3-input").evaluate((el, text) => {
@@ -488,7 +496,7 @@ test.describe("job-description fit check", () => {
   });
 
   test("the home card links to the fit check", async ({ page }) => {
-    await page.goto("/");
+    await page.goto("/ask");
     await page.locator("[data-fit-link]").click();
     await expect(page).toHaveURL(/\/fit$/);
     await expect(page.getByRole("heading", { name: "Fit check" })).toBeVisible();
@@ -514,10 +522,10 @@ test.describe("link previews", () => {
 test.describe("orb placement", () => {
   // Regression: the orb used to measure itself while a module page had the core scaled up,
   // then kept that size on the way home (oversized, shifted down-right).
-  for (const start of ["/projects", "/"]) {
+  for (const start of ["/projects", "/ask"]) {
     test(`orb lines up with the core after starting on ${start} and going home via the VT-3 logo`, async ({ page }, info) => {
       test.skip(info.project.name !== "desktop", "orb is desktop-first; one viewport is enough");
-      await page.goto("/");
+      await page.goto("/ask");
       await page.evaluate(() => localStorage.setItem("vt3_booted", "1"));
       await page.goto(start);
       await page.mouse.move(400, 400);
@@ -525,12 +533,12 @@ test.describe("orb placement", () => {
       const canvas = page.locator("[data-core] canvas");
       const hasGl = await canvas.waitFor({ timeout: 8000 }).then(() => true, () => false);
       test.skip(!hasGl, "no WebGL in this browser");
-      if (start === "/") {
+      if (start === "/ask") {
         await page.goto("/projects");
         await page.waitForTimeout(600);
       }
       await page.getByRole("link", { name: /Personal agent of Vrushank/i }).click();
-      await expect(page).toHaveURL(/\/$/);
+      await expect(page).toHaveURL(/\/ask$/);
       await page.waitForTimeout(800);
       const box = async (sel: string) => (await page.locator(sel).first().boundingBox())!;
       const core = await box("[data-core]");
@@ -578,7 +586,7 @@ test.describe("LinkedIn visitors", () => {
   });
 
   test("unknown company: asks for the role, then tunes to it", async ({ page }) => {
-    await page.goto("/");
+    await page.goto("/ask");
     await skipBoot(page);
     await command(page, "I'm from Initech");
     await expect(page.locator('[data-msg="vt3"]').last()).toContainText("Which role are you hiring for", { timeout: 10000 });
@@ -649,12 +657,12 @@ test.describe("anonymous analytics + dashboard", () => {
   });
 
   test("going back from a module restores the home layout (link and browser back)", async ({ page }) => {
-    await page.goto("/");
+    await page.goto("/ask");
     await skipBoot(page);
     await page.goto("/projects");
     await page.mouse.wheel(0, 1500);
     await page.getByRole("link", { name: "Back to VT-3" }).click();
-    await expect(page).toHaveURL(/\/$/);
+    await expect(page).toHaveURL(/\/ask$/);
     await expect(page.locator("[data-scan]")).toBeVisible();
     await expect(page.locator("html")).not.toHaveAttribute("data-module", /.*/);
     await page.goto("/skills");
@@ -740,7 +748,7 @@ test.describe("security", () => {
   });
 
   test("corrupted local memory does not break the page", async ({ page }) => {
-    await page.goto("/");
+    await page.goto("/ask");
     await page.evaluate(() => {
       localStorage.setItem("vt3_profile", JSON.stringify({ persona: "__proto__", viewed: "nope", interests: 5 }));
       localStorage.setItem("vt3_sessions", JSON.stringify([{ id: 1 }, "x", null]));
@@ -751,7 +759,7 @@ test.describe("security", () => {
     page.on("pageerror", (e) => errors.push(e.message));
     await page.goto("/projects");
     await expect(page.locator("[data-project]").first()).toBeVisible();
-    await page.goto("/");
+    await page.goto("/ask");
     await expect(page.locator("#vt3-input")).toBeVisible();
     expect(errors).toEqual([]);
   });

@@ -1,0 +1,18 @@
+{
+  "name": "night-loft",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Three.js night loft landing for the portfolio. Builds to ../public/loft.",
+  "scripts": {
+    "build": "esbuild src/main.js --bundle --minify --format=iife --target=es2020 --outfile=../public/loft/app.js && sed \"s/__BUILD__/$(sha256sum ../public/loft/app.js | cut -c1-12)/\" index.html > ../public/loft/index.html && mkdir -p ../public/loft/fonts && cp node_modules/@fontsource/stix-two-text/files/stix-two-text-latin-400-normal.woff2 node_modules/@fontsource/stix-two-text/files/stix-two-text-latin-400-italic.woff2 node_modules/@fontsource/instrument-sans/files/instrument-sans-latin-400-normal.woff2 node_modules/@fontsource/instrument-sans/files/instrument-sans-latin-500-normal.woff2 node_modules/@fontsource/instrument-sans/files/instrument-sans-latin-600-normal.woff2 ../public/loft/fonts/",
+    "dev": "esbuild src/main.js --bundle --format=iife --target=es2020 --outfile=../public/loft/app.js --watch"
+  },
+  "devDependencies": {
+    "@fontsource/instrument-sans": "^5.3.0",
+    "@fontsource/stix-two-text": "^5.3.0",
+    "esbuild": "0.24.0"
+  },
+  "dependencies": {
+    "three": "0.170.0"
+  }
+}

@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vrushank Tipnis — night loft</title>
+<meta name="claude:search" content="An interactive 3D portfolio landing page: a dark loft at night with a desk, monitors, a bookshelf, a workbench and a telescope by a big factory window. Hover an object to outline it and click to glide the camera in and open its page; books slide out and open, medals swing and the ID card hangs on a physics lanyard you can drag.">
+<style>
+
+  html, body { margin: 0; height: 100%; font: 400 15px/1.5 "Instrument Sans", system-ui, sans-serif; color: #EDE6D8; }
+  .me { position: fixed; top: 26px; left: 30px; opacity: 0; transform: translateY(6px); transition: opacity 1.2s, transform 1.2s; pointer-events: none; }
+  .me.on { opacity: 1; transform: none; }
+  .me b { display: block; font: 400 32px/1.05 "STIX Two Text", Georgia, serif; letter-spacing: -0.01em; text-shadow: 0 2px 18px rgba(0,0,0,.6); }
+  .me span { font-size: 14.5px; color: #C9C1B1; }
+  .hint { position: fixed; left: 50%; bottom: 26px; transform: translateX(-50%); font: italic 16px "STIX Two Text", serif; color: #CFC7B6; opacity: 0; transition: opacity 1.2s; pointer-events: none; white-space: nowrap; }
+  .hint.on { opacity: .9; }
+  .skip { position: fixed; right: 24px; bottom: 22px; font: 500 14px "Instrument Sans", sans-serif; background: none; border: 0; color: #EDE6D8; text-decoration: underline; cursor: pointer; transition: opacity .4s; }
+  .skip.off { opacity: 0; pointer-events: none; }
+  .tag2 { position: fixed; left: 50%; top: 86px; transform: translateX(-50%); background: #C23B2E; color: #fff; border-radius: 999px; padding: 6px 15px; font: 500 14px "Instrument Sans", sans-serif; opacity: 0; transition: opacity .2s; pointer-events: none; white-space: nowrap; }
+  .tag2.on { opacity: 1; }
+  .card { position: fixed; right: 26px; top: 50%; transform: translate(26px, -50%); width: min(380px, calc(100vw - 32px)); max-height: 82vh; overflow: auto; box-sizing: border-box; background: #F4EEDF; color: #1E2B4A; border-radius: 4px; padding: 24px 24px 20px; box-shadow: 0 30px 80px rgba(0,0,0,.5); opacity: 0; pointer-events: none; transition: opacity .45s, transform .45s;
+    background-image: linear-gradient(rgba(120,98,52,.12) 1px, transparent 1px), linear-gradient(90deg, rgba(120,98,52,.12) 1px, transparent 1px); background-size: 22px 22px; }
+  .card.on { opacity: 1; transform: translate(0, -50%); pointer-events: auto; }
+  .card .k { font: italic 15px "STIX Two Text", serif; color: #C23B2E; margin: 0 0 4px; }
+  .card h2 { font: 400 30px/1.1 "STIX Two Text", serif; margin: 0 0 10px; }
+  .card p, .card li { color: #4A5370; margin: 0 0 10px; }
+  .card ul { padding-left: 18px; margin: 0 0 14px; }
+  .card .tools { font-size: 13.5px; color: #6A7088; }
+  .card .row { display: flex; gap: 10px; flex-wrap: wrap; }
+  .card a, .card button { display: inline-flex; align-items: center; height: 42px; padding: 0 18px; border-radius: 999px; font: 500 14.5px "Instrument Sans", sans-serif; text-decoration: none; cursor: pointer; border: 1.5px solid #1E2B4A; }
+  .card a { background: #1E2B4A; color: #F4EEDF; } .card button { background: transparent; color: #1E2B4A; }
+  .card a:focus-visible, .card button:focus-visible { outline: 2px solid #C23B2E; outline-offset: 2px; }
+  .motion { position: fixed; left: 50%; bottom: 70px; transform: translateX(-50%); display: none; font: 500 14px "Instrument Sans", sans-serif; height: 40px; padding: 0 18px; border-radius: 999px; border: 1.5px solid #EDE6D8; background: rgba(7,8,11,.55); color: #EDE6D8; cursor: pointer; }
+  .motion.on { display: inline-flex; align-items: center; }
+  @media (max-width: 700px) { .me b { font-size: 24px; } .hint { white-space: normal; width: 86vw; text-align: center; } .card { top: auto; bottom: 16px; right: 16px; max-height: 52vh; transform: translateY(26px); } .card.on { transform: none; } }
+
+  html, body { background: #05060a; overflow: hidden; touch-action: none; }
+  #gl { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+  .hots { position: fixed; inset: 0; pointer-events: none; opacity: 0; transition: opacity .6s; }
+  .hots.on { opacity: 1; }
+  .hot { position: absolute; left: 0; top: 0; margin: -22px 0 0 -22px; width: 44px; height: 44px; border: 0; background: none; padding: 0; cursor: pointer; transition: opacity .3s; }
+  .hot i { position: absolute; left: 50%; top: 50%; width: 12px; height: 12px; margin: -6px 0 0 -6px; border-radius: 50%; background: #FFB070; box-shadow: 0 0 0 3px rgba(255,176,112,.35), 0 0 18px 4px rgba(255,176,112,.55); }
+  .hot i::after { content: ''; position: absolute; inset: -9px; border-radius: 50%; border: 1.5px solid rgba(255,176,112,.8); animation: ping 2.2s ease-out infinite; }
+  .hot span { position: absolute; left: 34px; top: 50%; transform: translateY(-50%); white-space: nowrap; background: rgba(10,11,16,.72); color: #EDE6D8; font: 500 13px "Instrument Sans", sans-serif; padding: 4px 9px; border-radius: 999px; }
+  @keyframes ping { 0% { transform: scale(.4); opacity: 1 } 100% { transform: scale(1.6); opacity: 0 } }
+  .turns { position: fixed; left: 50%; bottom: 58px; transform: translateX(-50%); display: flex; align-items: center; gap: 10px; opacity: 0; pointer-events: none; transition: opacity .8s; }
+  .turns.on { opacity: 1; pointer-events: auto; } .turns.on.hide { opacity: 0; pointer-events: none; }
+  .turn { width: 44px; height: 44px; border-radius: 50%; border: 1.5px solid rgba(237,230,216,.6); background: rgba(7,8,11,.45); color: #EDE6D8; font: 400 26px/1 "STIX Two Text", serif; cursor: pointer; touch-action: none; }
+  .turn:focus-visible { outline: 2px solid #C23B2E; outline-offset: 2px; }
+  .turnhint { font: italic 15px "STIX Two Text", serif; color: #CFC7B6; transition: opacity .6s; } .turnhint.off { opacity: 0; }
+  .guide { position: fixed; left: 50%; bottom: 116px; transform: translate(-50%, 14px); width: min(360px, calc(100vw - 32px)); box-sizing: border-box; background: #F4EEDF; color: #1E2B4A; border-radius: 4px; padding: 16px 18px 14px; box-shadow: 0 24px 60px rgba(0,0,0,.5); opacity: 0; pointer-events: none; transition: opacity .45s, transform .45s; }
+  .guide.on { opacity: 1; transform: translate(-50%, 0); pointer-events: auto; }
+  .guide .k { font: italic 14px "STIX Two Text", serif; color: #C23B2E; margin: 0 0 4px; }
+  .guide p { margin: 0 0 12px; color: #4A5370; font-size: 15px; }
+  .guide .row { display: flex; gap: 8px; justify-content: flex-end; }
+  .guide button { height: 40px; padding: 0 16px; border-radius: 999px; border: 1.5px solid #1E2B4A; background: transparent; color: #1E2B4A; font: 500 14px "Instrument Sans", sans-serif; cursor: pointer; }
+  .guide button.solid { background: #1E2B4A; color: #F4EEDF; } .guide button:disabled { opacity: .55; }
+  @media (prefers-reduced-motion: reduce) { .hot i::after { animation: none; } }
+  .clock { position: fixed; top: 22px; right: 24px; display: grid; justify-items: end; gap: 1px; background: rgba(7,8,11,.42); border: 1px solid rgba(237,230,216,.28); color: #EDE6D8; border-radius: 10px; padding: 7px 12px; cursor: pointer; font: 500 14px "Instrument Sans", sans-serif; backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
+  .clock b { font: 400 17px "STIX Two Text", serif; } .clock span { font-size: 11.5px; color: #CFC7B6; }
+  .clock:focus-visible { outline: 2px solid #C23B2E; outline-offset: 2px; }
+  .tiltbtn { width: auto; padding: 0 14px; font: 500 13px "Instrument Sans", sans-serif; border-radius: 999px; }
+  @media (max-width: 700px) { .clock { top: 14px; right: 12px; padding: 5px 9px; } .clock b { font-size: 14px; } .clock span { font-size: 10.5px; } }
+  .loader { position: fixed; inset: 0; display: grid; place-items: center; background: #05060a; color: #CFC7B6; font: italic 18px "STIX Two Text", Georgia, serif; transition: opacity .9s; z-index: 5; }
+  .loader.off { opacity: 0; pointer-events: none; }
+  .loader i { display: block; width: 120px; height: 1px; margin: 14px auto 0; background: linear-gradient(90deg, transparent, #C23B2E, transparent); animation: sweep 1.4s ease-in-out infinite; }
+  @keyframes sweep { 0% { transform: scaleX(.2); opacity: .3 } 50% { transform: scaleX(1); opacity: 1 } 100% { transform: scaleX(.2); opacity: .3 } }
+  @media (prefers-reduced-motion: reduce) { .loader i { animation: none; } }
+</style>
+</head>
+<body>
+  <canvas id="gl" aria-label="A 3D loft at night. Objects in the room open pages: the monitors, the shelf, the workbench, the ID card and the telescope."></canvas>
+  <div class="loader" id="loader"><div>Switching the lights on<i></i></div></div>
+  <div class="me" id="me"><b>Vrushank Tipnis</b><span>ML and agentic AI engineer</span></div>
+  <p class="hint" id="hint">Move your mouse to look around the loft.</p>
+  <button class="skip" id="skip">Skip intro</button>
+  <div class="tag2" id="tag2"></div>
+  <div class="card" id="card" role="dialog" aria-live="polite"></div>
+  <div class="hots" id="hots" aria-label="Objects you can open"></div>
+  <button class="clock" id="clock" title="Change the time of day"></button>
+  <div class="turns" id="turns">
+    <button class="turn" id="turnL" aria-label="Turn left">&#8249;</button>
+    <span class="turnhint" id="turnhint">Turn around</span>
+    <button class="turn" id="turnR" aria-label="Turn right">&#8250;</button>
+    <button class="turn tiltbtn" id="tilt2" style="display:none">Tilt</button>
+  </div>
+  <div class="guide" id="guide" role="dialog" aria-label="How to explore">
+    <p class="k">how to explore</p>
+    <p id="guideText"></p>
+    <div class="row"><button id="tilt">Turn on tilt</button><button id="gotit" class="solid">Got it</button></div>
+  </div>
+  <script>
+    (function () {
+      // Files sit next to this page (/loft, /loft/, /loft/index.html). At the site root the page is
+      // served by a rewrite, so look for them under /loft/ first.
+      var path = location.pathname;
+      var start = function (base) {
+      var faces = [['STIX Two Text', 'stix-two-text-latin-400-normal', 'normal', '400'], ['STIX Two Text', 'stix-two-text-latin-400-italic', 'italic', '400'],
+        ['Instrument Sans', 'instrument-sans-latin-400-normal', 'normal', '400'], ['Instrument Sans', 'instrument-sans-latin-500-normal', 'normal', '500'], ['Instrument Sans', 'instrument-sans-latin-600-normal', 'normal', '600']];
+      var loads = [];
+      if (window.FontFace && document.fonts) faces.forEach(function (f) { var ff = new FontFace(f[0], 'url(' + base + 'fonts/' + f[1] + '.woff2) format("woff2")', { style: f[2], weight: f[3], display: 'swap' }); document.fonts.add(ff); loads.push(ff.load().catch(function () {})); });
+      var go = function () {
+        var s = document.createElement('script'); s.src = base + 'app.js?v=__BUILD__';
+        s.onload = function () { setTimeout(function () { document.getElementById('loader').classList.add('off'); }, 250); };
+        s.onerror = function () { document.querySelector('#loader div').firstChild.textContent = 'The loft could not load. Refresh to try again.'; };
+        document.body.appendChild(s);
+      };
+      Promise.race([Promise.all(loads), new Promise(function (r) { setTimeout(r, 2500); })]).then(go, go);
+      };
+      if (path === '/' && window.fetch) fetch('/loft/app.js?v=__BUILD__', { method: 'HEAD' }).then(function (r) { start(r.ok ? '/loft/' : '/'); }, function () { start('/'); });
+      else start(path.replace(/\/?(index\.html)?$/, '/'));
+    })();
+  </script>
+</body>
+</html>
