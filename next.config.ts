@@ -49,6 +49,10 @@ const nextConfig: NextConfig = {
       },
     },
   },
+  // The site opens on the 3D loft; VT-3 lives at /ask.
+  async rewrites() {
+    return { beforeFiles: [{ source: "/", destination: "/loft/index.html" }], afterFiles: [], fallback: [] };
+  },
   async headers() {
     return [
       { source: "/:path*", headers: security },

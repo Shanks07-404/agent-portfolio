@@ -91,8 +91,10 @@
   </div>
   <script>
     (function () {
-      // Resolve files next to this page whether it is served as /loft, /loft/ or /loft/index.html.
-      var base = location.pathname.replace(/\/?(index\.html)?$/, '/');
+      // Files sit next to this page (/loft, /loft/, /loft/index.html). At the site root the page is
+      // served by a rewrite, so look for them under /loft/ first.
+      var path = location.pathname;
+      var start = function (base) {
       var faces = [['STIX Two Text', 'stix-two-text-latin-400-normal', 'normal', '400'], ['STIX Two Text', 'stix-two-text-latin-400-italic', 'italic', '400'],
         ['Instrument Sans', 'instrument-sans-latin-400-normal', 'normal', '400'], ['Instrument Sans', 'instrument-sans-latin-500-normal', 'normal', '500'], ['Instrument Sans', 'instrument-sans-latin-600-normal', 'normal', '600']];
       var loads = [];
@@ -104,6 +106,9 @@
         document.body.appendChild(s);
       };
       Promise.race([Promise.all(loads), new Promise(function (r) { setTimeout(r, 2500); })]).then(go, go);
+      };
+      if (path === '/' && window.fetch) fetch('/loft/app.js?v=__BUILD__', { method: 'HEAD' }).then(function (r) { start(r.ok ? '/loft/' : '/'); }, function () { start('/'); });
+      else start(path.replace(/\/?(index\.html)?$/, '/'));
     })();
   </script>
 </body>

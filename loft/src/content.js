@@ -1,5 +1,6 @@
 // Page, book and medal content (same copy as the Spline version).
 const LIVE = 'https://agent-portfolio-jet.vercel.app';
+const ASK = LIVE + '/ask';
 const GH = 'https://github.com/Shanks07-404/';
 const BACK = '<button data-back>Back to the loft</button>';
 const PUT = '<button data-put>Put it back</button>';
@@ -8,7 +9,7 @@ const ul = (xs) => '<ul>' + xs.map(x => '<li>' + x + '</li>').join('') + '</ul>'
 
 const PAGES = {
   'Monitors': { label: 'Ask VT-3', hl: 'HL Monitors', cam: [124, 82, -98], tgt: [94, 60, -160],
-    html: '<p class="k">the monitors</p><h2>Ask VT-3</h2><p>An agent that answers questions about my work from my records, and shows the steps and sources behind every answer.</p><div class="row"><a href="' + LIVE + '" target="_blank" rel="noopener">Ask a question</a>' + BACK + '</div>' },
+    html: '<p class="k">the monitors</p><h2>Ask VT-3</h2><p>An agent that answers questions about my work from my records, and shows the steps and sources behind every answer.</p><div class="row"><a href="' + ASK + '">Ask a question</a>' + BACK + '</div>' },
   'Shelving': { label: 'Work', hl: 'HL Shelving', cam: [-95, 98, 75], tgt: [-95, 92, -162],
     html: '<p class="k">the shelf</p><h2>Work</h2><p>Every book is a project or an internship. Pull one out to open it.</p><p>The medals are hackathon wins. Click one to see what won it, or the trophy for all five podiums.</p><div class="row">' + BACK + '</div>' },
   'Research Zone': { label: 'Research', hl: 'HL Research Zone', cam: [125, 80, 40], tgt: [285, 86, -10],
@@ -21,7 +22,7 @@ const PAGES = {
 PAGES['Posters'] = { label: 'Things I like', hl: '', cam: [85, 150, 12], tgt: [85, 150, 264],
   html: '<p class="k">the poster wall</p><h2>Things I like</h2><p>Maths that looks good on a wall, the Moon, and the ideas behind the models I build.</p>' + ul(['Euler\'s identity and the Mandelbrot set', 'Tranquility Base, where Apollo 11 landed', 'The Lorenz attractor and the golden ratio', 'A Hohmann transfer to Mars', 'Attention, drawn as a heatmap', 'Conway\'s Game of Life']) + '<div class="row">' + BACK + '</div>' };
 PAGES['Door'] = { label: 'The door', hl: '', cam: [-128, 84, 128], tgt: [-138, 60, 264],
-  html: '<p class="k">the door</p><h2>Leave the loft</h2><p>The full site has every page in plain text: work, research, the VT-3 agent and how to reach me.</p><div class="row"><a href="' + LIVE + '" target="_blank" rel="noopener">Open the full site</a>' + BACK + '</div>' };
+  html: '<p class="k">the door</p><h2>Leave the loft</h2><p>The full site has every page in plain text: work, research, the VT-3 agent and how to reach me.</p><div class="row"><a href="' + ASK + '">Open the full site</a>' + BACK + '</div>' };
 const ALIAS = { 'Pinboard Group': 'Research Zone' };
 
 const BOOKS = {
