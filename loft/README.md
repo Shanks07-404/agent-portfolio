@@ -22,8 +22,8 @@ npm run build      # writes ../public/loft/app.js and index.html
 - `data/scene-digest.txt`: object positions and sizes extracted from the Spline scene
 - `ref/`: Spline renders of each camera pose, for comparison
 
-- `src/cat.js`: the tabby, sculpted as signed distance fields and split into parts with their own pivots (body, head, ears, front paws, tail chain), with fur shells, open and closed eyes, and a tongue
-- `src/pet.js`: what the cat does. Stroking her makes her purr (Web Audio), squint and knead; "Give her a treat" tosses a fish treat she looks at, eats and licks; the yarn ball rolls with a loose thread, can be dragged and thrown, and she bats it when it is in paw reach. Left alone, she wakes now and then and pats the yarn about
+- `src/cat.js`: the tabby, sculpted standing as signed distance fields, meshed, skinned to a 27-bone skeleton by distance to each sculpted part, with fur shells on the same skeleton, eyelids, nose, whiskers and a tongue
+- `src/pet.js`: what she does. Poses (curled, loaf, stand, sit, crouch, hunt) are blended, with a four-legged walk cycle on top. "Slide her the bowl" slides a bowl of kibble across the rug; she gets up, walks over, crouches and eats, then licks her lips. "Throw the yarn" lands it in front of her; she walks after it and bats it around. Five seconds after she's done she walks back to her spot, turns, lies down and curls up. Stroking her makes her purr (Web Audio)
 
 ## Checking it
 

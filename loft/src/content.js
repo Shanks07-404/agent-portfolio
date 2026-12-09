@@ -22,8 +22,8 @@ PAGES['Posters'] = { label: 'Things I like', hl: '', cam: [85, 150, 12], tgt: [8
   html: '<p class="k">the poster wall</p><h2>Things I like</h2><p>Maths that looks good on a wall, the Moon, and the ideas behind the models I build.</p>' + ul(['Euler\'s identity and the Mandelbrot set', 'Tranquility Base, where Apollo 11 landed', 'The Lorenz attractor and the golden ratio', 'A Hohmann transfer to Mars', 'Attention, drawn as a heatmap', 'Conway\'s Game of Life']) + '<div class="row">' + BACK + '</div>' };
 PAGES['Door'] = { label: 'The door', hl: '', cam: [-128, 84, 128], tgt: [-138, 60, 264],
   html: '<p class="k">the door</p><h2>Leave the loft</h2><p>The full site has every page in plain text: work, research, the VT-3 agent and how to reach me.</p><div class="row"><a href="' + LIVE + '" target="_blank" rel="noopener">Open the full site</a>' + BACK + '</div>' };
-PAGES['Cat'] = { label: 'The cat', hl: '', cam: [-44, 24, 36], tgt: [-20.6, 4, 1.5], mtgt: [-31, -9, 4],
-  html: '<p class="k">the rug</p><h2>The cat</h2><p>Asleep on the rug most of the day. Stroke her fur to pet her.</p><div class="row"><button data-treat>Give her a treat</button><button data-toss>Throw the yarn</button>' + BACK + '</div>' };
+PAGES['Cat'] = { label: 'The cat', hl: '', cam: [10.2, 34, 40.4], tgt: [-16.4, 2, -2.2], mcam: [1.7, 42, 48], mtgt: [-24.8, -6, 3.2],
+  html: '<p class="k">the rug</p><h2>The cat</h2><p>Asleep on the rug most of the day. Stroke her fur to pet her.</p><div class="row"><button data-feed>Slide her the bowl</button><button data-toss>Throw the yarn</button>' + BACK + '</div>' };
 const ALIAS = { 'Pinboard Group': 'Research Zone' };
 
 const BOOKS = {

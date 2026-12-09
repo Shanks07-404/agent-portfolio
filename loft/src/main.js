@@ -65,7 +65,7 @@ const misc = buildMisc(scene, M);
 const lanyard = new Lanyard(scene, desk.lamp.anchor);
 const front = buildFrontWall(scene, M);
 const CAT_AT = [-28, 0, -2];
-const pet = new Pet(scene, M, LOW, CAT_AT, Math.PI + 0.1);
+const pet = new Pet(scene, M, LOW, CAT_AT, -2.68, [0.53, 0.85]);
 
 // ---------- lights ----------
 const hemi = new THREE.HemisphereLight(0x3a4a78, 0x1a120c, 0.6); scene.add(hemi);
@@ -136,7 +136,7 @@ const finish = new ShaderPass({ uniforms: { tDiffuse: { value: null }, uTime: { 
     void main(){ vec2 c = vUv - 0.5; float r = dot(c,c);
       vec2 off = c * r * 0.006; vec3 col = vec3(texture2D(tDiffuse, vUv + off).r, texture2D(tDiffuse, vUv).g, texture2D(tDiffuse, vUv - off).b);
       col *= 1.0 - smoothstep(0.18, 0.75, r) * 0.55;
-      col += (h(vUv * uRes + fract(uTime) * 100.0) - 0.5) * 0.035;
+      col += (h(vUv * uRes + fract(uTime) * 100.0) - 0.5) * 0.02;
       gl_FragColor = vec4(col, 1.0); }` });
 composer.addPass(finish);
 const smaa = new SMAAPass(innerWidth * PR, innerHeight * PR); smaa.enabled = !LOW; composer.addPass(smaa);
@@ -154,7 +154,7 @@ function quality(now, dt) {
   else if (med < 13 && PR < Math.min(devicePixelRatio, 2)) { setPR(Math.min(devicePixelRatio, 2, PR + 0.25)); Qs.wait = now + 500; }
   else if (med > 21) {
     if (gtao && gtao.enabled) gtao.enabled = false;
-    else if (PR > 0.75) { setPR(Math.max(0.75, PR - 0.25)); if (PR <= 1) smaa.enabled = false; }
+    else if (PR > 1) { setPR(Math.max(1, PR - 0.25)); }
     else { bloom.enabled = false; Qs.settled = true; }
     Qs.wait = now + 500;
   } else Qs.settled = true;
@@ -260,6 +260,7 @@ const prevCam = new THREE.Vector3(), camVel = new THREE.Vector3(), camAcc = new 
 
 function glideTo(pos, quat, done, dur = 1400) { zoom.target = 0; glide = { s: performance.now(), d: dur, p0: camNow.p.clone(), q0: camNow.q.clone(), p1: pos.clone(), q1: quat.clone(), done }; }
 const tgtOf = (pg) => (innerWidth < 700 && pg.mtgt) ? pg.mtgt : pg.tgt;
+const camOf = (pg) => (innerWidth < 700 && pg.mcam) ? pg.mcam : pg.cam;
 const qFromEuler = (e) => new THREE.Quaternion().setFromEuler(e);
 
 // ---------- UI ----------
@@ -272,7 +273,7 @@ function showCard(html) {
   card.querySelectorAll('[data-back]').forEach(b => b.onclick = backToLoft);
   card.querySelectorAll('[data-put]').forEach(b => b.onclick = () => putBack(() => showCard(PAGES.Shelving.html)));
   card.querySelectorAll('[data-work]').forEach(b => b.onclick = () => showCard(PAGES.Shelving.html));
-  card.querySelectorAll('[data-treat]').forEach(b => b.onclick = () => { noteInteract(); pet.purr.ensure(); if (!pet.giveTreat(handPos())) tag('Let her finish those first'); });
+  card.querySelectorAll('[data-feed]').forEach(b => b.onclick = () => { noteInteract(); if (pet.feed(handPos()) === 'full') tag('She still has food'); });
   card.querySelectorAll('[data-toss]').forEach(b => b.onclick = () => { noteInteract(); pet.tossBall(handPos()); });
 }
 $('skip').onclick = () => { skipped = true; };
@@ -303,8 +304,8 @@ const KEY = {
 const pickables = [];
 Object.entries(KEY).forEach(([k, list]) => list.forEach(o => { o.userData.key = k; o.traverse(m => { if (m.isMesh || m.isInstancedMesh) pickables.push(m); }); }));
 // the cat and its yarn: picked through simple hit volumes (the fur is many shells)
-pet.cat.group.userData.key = 'Cat'; pet.cat.group.userData.catPart = 'cat'; pet.ball.g.userData.key = 'Cat'; pet.ball.g.userData.catPart = 'ball';
-pickables.push(...pet.cat.hits, pet.ballHit);
+pet.cat.group.userData.key = 'Cat'; pet.cat.group.userData.catPart = 'cat'; pet.ball.g.userData.key = 'Cat'; pet.ball.g.userData.catPart = 'ball'; pet.bowl.g.userData.key = 'Cat'; pet.bowl.g.userData.catPart = 'bowl';
+pickables.push(...pet.cat.hits, pet.ballHit, pet.bowlHit);
 Object.entries(shelf.books).forEach(([n, b]) => b.group.userData.book = n);
 shelf.medals.forEach(m => m.pivot.userData.medal = m.name);
 shelf.trophy.userData.medal = 'Trophy';
@@ -328,7 +329,7 @@ function pick(cx, cy) {
 const outlineFor = (h) => {
   if (!h) return [];
   if (focused === 'Shelving') { if (h.book) return [shelf.books[h.book].group]; if (h.medal === 'Trophy') return [shelf.trophy]; if (h.medal) return [shelf.medals.find(m => m.name === h.medal).pivot]; return []; }
-  if (h.key === 'Cat') return focused ? [] : [h.part === 'ball' ? pet.ball.g : pet.cat.group];
+  if (h.key === 'Cat') return focused ? [] : [h.part === 'ball' ? pet.ball.g : h.part === 'bowl' ? pet.bowl.g : pet.cat.group];
   if (focused) return [];
   return KEY[h.key];
 };
@@ -372,7 +373,7 @@ function openPage(key) {
   const pg = PAGES[key]; if (!pg || focused || glide || !introDone) return;
   focused = key; tag2.classList.remove('on'); $('guide').classList.remove('on'); hint.classList.remove('on'); outline.selectedObjects = [];
   if (key === 'ID Lanyard') lanyard.impulse(new THREE.Vector3(0, 0, 60));
-  glideTo(new THREE.Vector3(...pg.cam), qFromEuler(aim(pg.cam, tgtOf(pg))), () => showCard(pg.html));
+  glideTo(new THREE.Vector3(...camOf(pg)), qFromEuler(aim(camOf(pg), tgtOf(pg))), () => showCard(pg.html));
 }
 function backToLoft() {
   const leave = () => { card.classList.remove('on'); glideTo(orbitPos(orbit.th), qFromEuler(orbitEuler(orbit.th)), () => { focused = null; }); };
@@ -416,8 +417,8 @@ addEventListener('pointermove', (e) => {
     hovered = h ? { ...h, sig } : null; outline.selectedObjects = outlineFor(h).filter(Boolean);
     canvas.style.cursor = h?.part === 'ball' ? 'grab' : (focused === 'Cat' && h?.part === 'cat') ? 'grab' : sig ? 'pointer' : (focused === 'ID Lanyard' && h?.key === 'ID Lanyard' ? 'grab' : 'default');
     if (focused === 'Shelving') { if (h?.book) { hoverLift(h.book); if (openBook !== h.book) tag(BOOK_HTML[h.book].label + ' · click to pull out'); } else hoverDrop(); if (h?.medal) { tag(MEDAL_HTML[h.medal].label + ' · click to see the win'); kickMedal(h.medal, 0.6); } }
-    else if (focused === 'Cat' && h?.key === 'Cat') tag(h.part === 'ball' ? 'Drag the yarn and let go to throw it' : 'Keep moving across her fur');
-    else if (!focused && h?.key === 'Cat') tag(h.part === 'ball' ? 'Yarn · drag to throw it' : 'The cat · stroke her, or click to say hi');
+    else if (focused === 'Cat' && h?.key === 'Cat') tag(h.part === 'ball' ? 'Drag the yarn and let go to throw it' : h.part === 'bowl' ? 'Click to fill her bowl' : 'Keep moving across her fur');
+    else if (!focused && h?.key === 'Cat') tag(h.part === 'ball' ? 'Yarn · drag to throw it' : h.part === 'bowl' ? 'Her bowl · click to fill it' : 'The cat · stroke her, or click to say hi');
     else if (!focused && h) { tag(PAGES[h.key].label + ' · click to open'); if (h.key === 'ID Lanyard') lanyard.impulse(new THREE.Vector3(T.rr(-30, 30), 0, 25)); }
   }
 });
@@ -446,7 +447,7 @@ addEventListener('pointerup', (e) => {
     return;
   }
   if (focused === 'ID Lanyard' && h.key === 'ID Lanyard') { lanyard.impulse(new THREE.Vector3(T.rr(-40, 40), 30, 80)); return; }
-  if (h.key === 'Cat' && (focused === 'Cat' || h.part === 'ball')) { if (h.part === 'cat') { pet.stroke(h.point, 110); wordAt = [e.clientX, e.clientY]; } noteInteract(); return; }
+  if (h.key === 'Cat' && (focused === 'Cat' || h.part !== 'cat')) { if (h.part === 'cat') { pet.stroke(h.point, 110); wordAt = [e.clientX, e.clientY]; } else if (h.part === 'bowl') { if (pet.feed(handPos()) === 'full') tag('She still has food'); } noteInteract(); return; }
   if (focused) return;
   openPage(h.key);
 });
@@ -511,8 +512,7 @@ function markTurned() { $('turnhint').classList.add('off'); }
 // on-screen turn buttons (hold to turn)
 [['turnL', 1], ['turnR', -1]].forEach(([id, d]) => { const b = $(id); const on = (e) => { e.preventDefault(); turnHold = d; markTurned(); }; const off = () => { turnHold = 0; }; b.addEventListener('pointerdown', on); b.addEventListener('pointerup', off); b.addEventListener('pointerleave', off); b.addEventListener('pointercancel', off); });
 // hotspots: a pulsing dot + label pinned to each object
-const catHead = pet.cat.group.localToWorld(new THREE.Vector3(6.4, 11, -2.4));
-const ANCHORS = { 'Cat': catHead.toArray(), 'Monitors': [99, 64, -158], 'Shelving': [-130, 104, -152], 'Research Zone': [270, 96, -24], 'ID Lanyard': [51, 45, -157.8], 'Telescope': [-62, 208, -106], 'Posters': [85, 200, 262], 'Door': [-140, 96, 262] };
+const ANCHORS = { 'Cat': [0, 0, 0], 'Monitors': [99, 64, -158], 'Shelving': [-130, 104, -152], 'Research Zone': [270, 96, -24], 'ID Lanyard': [51, 45, -157.8], 'Telescope': [-62, 208, -106], 'Posters': [85, 200, 262], 'Door': [-140, 96, 262] };
 const hotWrap = $('hots'); const hots = Object.entries(ANCHORS).map(([key, p]) => {
   const el = document.createElement('button'); el.className = 'hot'; el.type = 'button'; el.setAttribute('aria-label', 'Open ' + PAGES[key].label);
   el.innerHTML = '<i></i><span>' + PAGES[key].label + '</span>'; el.onclick = (e) => { e.stopPropagation(); openPage(key); }; hotWrap.appendChild(el);
@@ -524,6 +524,7 @@ function updateHots() {
   const on = SHOW_HOTS && introDone && !focused && !glide;
   hotWrap.classList.toggle('on', on); if (!on) return;
   camera.getWorldDirection(fwd);
+  const ch = hots.find(h => h.key === 'Cat'); if (ch) pet.headWorld(ch.v).add(new THREE.Vector3(0, 5, 0));
   for (const h of hots) {
     rel.copy(h.v).sub(camera.position); const facing = rel.dot(fwd) / rel.length();
     pv.copy(h.v).project(camera); const vis = facing > 0.35 && Math.abs(pv.x) < 0.95 && Math.abs(pv.y) < 0.92;
@@ -538,7 +539,7 @@ function purrWord([x, y]) { const el = document.createElement('div'); el.classNa
 addEventListener('resize', () => { fitFov(); renderer.setSize(innerWidth, innerHeight); composer.setSize(innerWidth, innerHeight); outline.setSize(innerWidth, innerHeight); finish.uniforms.uRes.value.set(innerWidth, innerHeight); });
 
 // ---------- loop ----------
-let last = performance.now(), frame = 0;
+let last = performance.now(), frame = 0, dbgCam = null;
 const tmpE = new THREE.Euler(), tmpQ = new THREE.Quaternion();
 function tick(now) {
   const dt = Math.max(0, Math.min(0.05, (now - last) / 1000)); last = now;
@@ -567,12 +568,13 @@ function tick(now) {
     camNow.q.setFromEuler(orbitEuler(orbit.th, -3 - py * 2.5 + gyroPitch / D2R, -px * 4));
   } else {
     // focused: a gentle breathing parallax so close-ups aren't frozen
-    const pg = PAGES[focused]; const base = new THREE.Vector3(...pg.cam); const bq = qFromEuler(aim(pg.cam, tgtOf(pg)));
+    const pg = PAGES[focused]; const base = new THREE.Vector3(...camOf(pg)); const bq = qFromEuler(aim(camOf(pg), tgtOf(pg)));
     camNow.p.lerp(base.clone().add(new THREE.Vector3(px * 2.5, -py * 1.5, 0)), 0.08);
     tmpQ.setFromEuler(new THREE.Euler(-py * 0.8 * D2R, -px * 1.2 * D2R, 0)); camNow.q.slerp(bq.clone().multiply(tmpQ), 0.08);
   }
-  if (STILL && Q.has('cam')) { const c = Q.get('cam').split(',').map(Number), g = Q.get('tgt').split(',').map(Number); camNow.p.set(...c); camNow.q.copy(qFromEuler(aim(c, g))); }
-  else if (STILL && STILL !== 'landing' && PAGES[STILL]) { const pg = PAGES[STILL]; camNow.p.set(...pg.cam); camNow.q.copy(qFromEuler(aim(pg.cam, tgtOf(pg)))); }
+  if (STILL && dbgCam) { camNow.p.set(...dbgCam[0]); camNow.q.copy(qFromEuler(aim(dbgCam[0], dbgCam[1]))); }
+  else if (STILL && Q.has('cam')) { const c = Q.get('cam').split(',').map(Number), g = Q.get('tgt').split(',').map(Number); camNow.p.set(...c); camNow.q.copy(qFromEuler(aim(c, g))); }
+  else if (STILL && STILL !== 'landing' && PAGES[STILL]) { const pg = PAGES[STILL]; camNow.p.set(...camOf(pg)); camNow.q.copy(qFromEuler(aim(camOf(pg), tgtOf(pg)))); }
   camera.position.copy(camNow.p); camera.quaternion.copy(camNow.q);
   zoom.amt += (zoom.target - zoom.amt) * Math.min(1, dt * 6);
   if (zoom.target < 0.01) { const f = 1 - Math.min(1, dt * 4); zoom.yaw *= f; zoom.pitch *= f; }
@@ -589,8 +591,8 @@ function tick(now) {
   for (const m of shelf.medals) { const acc = new THREE.Vector2(-m.ang.x * 38 - m.vel.x * 2.4 + wind.x * 0.004 + gravityTilt.x * 2, -m.ang.y * 38 - m.vel.y * 2.4 - wind.z * 0.004); m.vel.addScaledVector(acc, dt); m.ang.addScaledVector(m.vel, dt); m.ang.y = Math.max(m.ang.y, -0.05); m.pivot.rotation.set(m.ang.y, 0, m.ang.x); }
   for (const p of misc.pendants) { const g = 490 / p.len; const acc = new THREE.Vector2(-p.ang.x * g - p.vel.x * 0.5 + Math.sin(t * 0.3 + p.len) * 0.0015 + wind.x * 0.00004, -p.ang.y * g - p.vel.y * 0.5 + Math.cos(t * 0.27 + p.len) * 0.0015); p.vel.addScaledVector(acc, dt); p.ang.addScaledVector(p.vel, dt); p.pivot.rotation.set(p.ang.y, 0, p.ang.x); }
   // the cat (plays on her own when nobody has touched anything for a while)
-  pet.update(dt, camera, introDone && (!focused || focused === 'Cat') && now - lastInteract > 9000);
-  const pl = pet.purrLevel; if (pl > 0.3 && now - lastWord > 1150 - pl * 450) { lastWord = now; let at = wordAt; if (!at || coarse) { const hp = pet.cat.group.localToWorld(new THREE.Vector3(6, 9, -2)).project(camera); at = [(hp.x + 1) / 2 * innerWidth, (1 - hp.y) / 2 * innerHeight]; } purrWord(at); }
+  pet.update(dt, camera);
+  const pl = pet.purrLevel; if (pl > 0.3 && now - lastWord > 1150 - pl * 450) { lastWord = now; let at = wordAt; if (!at || coarse) { const hp = pet.headWorld().add(new THREE.Vector3(0, 4, 0)).project(camera); at = [(hp.x + 1) / 2 * innerWidth, (1 - hp.y) / 2 * innerHeight]; } purrWord(at); }
   // book tweens
   tweens.forEach((tw, n) => { const b = books[n]; const q = clamp01((now - tw.s) / tw.d), kk = ease(q); b.state.p.lerpVectors(tw.p0, tw.p1, kk); b.state.r.set(tw.r0.x + (tw.r1.x - tw.r0.x) * kk, tw.r0.y + (tw.r1.y - tw.r0.y) * kk, tw.r0.z + (tw.r1.z - tw.r0.z) * kk); b.state.open = tw.o0 + (tw.o1 - tw.o0) * kk; b.group.position.copy(b.state.p); b.group.rotation.copy(b.state.r); b.hinge.rotation.y = -b.state.open * 150 * D2R; if (q >= 1) { tweens.delete(n); tw.done && tw.done(); } });
 
@@ -617,4 +619,4 @@ function tick(now) {
 }
 if (STILL) { $('me').classList.add('on'); }
 requestAnimationFrame(tick);
-window.__loft = { pet, scene, camera, renderer, PAGES, books, lanyard, pick, outline, get introDone() { return introDone; }, openPage: (k) => { introDone = true; openPage(k); }, pullOut: (n) => pullOut(n), get focused() { return focused; } };
+window.__loft = { setCam: (c, g) => { dbgCam = [c, g]; }, pet, scene, camera, renderer, PAGES, books, lanyard, pick, outline, get introDone() { return introDone; }, openPage: (k) => { introDone = true; openPage(k); }, pullOut: (n) => pullOut(n), get focused() { return focused; } };
