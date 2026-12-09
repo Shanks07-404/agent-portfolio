@@ -35,34 +35,39 @@ const NOSE = HEAD.clone().addScaledVector(FACE, 2.85).addScaledVector(UPH, -0.2)
 const PAWS = [-1, 1].map(s => ({ a: arc(10 * D, R - 1.0, 1.0).addScaledVector(SIDE, s * 0.7), b: HEAD.clone().addScaledVector(FACE, 2.2).addScaledVector(UPH, -3.6).addScaledVector(SIDE, s * 1.2 + 0.3) }));
 const TAIL = [arc(258 * D, R + 0.3, 1.5), arc(290 * D, R + 1.9, 1.15), arc(322 * D, R + 2.3, 0.95), arc(350 * D, R + 1.9, 0.9), V(7.6, 0.85, -5.6)];
 
-// The cat is built from separate parts so it can move: body, head, ears, front paws and a tail chain.
-// Every part is sculpted in the same rest-pose space, then re-centred on its own pivot.
-const PH = HEAD.clone().addScaledVector(FACE, -1.6).addScaledVector(UPH, -0.8); // head pivot (top of the neck)
-function sdfBody(p) {
+function sdf(p) {
+  // spine: spheres along an arc, thickest at the haunch, squashed vertically
   let d = 1e9;
   for (let a = 18; a <= 262; a += 12) {
     const t = (a - 18) / 244; const r = 2.9 + Math.sin(t * Math.PI * 0.9 + 0.25) * 0.6 + t * 0.45;
-    d = smin(d, ellipsoid(p, arc(a * D, R, r * 0.8), V(r, r * 0.8, r)), 1.8);
+    const c = arc(a * D, R, r * 0.8);
+    d = smin(d, ellipsoid(p, c, V(r, r * 0.8, r)), 1.8);
   }
+  // haunch + hind leg tucked forward on the inside
   d = smin(d, ellipsoid(p, arc(236 * D, R + 0.7, 4.0), V(3.2, 2.9, 3.4)), 1.4);
   d = smin(d, capsule(p, arc(238 * D, R - 1.4, 1.2), arc(205 * D, R - 2.2, 0.95), 1.15, 0.8), 1.0);
+  // chest/shoulder
   d = smin(d, ellipsoid(p, arc(22 * D, R + 0.1, 2.8), V(2.8, 2.6, 2.8)), 1.4);
-  d = smin(d, capsule(p, HEAD.clone().addScaledVector(FACE, -1.2).addScaledVector(UPH, -0.8), arc(18 * D, R, 3.2), 1.9, 2.2), 1.0);
-  return Math.max(d, -p.y + 0.02);
-}
-function sdfHead(p) {
-  let d = ellipsoid(p, HEAD, V(2.75, 2.35, 2.45), FB);
-  // neck stub that reaches back into the body, so a lifted or stretched head never shows a gap
-  d = smin(d, capsule(p, HEAD.clone().addScaledVector(FACE, -0.6).addScaledVector(UPH, -0.5), HEAD.clone().addScaledVector(FACE, -3.6).addScaledVector(UPH, -1.3), 1.95, 1.9), 0.9);
+  // head, cheeks, muzzle, chin
+  d = smin(d, ellipsoid(p, HEAD, V(2.75, 2.35, 2.45), FB), 0.9);
+  d = smin(d, capsule(p, HEAD.clone().addScaledVector(FACE, -1.2).addScaledVector(UPH, -0.8), arc(18 * D, R, 3.2), 1.9, 2.2), 1.0); // neck
   [-1, 1].forEach(s => { d = smin(d, ellipsoid(p, HEAD.clone().addScaledVector(SIDE, s * 1.35).addScaledVector(FACE, 1.0).addScaledVector(UPH, -0.55), V(1.35, 1.2, 1.25), FB), 0.6); });
   d = smin(d, ellipsoid(p, MUZZLE, V(1.3, 0.9, 1.05), FB), 0.5);
   d = smin(d, ellipsoid(p, HEAD.clone().addScaledVector(FACE, 1.6).addScaledVector(UPH, -1.45), V(0.95, 0.7, 0.85), FB), 0.45);
-  return d;
+  // ears: rounded cones, hollowed at the front
+  EARS.forEach(e => {
+    let ear = cone(p, e.tip, e.base, 1.2);
+    const hollow = cone(p, e.tip.clone().addScaledVector(FACE, 0.42).addScaledVector(UPH, -0.3), e.base.clone().addScaledVector(FACE, 0.7), 0.85);
+    ear = Math.max(ear, -hollow);
+    d = smin(d, ear, 0.45);
+  });
+  // front paws under the chin
+  PAWS.forEach(pw => { d = smin(d, capsule(p, pw.a, pw.b, 1.0, 0.85), 0.8); d = smin(d, ellipsoid(p, pw.b, V(1.0, 0.65, 1.15), FB), 0.4); });
+  // tail wrapped around the front
+  for (let i = 0; i < TAIL.length - 1; i++) d = smin(d, capsule(p, TAIL[i], TAIL[i + 1], 1.1 - i * 0.12, 0.98 - i * 0.12), 0.7);
+  // floor: flatten anything below y = 0
+  return Math.max(d, -p.y + 0.02);
 }
-const sdfEar = (e) => (p) => { const ear = cone(p, e.tip, e.base, 1.2); const hollow = cone(p, e.tip.clone().addScaledVector(FACE, 0.42).addScaledVector(UPH, -0.3), e.base.clone().addScaledVector(FACE, 0.7), 0.85); return Math.max(ear, -hollow); };
-const sdfPaw = (pw) => (p) => Math.max(smin(capsule(p, pw.a, pw.b, 1.0, 0.85), ellipsoid(p, pw.b, V(1.0, 0.65, 1.15), FB), 0.4), -p.y + 0.02);
-const sdfTail = (i) => (p) => Math.max(capsule(p, TAIL[i], TAIL[i + 1], 1.1 - i * 0.12, 0.98 - i * 0.12), -p.y + 0.02);
-const EYES = [-1, 1].map(s => ({ s, c: HEAD.clone().addScaledVector(FACE, 2.35).addScaledVector(UPH, 0.55).addScaledVector(SIDE, s * 1.05), n: FACE.clone().multiplyScalar(0.82).addScaledVector(SIDE, s * 0.5).addScaledVector(UPH, 0.12).normalize() }));
 
 // ---- surface nets ----
 function surfaceNets(f, min, max, step) {
@@ -122,145 +127,60 @@ function colours(pos, normals) {
     c.lerp(light, Math.min(1, white));
     // inner ears pink + dark ear backs/tips
     EARS.forEach(e => { const ax = e.tip.clone().sub(e.base); const h = Math.max(0, Math.min(1, p.clone().sub(e.base).dot(ax) / ax.lengthSq())); const dd = p.distanceTo(e.base.clone().addScaledVector(ax, h)); if (dd < 1.45 && h > 0.05) { const front = normals ? (normals[i * 3] * FACE.x + normals[i * 3 + 1] * FACE.y + normals[i * 3 + 2] * FACE.z) : 0; c.copy(front > 0.15 ? pink : base.clone().lerp(dark, 0.35 + h * 0.5)); } });
-    // dark rims around the eyes, short fur there so the open eyes aren't buried
-    let eyeD = 9; EYES.forEach(E => { eyeD = Math.min(eyeD, p.distanceTo(E.c)); });
-    if (eyeD < 0.95) c.lerp(dark, Math.min(1, (0.95 - eyeD) / 0.3) * 0.85);
     col.set([c.r, c.g, c.b], i * 3);
     fur[i] = onHead ? (dHead < 2.0 ? 0.1 : 0.2) : (tailT >= 0 ? 0.36 : 0.3);
     EARS.forEach(e => { if (p.distanceTo(e.base) < 2.6) fur[i] = 0.07; });
     PAWS.forEach(pw => { if (p.distanceTo(pw.b) < 1.6) fur[i] = 0.16; });
-    if (eyeD < 1.0) fur[i] = 0.015;
   }
   return { col, fur };
 }
 
+export function buildCat(scene, M, LOW) {
+  const G = group('Cat', scene, [50, 0, 47]); G.rotation.y = Math.PI + 0.1;
+  const net = surfaceNets(sdf, V(-12, -0.2, -12), V(13, 10.5, 11.5), 0.27);
+  const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(net.pos, 3)); geo.setIndex(net.index);
+  // smooth normals from the field gradient
+  const nrm = new Float32Array(net.pos.length); const p = new THREE.Vector3(), e = 0.05;
+  for (let i = 0; i < net.pos.length; i += 3) { p.set(net.pos[i], net.pos[i + 1], net.pos[i + 2]); const gx = sdf(p.clone().setX(p.x + e)) - sdf(p.clone().setX(p.x - e)), gy = sdf(p.clone().setY(p.y + e)) - sdf(p.clone().setY(p.y - e)), gz = sdf(p.clone().setZ(p.z + e)) - sdf(p.clone().setZ(p.z - e)); const l = Math.hypot(gx, gy, gz) || 1; nrm[i] = gx / l; nrm[i + 1] = gy / l; nrm[i + 2] = gz / l; }
+  geo.setAttribute('normal', new THREE.BufferAttribute(nrm, 3));
+  const { col, fur } = colours(net.pos, nrm);
+  geo.setAttribute('color', new THREE.BufferAttribute(col, 3)); geo.setAttribute('furLen', new THREE.BufferAttribute(fur, 1));
+  geo.computeBoundingSphere(); geo.boundingSphere.radius += 1;
 
-// one fur material shared by every part: instanced shells pushed out along the normal
-function furMaterial(SHELLS) {
+  // fur: instanced shells; instance 0 is the skin, the rest push out along the normal and thin out
+  const SHELLS = LOW ? 9 : 18;
   const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.92, metalness: 0 });
   mat.onBeforeCompile = (sh) => {
     sh.uniforms.uShells = { value: SHELLS };
     sh.vertexShader = sh.vertexShader
-      .replace('#include <common>', '#include <common>\nattribute float furLen; attribute vec3 restPos; uniform float uShells; varying float vShell; varying vec3 vLocal;')
-      .replace('#include <begin_vertex>', '#include <begin_vertex>\nfloat shell = float(gl_InstanceID) / (uShells - 1.0); vShell = shell; vLocal = restPos;\ntransformed += objectNormal * furLen * shell; transformed.y -= furLen * shell * shell * 0.25;');
+      .replace('#include <common>', '#include <common>\nattribute float furLen; uniform float uShells; varying float vShell; varying vec3 vLocal;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nfloat shell = float(gl_InstanceID) / (uShells - 1.0); vShell = shell; vLocal = position;\ntransformed += objectNormal * furLen * shell; transformed.y -= furLen * shell * shell * 0.25;');
     sh.fragmentShader = sh.fragmentShader
       .replace('#include <common>', '#include <common>\nvarying float vShell; varying vec3 vLocal;\nfloat h3(vec3 p){ p = fract(p * 0.3183099 + 0.1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }\nfloat n3(vec3 x){ vec3 i = floor(x), f = fract(x); f = f*f*(3.0-2.0*f); return mix(mix(mix(h3(i),h3(i+vec3(1,0,0)),f.x),mix(h3(i+vec3(0,1,0)),h3(i+vec3(1,1,0)),f.x),f.y),mix(mix(h3(i+vec3(0,0,1)),h3(i+vec3(1,0,1)),f.x),mix(h3(i+vec3(0,1,1)),h3(i+vec3(1,1,1)),f.x),f.y),f.z); }')
       .replace('#include <color_fragment>', '#include <color_fragment>\nfloat strand = n3(vLocal * 14.0) * 0.7 + n3(vLocal * 36.0) * 0.3;\nif (vShell > 0.0 && strand < vShell * 0.92 + 0.05) discard;\ndiffuseColor.rgb *= mix(0.42, 1.08, vShell) * (0.9 + strand * 0.2);');
   };
-  mat.customProgramCacheKey = () => 'catfur2-' + SHELLS;
-  return mat;
-}
+  mat.customProgramCacheKey = () => 'catfur' + SHELLS;
+  const furMesh = new THREE.InstancedMesh(geo, mat, SHELLS); const I = new THREE.Matrix4();
+  for (let i = 0; i < SHELLS; i++) furMesh.setMatrixAt(i, I);
+  furMesh.castShadow = true; furMesh.receiveShadow = true; furMesh.frustumCulled = true; furMesh.name = 'Cat Fur';
+  const body = group('Cat Body', G); body.add(furMesh);
 
-// mesh one field into a furred part, re-centred on its pivot
-function part(name, f, min, max, step, pivot, mat, SHELLS, parent) {
-  const net = surfaceNets(f, min, max, step);
-  const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(net.pos, 3)); geo.setIndex(net.index);
-  const nrm = new Float32Array(net.pos.length); const p = new THREE.Vector3(), q = new THREE.Vector3(), e = 0.05;
-  for (let i = 0; i < net.pos.length; i += 3) {
-    p.set(net.pos[i], net.pos[i + 1], net.pos[i + 2]);
-    const gx = f(q.copy(p).setX(p.x + e)) - f(q.copy(p).setX(p.x - e)), gy = f(q.copy(p).setY(p.y + e)) - f(q.copy(p).setY(p.y - e)), gz = f(q.copy(p).setZ(p.z + e)) - f(q.copy(p).setZ(p.z - e));
-    const l = Math.hypot(gx, gy, gz) || 1; nrm[i] = gx / l; nrm[i + 1] = gy / l; nrm[i + 2] = gz / l;
-  }
-  geo.setAttribute('normal', new THREE.BufferAttribute(nrm, 3));
-  const { col, fur } = colours(net.pos, nrm);
-  geo.setAttribute('color', new THREE.BufferAttribute(col, 3)); geo.setAttribute('furLen', new THREE.BufferAttribute(fur, 1));
-  geo.setAttribute('restPos', new THREE.BufferAttribute(net.pos.slice(), 3));
-  geo.translate(-pivot.x, -pivot.y, -pivot.z);
-  geo.computeBoundingSphere(); geo.boundingSphere.radius += 1;
-  const m = new THREE.InstancedMesh(geo, mat, SHELLS); const I = new THREE.Matrix4();
-  for (let i = 0; i < SHELLS; i++) m.setMatrixAt(i, I);
-  m.castShadow = true; m.receiveShadow = true; m.name = name; parent.add(m); return m;
-}
-const bounds = (pts, pad) => { const b = new THREE.Box3().setFromPoints(pts); b.min.subScalar(pad); b.max.addScalar(pad); return [b.min, b.max]; };
-const pivotAt = (name, parent, at, parentAt) => { const g = new THREE.Group(); g.name = name; g.position.copy(at).sub(parentAt || new THREE.Vector3()); parent.add(g); return g; };
-
-// eyes: a glossy almond with an iris and a pupil that can narrow to a slit or open wide
-function eyeMaterial() {
-  const m = new THREE.MeshPhysicalMaterial({ color: 0xffffff, roughness: 0.18, clearcoat: 1, clearcoatRoughness: 0.05 });
-  const uPupil = { value: 0.14 };
-  m.onBeforeCompile = (sh) => {
-    sh.uniforms.uPupil = uPupil;
-    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vEP;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvEP = position;');
-    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vEP; uniform float uPupil;')
-      .replace('#include <color_fragment>', `#include <color_fragment>
-      vec2 q = vEP.xy; float r = length(q);
-      vec3 iris = mix(vec3(0.86, 0.68, 0.16), vec3(0.42, 0.52, 0.13), smoothstep(0.15, 0.85, r));
-      iris *= 0.85 + 0.3 * sin(atan(q.y, q.x) * 23.0) * 0.25;
-      iris = mix(iris, vec3(0.08, 0.06, 0.03), smoothstep(0.78, 0.97, r));
-      float py = mix(0.82, 0.7, uPupil);
-      float pupil = 1.0 - smoothstep(0.9, 1.05, pow(q.x / uPupil, 2.0) + pow(q.y / py, 2.0));
-      diffuseColor.rgb = mix(iris, vec3(0.015), pupil);`);
-  };
-  m.customProgramCacheKey = () => 'cateye';
-  m.userData.uPupil = uPupil;
-  return m;
-}
-
-export const CAT = { HEAD, FACE, UPH, SIDE, PH, NOSE, MUZZLE, R, PAWS, TAIL, EARS, FB };
-
-export function buildCat(scene, M, LOW, pos = [50, 0, 47], rotY = Math.PI + 0.1) {
-  const G = group('Cat', scene, pos); G.rotation.y = rotY;
-  const SHELLS = LOW ? 9 : 18; const mat = furMaterial(SHELLS);
-  const ZERO = new THREE.Vector3();
-
-  const body = group('Cat Body', G);
-  part('Cat Fur', sdfBody, V(-12, -0.2, -12), V(13, 10.5, 11.5), LOW ? 0.32 : 0.27, ZERO, mat, SHELLS, body);
-
-  // head
-  const head = pivotAt('Cat Head', G, PH);
-  part('Cat Head Fur', sdfHead, ...bounds([HEAD, HEAD.clone().addScaledVector(FACE, -3.6).addScaledVector(UPH, -1.3)], 3.3), LOW ? 0.24 : 0.2, PH, mat, SHELLS, head);
-  const ears = EARS.map((e, i) => { const g = pivotAt('Cat Ear', head, e.base, PH); part('Cat Ear Fur', sdfEar(e), ...bounds([e.base, e.tip], 1.6), 0.16, e.base, mat, SHELLS, g); g.userData.rest = { base: e.base, tip: e.tip }; return g; });
-  const rel = (v) => v.clone().sub(PH);
-  // closed eyes (curved lids) and open eyes
-  const lidMat = std(0x16110d, { roughness: 0.5 });
-  const closed = [], open = [];
-  const eMat = eyeMaterial(); const eGeo = new THREE.SphereGeometry(1, 28, 18);
-  EYES.forEach(E => {
-    const s = E.s, c = E.c;
-    const pts = [-1, -0.5, 0, 0.5, 1].map(t => rel(c.clone().addScaledVector(SIDE, s * t * 0.55).addScaledVector(UPH, -Math.abs(t) * 0.12 + (t * s > 0 ? -t * s * 0.1 : 0)).addScaledVector(FACE, -Math.abs(t) * 0.18 + 0.02)).toArray());
-    closed.push(tube(pts, 0.07, lidMat, { parent: head, cast: false }, 12, 5));
-    const holder = new THREE.Group(); holder.position.copy(rel(c.clone().addScaledVector(E.n, -0.16))); head.add(holder);
-    const bz = E.n, bx = UPH.clone().cross(bz).normalize(), by = bz.clone().cross(bx);
-    holder.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(bx, by, bz)); holder.rotateZ(-s * 0.18);
-    const eye = new THREE.Mesh(eGeo, eMat); eye.scale.set(0.56, 0.4, 0.26); eye.castShadow = false; holder.add(eye);
-    holder.scale.y = 0.001; holder.visible = false; open.push(holder);
+  // face details: closed eyes, nose, whiskers
+  const eyeMat = std(0x16110d, { roughness: 0.5 });
+  [-1, 1].forEach(s => {
+    const c = HEAD.clone().addScaledVector(FACE, 2.35).addScaledVector(UPH, 0.55).addScaledVector(SIDE, s * 1.05);
+    const pts = [-1, -0.5, 0, 0.5, 1].map(t => c.clone().addScaledVector(SIDE, s * t * 0.55).addScaledVector(UPH, -Math.abs(t) * 0.12 + (t * s > 0 ? -t * s * 0.1 : 0)).addScaledVector(FACE, -Math.abs(t) * 0.18 + 0.02).toArray());
+    tube(pts, 0.07, eyeMat, { parent: body, cast: false }, 12, 5);
   });
-  const nose = sph(0.34, std(0xb87470, { roughness: 0.45 }), { p: rel(NOSE).toArray(), parent: head, cast: false }); nose.scale.set(1.25, 0.8, 0.9);
-  tube([rel(NOSE.clone().addScaledVector(UPH, -0.25)).toArray(), rel(NOSE.clone().addScaledVector(UPH, -0.6).addScaledVector(FACE, -0.05)).toArray()], 0.035, lidMat, { parent: head, cast: false }, 4, 4);
-  // tongue for licking after a meal
-  const tongue = new THREE.Group(); tongue.position.copy(rel(MUZZLE.clone().addScaledVector(FACE, 0.75).addScaledVector(UPH, -0.62))); head.add(tongue);
-  tongue.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(SIDE, UPH, FACE));
-  const tg = new THREE.Mesh(new THREE.SphereGeometry(1, 16, 10), std(0xd9787a, { roughness: 0.35 })); tg.scale.set(0.42, 0.11, 0.7); tg.position.z = 0.45; tongue.add(tg); tongue.scale.setScalar(0.001); tongue.visible = false;
+  const nose = sph(0.34, std(0xb87470, { roughness: 0.45 }), { p: NOSE.toArray(), parent: body, cast: false }); nose.scale.set(1.25, 0.8, 0.9);
+  tube([NOSE.clone().addScaledVector(UPH, -0.25).toArray(), NOSE.clone().addScaledVector(UPH, -0.6).addScaledVector(FACE, -0.05).toArray()], 0.035, eyeMat, { parent: body, cast: false }, 4, 4);
   const wMat = new THREE.MeshStandardMaterial({ color: 0xf2efe8, roughness: 0.4, transparent: true, opacity: 0.85 });
   [-1, 1].forEach(s => { for (let k = 0; k < 5; k++) {
-    const o = MUZZLE.clone().addScaledVector(SIDE, s * 1.0).addScaledVector(UPH, 0.12 - k * 0.2).addScaledVector(FACE, 0.35);
-    const dir = SIDE.clone().multiplyScalar(s).addScaledVector(FACE, 0.45 - k * 0.05).addScaledVector(UPH, 0.12 - k * 0.09).normalize();
+    const o = MUZZLE.clone().addScaledVector(SIDE, s * 1.0).addScaledVector(UPH, 0.05 - k * 0.16).addScaledVector(FACE, 0.35);
+    const dir = SIDE.clone().multiplyScalar(s).addScaledVector(FACE, 0.45 - k * 0.05).addScaledVector(UPH, 0.12 - k * 0.1).normalize();
     const L = 4.2 - Math.abs(k - 2) * 0.4;
-    tube([0, 0.33, 0.66, 1].map(t => rel(o.clone().addScaledVector(dir, L * t).addScaledVector(UPH, -t * t * 0.45)).toArray()), 0.016, wMat, { parent: head, cast: false }, 10, 3);
+    const pts = [0, 0.33, 0.66, 1].map(t => o.clone().addScaledVector(dir, L * t).addScaledVector(UPH, -t * t * 0.9).toArray());
+    tube(pts, 0.025, wMat, { parent: body, cast: false }, 10, 3);
   } });
-
-  // front paws: each in a frame whose z runs from shoulder to toes, so it can aim and stretch
-  const paws = PAWS.map((pw, i) => {
-    const dir = pw.b.clone().sub(pw.a); const L = dir.length(); dir.normalize();
-    const bx = new THREE.Vector3(0, 1, 0).cross(dir).normalize(), by = dir.clone().cross(bx);
-    const restQ = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(bx, by, dir));
-    const g = pivotAt('Cat Paw', G, pw.a); g.quaternion.copy(restQ);
-    const inner = new THREE.Group(); inner.quaternion.copy(restQ).invert(); g.add(inner);
-    part('Cat Paw Fur', sdfPaw(pw), ...bounds([pw.a, pw.b], 1.7), 0.2, pw.a, mat, SHELLS, inner);
-    return { pivot: g, a: pw.a.clone(), b: pw.b.clone(), dir, L, restQ };
-  });
-
-  // tail: a chain of pivots, each segment hanging off the one before
-  const tail = []; let parent = G, parentAt = null;
-  for (let i = 0; i < TAIL.length - 1; i++) {
-    const g = pivotAt('Cat Tail', parent, TAIL[i], parentAt);
-    part('Cat Tail Fur', sdfTail(i), ...bounds([TAIL[i], TAIL[i + 1]], 1.6), 0.22, TAIL[i], mat, SHELLS, g);
-    g.userData.dir = TAIL[i + 1].clone().sub(TAIL[i]).normalize(); tail.push(g); parent = g; parentAt = TAIL[i];
-  }
-
-  // invisible hit volumes (picking the fur itself would test every shell)
-  const hitMat = new THREE.MeshBasicMaterial({ visible: false });
-  const bodyHit = new THREE.Mesh(new THREE.SphereGeometry(1, 12, 8), hitMat); bodyHit.scale.set(10, 5.5, 10); bodyHit.position.set(0.5, 2.5, -0.5); bodyHit.visible = false; G.add(bodyHit);
-  const headHit = new THREE.Mesh(new THREE.SphereGeometry(3.4, 12, 8), hitMat); headHit.position.copy(rel(HEAD)); headHit.visible = false; head.add(headHit);
-  return { group: G, body, head, ears, eyes: { open, closed, mat: eMat }, tongue, paws, tail, hits: [bodyHit, headHit] };
+  return { group: G, body };
 }
