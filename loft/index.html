@@ -98,7 +98,7 @@
       var loads = [];
       if (window.FontFace && document.fonts) faces.forEach(function (f) { var ff = new FontFace(f[0], 'url(' + base + 'fonts/' + f[1] + '.woff2) format("woff2")', { style: f[2], weight: f[3], display: 'swap' }); document.fonts.add(ff); loads.push(ff.load().catch(function () {})); });
       var go = function () {
-        var s = document.createElement('script'); s.src = base + 'app.js';
+        var s = document.createElement('script'); s.src = base + 'app.js?v=__BUILD__';
         s.onload = function () { setTimeout(function () { document.getElementById('loader').classList.add('off'); }, 250); };
         s.onerror = function () { document.querySelector('#loader div').firstChild.textContent = 'The loft could not load. Refresh to try again.'; };
         document.body.appendChild(s);
