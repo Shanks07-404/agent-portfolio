@@ -19,6 +19,7 @@ import { buildMisc } from './misc.js';
 import { buildFrontWall } from './frontwall.js';
 import { computeEnv, PHASES, phaseName } from './daylight.js';
 import { Lanyard } from './lanyard.js';
+import { Pet } from './pet.js';
 import { mergeStatic, dedupeMaterials } from './merge.js';
 import { PAGES, ALIAS, BOOKS as BOOK_HTML, MEDALS as MEDAL_HTML } from './content.js';
 
@@ -63,6 +64,8 @@ const shelf = buildShelf(scene, M);
 const misc = buildMisc(scene, M);
 const lanyard = new Lanyard(scene, desk.lamp.anchor);
 const front = buildFrontWall(scene, M);
+const CAT_AT = [-28, 0, -2];
+const pet = new Pet(scene, M, LOW, CAT_AT, Math.PI + 0.1);
 
 // ---------- lights ----------
 const hemi = new THREE.HemisphereLight(0x3a4a78, 0x1a120c, 0.6); scene.add(hemi);
@@ -256,6 +259,7 @@ const camNow = { p: START.clone(), q: new THREE.Quaternion().setFromEuler(BASE.r
 const prevCam = new THREE.Vector3(), camVel = new THREE.Vector3(), camAcc = new THREE.Vector3();
 
 function glideTo(pos, quat, done, dur = 1400) { zoom.target = 0; glide = { s: performance.now(), d: dur, p0: camNow.p.clone(), q0: camNow.q.clone(), p1: pos.clone(), q1: quat.clone(), done }; }
+const tgtOf = (pg) => (innerWidth < 700 && pg.mtgt) ? pg.mtgt : pg.tgt;
 const qFromEuler = (e) => new THREE.Quaternion().setFromEuler(e);
 
 // ---------- UI ----------
@@ -268,6 +272,8 @@ function showCard(html) {
   card.querySelectorAll('[data-back]').forEach(b => b.onclick = backToLoft);
   card.querySelectorAll('[data-put]').forEach(b => b.onclick = () => putBack(() => showCard(PAGES.Shelving.html)));
   card.querySelectorAll('[data-work]').forEach(b => b.onclick = () => showCard(PAGES.Shelving.html));
+  card.querySelectorAll('[data-treat]').forEach(b => b.onclick = () => { noteInteract(); pet.purr.ensure(); if (!pet.giveTreat(handPos())) tag('Let her finish those first'); });
+  card.querySelectorAll('[data-toss]').forEach(b => b.onclick = () => { noteInteract(); pet.tossBall(handPos()); });
 }
 $('skip').onclick = () => { skipped = true; };
 hint.textContent = matchMedia('(pointer: coarse)').matches ? 'Drag to turn around. Tap a glowing dot.' : 'Drag to turn around the room. Hover anything that glows.';
@@ -279,7 +285,7 @@ Object.values(shelf.books).forEach(b => b.group.userData.book = b.data.name);
 shelf.medals.forEach(m => m.pivot.userData.medal = m.name); shelf.trophy.userData.medal = 'Trophy';
 const KEYROOTS = { 'Posters': [front.posters], 'Door': [front.door], 'Monitors': [desk.monitors.group, desk.keyboard], 'Shelving': [shelf.group], 'Research Zone': [misc.research.zone, misc.research.drone], 'ID Lanyard': [lanyard.group], 'Telescope': [misc.telescope] };
 Object.entries(KEYROOTS).forEach(([k, l]) => l.forEach(o => o.userData.key = k));
-const skip = new Set([lanyard.group, desk.cat.body, ...desk.figure.arms.map(a => a.sh), desk.figure.head, ...misc.research.rotors, ...Object.values(shelf.books).map(b => b.hinge), ...misc.pendants.map(p => p.fil)]);
+const skip = new Set([lanyard.group, pet.cat.group, pet.root, ...desk.figure.arms.map(a => a.sh), desk.figure.head, ...misc.research.rotors, ...Object.values(shelf.books).map(b => b.hinge), ...misc.pendants.map(p => p.fil)]);
 const deduped = dedupeMaterials(scene);
 const mergeInfo = mergeStatic(scene, skip); mergeInfo.deduped = deduped;
 if (Q.has('debug')) console.log('merged', mergeInfo);
@@ -296,6 +302,9 @@ const KEY = {
 };
 const pickables = [];
 Object.entries(KEY).forEach(([k, list]) => list.forEach(o => { o.userData.key = k; o.traverse(m => { if (m.isMesh || m.isInstancedMesh) pickables.push(m); }); }));
+// the cat and its yarn: picked through simple hit volumes (the fur is many shells)
+pet.cat.group.userData.key = 'Cat'; pet.cat.group.userData.catPart = 'cat'; pet.ball.g.userData.key = 'Cat'; pet.ball.g.userData.catPart = 'ball';
+pickables.push(...pet.cat.hits, pet.ballHit);
 Object.entries(shelf.books).forEach(([n, b]) => b.group.userData.book = n);
 shelf.medals.forEach(m => m.pivot.userData.medal = m.name);
 shelf.trophy.userData.medal = 'Trophy';
@@ -312,13 +321,14 @@ function pick(cx, cy) {
   let hit = raycaster.intersectObjects(pickables, false)[0];
   if (!hit && !focused) hit = raycaster.intersectObjects(proxies, false)[0];
   if (!hit) return null;
-  let o = hit.object, key = null, book = null, medal = null;
-  while (o) { if (o.userData.book && !book) book = o.userData.book; if (o.userData.medal && !medal) medal = o.userData.medal; if (o.userData.key) { key = o.userData.key; break; } o = o.parent; }
-  return key ? { key, book, medal, point: hit.point, object: hit.object } : null;
+  let o = hit.object, key = null, book = null, medal = null, part = null;
+  while (o) { if (o.userData.book && !book) book = o.userData.book; if (o.userData.medal && !medal) medal = o.userData.medal; if (o.userData.catPart && !part) part = o.userData.catPart; if (o.userData.key) { key = o.userData.key; break; } o = o.parent; }
+  return key ? { key, book, medal, part, point: hit.point, object: hit.object } : null;
 }
 const outlineFor = (h) => {
   if (!h) return [];
   if (focused === 'Shelving') { if (h.book) return [shelf.books[h.book].group]; if (h.medal === 'Trophy') return [shelf.trophy]; if (h.medal) return [shelf.medals.find(m => m.name === h.medal).pivot]; return []; }
+  if (h.key === 'Cat') return focused ? [] : [h.part === 'ball' ? pet.ball.g : pet.cat.group];
   if (focused) return [];
   return KEY[h.key];
 };
@@ -362,7 +372,7 @@ function openPage(key) {
   const pg = PAGES[key]; if (!pg || focused || glide || !introDone) return;
   focused = key; tag2.classList.remove('on'); $('guide').classList.remove('on'); hint.classList.remove('on'); outline.selectedObjects = [];
   if (key === 'ID Lanyard') lanyard.impulse(new THREE.Vector3(0, 0, 60));
-  glideTo(new THREE.Vector3(...pg.cam), qFromEuler(aim(pg.cam, pg.tgt)), () => showCard(pg.html));
+  glideTo(new THREE.Vector3(...pg.cam), qFromEuler(aim(pg.cam, tgtOf(pg))), () => showCard(pg.html));
 }
 function backToLoft() {
   const leave = () => { card.classList.remove('on'); glideTo(orbitPos(orbit.th), qFromEuler(orbitEuler(orbit.th)), () => { focused = null; }); };
@@ -372,13 +382,22 @@ addEventListener('keydown', (e) => { if (introDone && (e.key === '+' || e.key ==
 
 // ---------- pointer ----------
 let hovered = null, downAt = null, dragging = false, turning = false, turnHold = 0, lastTurnX = 0, lastTurnT = 0, lastTurnY = 0;
+let lastPX = 0, lastPY = 0, ballDrag = null, petDrag = false, wordAt = null, lastInteract = -1e9, lastWord = 0;
+const noteInteract = () => { lastInteract = performance.now(); };
+const catOK = () => introDone && !glide && (!focused || focused === 'Cat');
+const ballPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), -2.6); const ballHitPt = new THREE.Vector3();
+function ballTo(cx, cy) { ndc.set(cx / innerWidth * 2 - 1, -(cy / innerHeight) * 2 + 1); raycaster.setFromCamera(ndc, camera); if (raycaster.ray.intersectPlane(ballPlane, ballHitPt)) pet.dragBall(ballHitPt); }
+function handPos() { const f = camera.getWorldDirection(new THREE.Vector3()); return camera.position.clone().addScaledVector(f, 14).add(new THREE.Vector3(0, -9, 0)); }
 const ptrs = new Map(); let pinch = null;
 const pdist = () => { const a = [...ptrs.values()]; return Math.hypot(a[0].x - a[1].x, a[0].y - a[1].y); };
 addEventListener('pointermove', (e) => {
+  const mdx = e.clientX - lastPX, mdy = e.clientY - lastPY; lastPX = e.clientX; lastPY = e.clientY;
   if (e.pointerType !== 'touch') { mx = e.clientX / innerWidth * 2 - 1; my = e.clientY / innerHeight * 2 - 1; }
   if (ptrs.has(e.pointerId)) ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
   if (pinch && ptrs.size === 2) { zoom.target = Math.max(0, Math.min(1, pinch.z0 + Math.log(pdist() / pinch.d0) * 0.9)); return; }
   if (dragging) { dragTo(e.clientX, e.clientY); return; }
+  if (ballDrag) { ballDrag.moved += Math.hypot(mdx, mdy); ballTo(e.clientX, e.clientY); noteInteract(); return; }
+  if (petDrag) { const hp = pick(e.clientX, e.clientY); if (hp && hp.part === 'cat') { pet.stroke(hp.point, Math.hypot(mdx, mdy) * 1.2); wordAt = [e.clientX, e.clientY]; noteInteract(); } return; }
   const zoomed = zoom.target > 0.03;
   if (downAt && introDone && !glide && (!focused || zoomed) && (turning || Math.hypot(e.clientX - downAt.x, e.clientY - downAt.y) > 7)) {
     if (!turning) { turning = true; lastTurnX = e.clientX; lastTurnY = e.clientY; lastTurnT = performance.now(); outline.selectedObjects = []; hovered = null; markTurned(); }
@@ -389,12 +408,16 @@ addEventListener('pointermove', (e) => {
   }
   if (!introDone || glide || e.pointerType === 'touch') return;
   const h = pick(e.clientX, e.clientY);
-  const sig = h ? (focused === 'Shelving' ? (h.book || h.medal || '') : (focused ? '' : h.key)) : '';
+  // moving the mouse across the cat strokes her
+  if (h && h.part === 'cat' && catOK() && (mdx || mdy)) { pet.stroke(h.point, Math.hypot(mdx, mdy) * (focused ? 1 : 0.6)); wordAt = [e.clientX, e.clientY]; noteInteract(); }
+  const sig = h ? (focused === 'Shelving' ? (h.book || h.medal || '') : focused === 'Cat' ? (h.key === 'Cat' ? 'cat:' + h.part : '') : (focused ? '' : h.key + (h.part ? ':' + h.part : ''))) : '';
   if (Q.has('debug')) console.log('hover', sig, hovered && hovered.sig, h && h.key);
   if (sig !== (hovered?.sig || '')) {
     hovered = h ? { ...h, sig } : null; outline.selectedObjects = outlineFor(h).filter(Boolean);
-    canvas.style.cursor = sig ? 'pointer' : (focused === 'ID Lanyard' && h?.key === 'ID Lanyard' ? 'grab' : 'default');
+    canvas.style.cursor = h?.part === 'ball' ? 'grab' : (focused === 'Cat' && h?.part === 'cat') ? 'grab' : sig ? 'pointer' : (focused === 'ID Lanyard' && h?.key === 'ID Lanyard' ? 'grab' : 'default');
     if (focused === 'Shelving') { if (h?.book) { hoverLift(h.book); if (openBook !== h.book) tag(BOOK_HTML[h.book].label + ' · click to pull out'); } else hoverDrop(); if (h?.medal) { tag(MEDAL_HTML[h.medal].label + ' · click to see the win'); kickMedal(h.medal, 0.6); } }
+    else if (focused === 'Cat' && h?.key === 'Cat') tag(h.part === 'ball' ? 'Drag the yarn and let go to throw it' : 'Keep moving across her fur');
+    else if (!focused && h?.key === 'Cat') tag(h.part === 'ball' ? 'Yarn · drag to throw it' : 'The cat · stroke her, or click to say hi');
     else if (!focused && h) { tag(PAGES[h.key].label + ' · click to open'); if (h.key === 'ID Lanyard') lanyard.impulse(new THREE.Vector3(T.rr(-30, 30), 0, 25)); }
   }
 });
@@ -402,6 +425,7 @@ canvas.addEventListener('pointerdown', (e) => {
   ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
   if (ptrs.size === 2) { const a = [...ptrs.values()]; pinch = { d0: pdist(), z0: zoom.target }; turning = false; downAt = null; dragging = false; lanyard.grab = null; if (zoom.target < 0.03) zoomAt((a[0].x + a[1].x) / 2, (a[0].y + a[1].y) / 2, 0.001); return; }
   downAt = { x: e.clientX, y: e.clientY, t: performance.now() };
+  if (catOK()) { const hc = pick(e.clientX, e.clientY); if (hc && hc.part === 'ball') { ballDrag = { moved: 0 }; downAt = null; pet.grabBall(); canvas.setPointerCapture(e.pointerId); canvas.style.cursor = 'grabbing'; noteInteract(); return; } if (hc && hc.part === 'cat' && focused === 'Cat') { petDrag = true; pet.stroke(hc.point, 30); wordAt = [e.clientX, e.clientY]; noteInteract(); } }
   if (focused === 'ID Lanyard' && !glide) { const h = pick(e.clientX, e.clientY); if (h && h.key === 'ID Lanyard') { dragging = true; canvas.setPointerCapture(e.pointerId); canvas.style.cursor = 'grabbing'; dragTo(e.clientX, e.clientY); } }
 });
 const lift = (e) => { ptrs.delete(e.pointerId); if (ptrs.size < 2) pinch = null; };
@@ -409,6 +433,8 @@ addEventListener('pointercancel', (e) => { lift(e); turning = false; downAt = nu
 canvas.addEventListener('wheel', (e) => { e.preventDefault(); zoomAt(e.clientX, e.clientY, Math.max(-0.25, Math.min(0.25, -e.deltaY * 0.0012))); }, { passive: false });
 addEventListener('pointerup', (e) => {
   const wasPinch = !!pinch; lift(e); if (wasPinch || ptrs.size) { downAt = null; turning = false; return; }
+  if (ballDrag) { const m = ballDrag.moved; ballDrag = null; pet.releaseBall(); if (m < 6) pet.kickBall(camera.position); canvas.style.cursor = 'grab'; return; }
+  if (petDrag) { petDrag = false; if (downAt && Math.hypot(e.clientX - downAt.x, e.clientY - downAt.y) > 8) { downAt = null; return; } }
   if (dragging) { dragging = false; lanyard.grab = null; canvas.style.cursor = 'grab'; return; }
   if (turning) { turning = false; downAt = null; canvas.style.cursor = 'default'; if (performance.now() - lastTurnT > 80 || zoom.target > 0.03) orbit.vel = 0; return; }
   if (!downAt || Math.hypot(e.clientX - downAt.x, e.clientY - downAt.y) > 8) { downAt = null; return; }
@@ -420,6 +446,7 @@ addEventListener('pointerup', (e) => {
     return;
   }
   if (focused === 'ID Lanyard' && h.key === 'ID Lanyard') { lanyard.impulse(new THREE.Vector3(T.rr(-40, 40), 30, 80)); return; }
+  if (h.key === 'Cat' && (focused === 'Cat' || h.part === 'ball')) { if (h.part === 'cat') { pet.stroke(h.point, 110); wordAt = [e.clientX, e.clientY]; } noteInteract(); return; }
   if (focused) return;
   openPage(h.key);
 });
@@ -471,20 +498,21 @@ async function enableTilt() {
 const needsTiltTap = typeof DeviceMotionEvent !== 'undefined' && typeof DeviceMotionEvent.requestPermission === 'function';
 const guide = $('guide');
 if (coarse) {
-  $('guideText').textContent = 'Tap a glowing dot to open that part of the room. Drag or turn your phone to look around, and pinch to zoom in.';
+  $('guideText').textContent = 'Tap a glowing dot to open that part of the room, or tap the cat to say hi. Drag or turn your phone to look around, and pinch to zoom in.';
   const tiltDone = (ok) => { ['tilt', 'tilt2'].forEach(id => { const b = $(id); b.textContent = ok ? 'Tilt on' : 'Tilt unavailable'; b.disabled = true; }); };
   const askTilt = async () => tiltDone(await enableTilt());
   $('tilt').onclick = askTilt; $('tilt2').onclick = askTilt; $('tilt2').style.display = '';
   // try straight away (Android grants silently); otherwise the first touch on the room asks (iOS needs a tap)
   enableTilt().then(ok => { if (ok) tiltDone(true); else canvas.addEventListener('pointerdown', () => askTilt(), { once: true }); });
-} else { $('tilt').style.display = 'none'; $('guideText').textContent = 'Hover anything that glows and click to open it. Drag or use the arrow keys to turn around, and scroll to zoom in.'; }
+} else { $('tilt').style.display = 'none'; $('guideText').textContent = 'Hover anything that glows and click to open it. Run your cursor over the cat on the rug to pet her. Drag or use the arrow keys to turn around, and scroll to zoom in.'; }
 $('gotit').onclick = () => { guide.classList.remove('on'); try { localStorage.setItem('loft-guide', '1'); } catch (e) {} };
 let guideShown = false; const showGuide = () => { if (guideShown || STILL) return; guideShown = true; let seen = false; try { seen = localStorage.getItem('loft-guide') === '1'; } catch (e) {} if (!seen || coarse) guide.classList.add('on'); };
 function markTurned() { $('turnhint').classList.add('off'); }
 // on-screen turn buttons (hold to turn)
 [['turnL', 1], ['turnR', -1]].forEach(([id, d]) => { const b = $(id); const on = (e) => { e.preventDefault(); turnHold = d; markTurned(); }; const off = () => { turnHold = 0; }; b.addEventListener('pointerdown', on); b.addEventListener('pointerup', off); b.addEventListener('pointerleave', off); b.addEventListener('pointercancel', off); });
 // hotspots: a pulsing dot + label pinned to each object
-const ANCHORS = { 'Monitors': [99, 64, -158], 'Shelving': [-130, 104, -152], 'Research Zone': [270, 96, -24], 'ID Lanyard': [51, 45, -157.8], 'Telescope': [-62, 208, -106], 'Posters': [85, 200, 262], 'Door': [-140, 96, 262] };
+const catHead = pet.cat.group.localToWorld(new THREE.Vector3(6.4, 11, -2.4));
+const ANCHORS = { 'Cat': catHead.toArray(), 'Monitors': [99, 64, -158], 'Shelving': [-130, 104, -152], 'Research Zone': [270, 96, -24], 'ID Lanyard': [51, 45, -157.8], 'Telescope': [-62, 208, -106], 'Posters': [85, 200, 262], 'Door': [-140, 96, 262] };
 const hotWrap = $('hots'); const hots = Object.entries(ANCHORS).map(([key, p]) => {
   const el = document.createElement('button'); el.className = 'hot'; el.type = 'button'; el.setAttribute('aria-label', 'Open ' + PAGES[key].label);
   el.innerHTML = '<i></i><span>' + PAGES[key].label + '</span>'; el.onclick = (e) => { e.stopPropagation(); openPage(key); }; hotWrap.appendChild(el);
@@ -503,6 +531,8 @@ function updateHots() {
     if (vis) h.el.style.transform = `translate(${(pv.x + 1) / 2 * innerWidth}px, ${(1 - pv.y) / 2 * innerHeight}px)`;
   }
 }
+
+function purrWord([x, y]) { const el = document.createElement('div'); el.className = 'purrw'; el.textContent = ['prrr', 'prrrr', 'prr', 'mrrr'][(Math.random() * 4) | 0]; el.style.left = (x + T.rr(-26, 26)) + 'px'; el.style.top = (y - 18) + 'px'; document.body.appendChild(el); setTimeout(() => el.remove(), 1700); }
 
 // ---------- resize ----------
 addEventListener('resize', () => { fitFov(); renderer.setSize(innerWidth, innerHeight); composer.setSize(innerWidth, innerHeight); outline.setSize(innerWidth, innerHeight); finish.uniforms.uRes.value.set(innerWidth, innerHeight); });
@@ -537,12 +567,12 @@ function tick(now) {
     camNow.q.setFromEuler(orbitEuler(orbit.th, -3 - py * 2.5 + gyroPitch / D2R, -px * 4));
   } else {
     // focused: a gentle breathing parallax so close-ups aren't frozen
-    const pg = PAGES[focused]; const base = new THREE.Vector3(...pg.cam); const bq = qFromEuler(aim(pg.cam, pg.tgt));
+    const pg = PAGES[focused]; const base = new THREE.Vector3(...pg.cam); const bq = qFromEuler(aim(pg.cam, tgtOf(pg)));
     camNow.p.lerp(base.clone().add(new THREE.Vector3(px * 2.5, -py * 1.5, 0)), 0.08);
     tmpQ.setFromEuler(new THREE.Euler(-py * 0.8 * D2R, -px * 1.2 * D2R, 0)); camNow.q.slerp(bq.clone().multiply(tmpQ), 0.08);
   }
   if (STILL && Q.has('cam')) { const c = Q.get('cam').split(',').map(Number), g = Q.get('tgt').split(',').map(Number); camNow.p.set(...c); camNow.q.copy(qFromEuler(aim(c, g))); }
-  else if (STILL && STILL !== 'landing' && PAGES[STILL]) { const pg = PAGES[STILL]; camNow.p.set(...pg.cam); camNow.q.copy(qFromEuler(aim(pg.cam, pg.tgt))); }
+  else if (STILL && STILL !== 'landing' && PAGES[STILL]) { const pg = PAGES[STILL]; camNow.p.set(...pg.cam); camNow.q.copy(qFromEuler(aim(pg.cam, tgtOf(pg)))); }
   camera.position.copy(camNow.p); camera.quaternion.copy(camNow.q);
   zoom.amt += (zoom.target - zoom.amt) * Math.min(1, dt * 6);
   if (zoom.target < 0.01) { const f = 1 - Math.min(1, dt * 4); zoom.yaw *= f; zoom.pitch *= f; }
@@ -558,6 +588,9 @@ function tick(now) {
   lanyard.step(dt);
   for (const m of shelf.medals) { const acc = new THREE.Vector2(-m.ang.x * 38 - m.vel.x * 2.4 + wind.x * 0.004 + gravityTilt.x * 2, -m.ang.y * 38 - m.vel.y * 2.4 - wind.z * 0.004); m.vel.addScaledVector(acc, dt); m.ang.addScaledVector(m.vel, dt); m.ang.y = Math.max(m.ang.y, -0.05); m.pivot.rotation.set(m.ang.y, 0, m.ang.x); }
   for (const p of misc.pendants) { const g = 490 / p.len; const acc = new THREE.Vector2(-p.ang.x * g - p.vel.x * 0.5 + Math.sin(t * 0.3 + p.len) * 0.0015 + wind.x * 0.00004, -p.ang.y * g - p.vel.y * 0.5 + Math.cos(t * 0.27 + p.len) * 0.0015); p.vel.addScaledVector(acc, dt); p.ang.addScaledVector(p.vel, dt); p.pivot.rotation.set(p.ang.y, 0, p.ang.x); }
+  // the cat (plays on her own when nobody has touched anything for a while)
+  pet.update(dt, camera, introDone && (!focused || focused === 'Cat') && now - lastInteract > 9000);
+  const pl = pet.purrLevel; if (pl > 0.3 && now - lastWord > 1150 - pl * 450) { lastWord = now; let at = wordAt; if (!at || coarse) { const hp = pet.cat.group.localToWorld(new THREE.Vector3(6, 9, -2)).project(camera); at = [(hp.x + 1) / 2 * innerWidth, (1 - hp.y) / 2 * innerHeight]; } purrWord(at); }
   // book tweens
   tweens.forEach((tw, n) => { const b = books[n]; const q = clamp01((now - tw.s) / tw.d), kk = ease(q); b.state.p.lerpVectors(tw.p0, tw.p1, kk); b.state.r.set(tw.r0.x + (tw.r1.x - tw.r0.x) * kk, tw.r0.y + (tw.r1.y - tw.r0.y) * kk, tw.r0.z + (tw.r1.z - tw.r0.z) * kk); b.state.open = tw.o0 + (tw.o1 - tw.o0) * kk; b.group.position.copy(b.state.p); b.group.rotation.copy(b.state.r); b.hinge.rotation.y = -b.state.open * 150 * D2R; if (q >= 1) { tweens.delete(n); tw.done && tw.done(); } });
 
@@ -567,7 +600,6 @@ function tick(now) {
     misc.research.rotors.forEach((r, i) => r.rotation.y += (i % 2 ? 1 : -1) * 1.1);
     desk.figure.arms.forEach(a => { a.elbow.rotation.x = (35 + Math.sin(t * 9 + (a.sd > 0 ? 1.7 : 0)) * 2.5) * D2R; a.hand.rotation.x = -Math.max(0, Math.sin(t * 13 + a.sd)) * 0.14; });
     desk.figure.head.rotation.set(Math.sin(t * 0.5) * 0.04, Math.sin(t * 0.23) * 0.08, 0);
-    desk.cat.body.scale.set(1 + Math.sin(t * 1.6) * 0.012, 1 + Math.sin(t * 1.6) * 0.03, 1 + Math.sin(t * 1.6) * 0.012);
   }
   if (introDone) {
     const leds = desk.rack.leds; if (now % 250 < 20) { const c = new THREE.Color(); for (let i = 0; i < 6; i++) { const j = (Math.random() * leds.count) | 0; leds.getColorAt(j, c); c.multiplyScalar(Math.random() > 0.3 ? 1.6 : 0.3); c.r = Math.min(c.r, 1); c.g = Math.min(c.g, 1); c.b = Math.min(c.b, 1); if (c.r + c.g + c.b < 0.15) c.setHex([0x3cff7a, 0xffb03c, 0x58a6ff][j % 3]); leds.setColorAt(j, c); } leds.instanceColor.needsUpdate = true; }
@@ -585,4 +617,4 @@ function tick(now) {
 }
 if (STILL) { $('me').classList.add('on'); }
 requestAnimationFrame(tick);
-window.__loft = { scene, camera, renderer, PAGES, books, lanyard, pick, outline, get introDone() { return introDone; }, openPage: (k) => { introDone = true; openPage(k); }, pullOut: (n) => pullOut(n), get focused() { return focused; } };
+window.__loft = { pet, scene, camera, renderer, PAGES, books, lanyard, pick, outline, get introDone() { return introDone; }, openPage: (k) => { introDone = true; openPage(k); }, pullOut: (n) => pullOut(n), get focused() { return focused; } };

@@ -2,7 +2,6 @@
 import * as THREE from 'three';
 import { std, phys, emis, mesh, box, rbox, cyl, sph, lathe, tube, group, rod, extrude, instBoxes, roundedRectShape, D2R } from './util.js';
 import * as T from './tex.js';
-import { buildCat as buildTabby } from './cat.js';
 
 export function buildDesk(scene, M, R) {
   const g = group('Desk Zone', scene);
@@ -31,7 +30,6 @@ export function buildDesk(scene, M, R) {
   desk.lamp = buildLamp(g, M);
   desk.chair = buildChair(g, M);
   desk.figure = buildFigure(g, M);
-  desk.cat = buildTabby(scene, M, M.LOW);
   desk.rack = buildRack(scene, M);
   return desk;
 }
@@ -243,29 +241,6 @@ function buildFigure(g, M) {
     box(3.8, 0.3, 4, std(0xc23b2e), { p: [0, 4.8, -1.8], parent: shoe });
   });
   return { group: F, arms, head, torso };
-}
-
-// ---------- sleeping cat on the rug ----------
-function buildCat(scene, M) {
-  const C = group('Cat', scene, [50, 0, 47]);
-  const furTex = T.textCanvas(512, 256, (x, w, h) => { x.fillStyle = '#9c9590'; x.fillRect(0, 0, w, h); for (let i = 0; i < 14; i++) { x.fillStyle = 'rgba(60,55,52,.55)'; x.beginPath(); const X = i * 38 + T.rr(-6, 6); x.ellipse(X, h / 2, 7, h * 0.48, 0, 0, 7); x.fill(); } const img = x.getImageData(0, 0, w, h); for (let k = 0; k < img.data.length; k += 4) { const n = T.rand() * 26 - 13; img.data[k] += n; img.data[k + 1] += n; img.data[k + 2] += n; } x.putImageData(img, 0, 0); });
-  const fur = std(0xffffff, { map: furTex, roughness: 1 });
-  const belly = std(0xe9e4dc, { roughness: 1 });
-  const body = group('Cat Body', C, [0, 0, 0]);
-  const bg = new THREE.SphereGeometry(1, 40, 28); bg.scale(10.5, 4.6, 7.6); const bm = mesh(bg, fur, { p: [0, 4.4, 0], parent: body });
-  sph(1, belly, { p: [1, 2.8, 4.2], s: [7.5, 2.4, 3.2], parent: body });
-  // head tucked against the body, resting on paws
-  const head = group('Cat Head', C, [8.2, 4.2, 3.4]); head.rotation.set(0, -0.5, 0.15);
-  const hg = new THREE.SphereGeometry(1, 32, 24); hg.scale(3.9, 3.3, 3.6); mesh(hg, fur, { parent: head });
-  sph(1, belly, { p: [1.9, -0.9, 0.2], s: [1.9, 1.5, 2.1], parent: head });
-  [-1, 1].forEach(s => { const e = mesh(new THREE.ConeGeometry(1.4, 2.6, 4), fur, { p: [-0.6, 2.9, s * 1.8], r: [s * 18, 0, -12], parent: head }); mesh(new THREE.ConeGeometry(0.9, 1.8, 4), std(0xc9928a, { roughness: 0.9 }), { p: [-0.35, 2.75, s * 1.8], r: [s * 18, 0, -12], parent: head }); });
-  [-1, 1].forEach(s => box(0.08, 0.12, 1.1, std(0x111111), { p: [3.3, 0.4, s * 1.2], r: [0, 0, 10], parent: head })); // closed eyes
-  sph(0.35, std(0xc98a86), { p: [3.75, -0.3, 0], parent: head });
-  // front paws
-  [-1.4, 1.4].forEach(dz => sph(1, belly, { p: [10.8, 1.2, 4.2 + dz], s: [2.6, 1.1, 1.3], parent: C }));
-  // tail curled around the front
-  tube([[-9.5, 2.4, -2], [-10, 1.6, 4], [-5, 1.3, 8.4], [3, 1.2, 8.8], [9, 1.2, 7.4]], 1.25, fur, { parent: C }, 64, 12);
-  return { group: C, body: bm };
 }
 
 // ---------- 42U server rack with perforated door ----------

@@ -20,6 +20,9 @@
   .tag2.on { opacity: 1; }
   .card { position: fixed; right: 26px; top: 50%; transform: translate(26px, -50%); width: min(380px, calc(100vw - 32px)); max-height: 82vh; overflow: auto; box-sizing: border-box; background: #F4EEDF; color: #1E2B4A; border-radius: 4px; padding: 24px 24px 20px; box-shadow: 0 30px 80px rgba(0,0,0,.5); opacity: 0; pointer-events: none; transition: opacity .45s, transform .45s;
     background-image: linear-gradient(rgba(120,98,52,.12) 1px, transparent 1px), linear-gradient(90deg, rgba(120,98,52,.12) 1px, transparent 1px); background-size: 22px 22px; }
+  .purrw { position: fixed; z-index: 6; pointer-events: none; font: italic 19px "STIX Two Text", serif; color: #F4EEDF; text-shadow: 0 1px 10px rgba(0,0,0,.7); transform: translate(-50%, -50%); animation: purr 1.7s ease-out forwards; }
+  @keyframes purr { 0% { opacity: 0; transform: translate(-50%, -30%); } 18% { opacity: .95; } 100% { opacity: 0; transform: translate(-50%, -190%); } }
+  @media (prefers-reduced-motion: reduce) { .purrw { animation: purrfade 1.7s forwards; } @keyframes purrfade { 0%,60% { opacity: .9; } 100% { opacity: 0; } } }
   .card.on { opacity: 1; transform: translate(0, -50%); pointer-events: auto; }
   .card .k { font: italic 15px "STIX Two Text", serif; color: #C23B2E; margin: 0 0 4px; }
   .card h2 { font: 400 30px/1.1 "STIX Two Text", serif; margin: 0 0 10px; }
