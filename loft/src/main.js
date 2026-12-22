@@ -259,7 +259,7 @@ function orbitPos(th, out = new THREE.Vector3()) {
   while (d > 40 && blocked(C.x + dx * d, C.z + dz * d)) d -= 3;
   return out.set(C.x + dx * d, C.y, C.z + dz * d);
 }
-const orbitEuler = (th, pitch = -3, yawOff = 0) => new THREE.Euler(pitch * D2R, th + yawOff * D2R, 0, 'XYZ');
+const orbitEuler = (th, pitch = -3, yawOff = 0) => new THREE.Euler(pitch * D2R, th + yawOff * D2R, 0, 'YXZ'); // yaw first, then pitch: keeps vertical lines vertical at every turn
 const BASE = { p: orbitPos(TH0), r: orbitEuler(TH0) };
 const START = BASE.p.clone().add(new THREE.Vector3(0, 35, 12));
 const ease = (p) => p < .5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2;
@@ -554,7 +554,7 @@ function tick(now) {
     if (q >= 1) { const d = glide.done; glide = null; d && d(); }
   } else if (!focused && !introDone) {
     camNow.p.set(START.x + (BASE.p.x - START.x) * e + px * 14 * k, START.y + (BASE.p.y - START.y) * e - py * 6 * k, START.z + (BASE.p.z - START.z) * e);
-    tmpE.set(BASE.r.x - py * 2.5 * k * D2R, BASE.r.y - px * 4 * k * D2R, 0, 'XYZ'); camNow.q.setFromEuler(tmpE);
+    tmpE.set(BASE.r.x - py * 2.5 * k * D2R, BASE.r.y - px * 4 * k * D2R, 0, 'YXZ'); camNow.q.setFromEuler(tmpE);
   } else if (!focused) {
     if (!turning) { orbit.th += orbit.vel * dt; orbit.vel *= Math.pow(0.15, dt); if (Math.abs(orbit.vel) < 0.002) orbit.vel = 0; }
     if (turnHold) orbit.th += turnHold * 0.5 * dt;
