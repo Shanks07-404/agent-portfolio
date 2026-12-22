@@ -90,32 +90,40 @@ export function buildShelf(scene, M) {
 }
 
 // ---------- the nine labelled books (projects + internships) ----------
+// spine and cover are drawn at high resolution so titles stay sharp in the Work close-up
+function cloth(x, w, h, a) { x.globalAlpha = a; x.fillStyle = '#000'; for (let y = 0; y < h; y += 3) x.fillRect(0, y, w, 1); x.fillStyle = '#fff'; for (let X = 0; X < w; X += 3) x.fillRect(X, 0, 1, h); x.globalAlpha = 1; }
 function spineTex(b) {
-  return T.textCanvas(128, 512, (x, w, h) => {
-    x.fillStyle = b.col; x.fillRect(0, 0, w, h);
-    const g = x.createLinearGradient(0, 0, w, 0); g.addColorStop(0, 'rgba(0,0,0,.35)'); g.addColorStop(0.18, 'rgba(255,255,255,.07)'); g.addColorStop(0.5, 'rgba(255,255,255,0)'); g.addColorStop(1, 'rgba(0,0,0,.4)'); x.fillStyle = g; x.fillRect(0, 0, w, h);
-    x.fillStyle = b.ink; x.fillRect(10, 36, w - 20, 5); x.fillRect(10, 46, w - 20, 2); x.fillRect(10, h - 50, w - 20, 2); x.fillRect(10, h - 43, w - 20, 5);
-    x.save(); x.translate(w / 2 + 14, 80); x.rotate(Math.PI / 2); x.fillStyle = b.ink;
-    x.font = `400 ${b.title.length > 11 ? 40 : 48}px "STIX Two Text", Georgia, serif`; x.fillText(b.title, 0, 0); x.restore();
-    x.save(); x.translate(w / 2 - 8, h - 72); x.rotate(Math.PI / 2); x.font = '500 20px "Instrument Sans", sans-serif'; x.globalAlpha = 0.8; x.textAlign = 'right'; x.fillText(b.kind === 'internship' ? 'INTERNSHIP' : 'REPO', 0, 0); x.restore();
-    const img = x.getImageData(0, 0, w, h); for (let k = 0; k < img.data.length; k += 4) { const n = (T.rand() - 0.5) * 14; img.data[k] += n; img.data[k + 1] += n; img.data[k + 2] += n; } x.putImageData(img, 0, 0);
+  return T.textCanvas(256, 1024, (x, w, h) => {
+    x.fillStyle = b.col; x.fillRect(0, 0, w, h); cloth(x, w, h, 0.05);
+    const g = x.createLinearGradient(0, 0, w, 0); g.addColorStop(0, 'rgba(0,0,0,.38)'); g.addColorStop(0.2, 'rgba(255,255,255,.08)'); g.addColorStop(0.5, 'rgba(255,255,255,0)'); g.addColorStop(1, 'rgba(0,0,0,.42)'); x.fillStyle = g; x.fillRect(0, 0, w, h);
+    // gold-foil rules at head and tail
+    const foil = x.createLinearGradient(0, 0, w, 0); foil.addColorStop(0, b.ink); foil.addColorStop(0.45, '#fff3cf'); foil.addColorStop(0.55, b.ink); foil.addColorStop(1, b.ink);
+    x.fillStyle = foil; [[64, 10], [84, 3], [h - 87, 3], [h - 74, 10]].forEach(([y, t]) => x.fillRect(22, y, w - 44, t));
+    // emblem under the head rules
+    x.strokeStyle = b.ink; x.lineWidth = 3; x.beginPath(); x.arc(w / 2, 140, 18, 0, 7); x.stroke(); x.beginPath(); x.arc(w / 2, 140, 5, 0, 7); x.fillStyle = b.ink; x.fill();
+    // title, centred between the rules, reading top to bottom
+    const size = Math.min(118, 1500 / Math.max(6, b.title.length));
+    x.save(); x.translate(w / 2, (190 + h - 180) / 2); x.rotate(Math.PI / 2); x.textAlign = 'center'; x.textBaseline = 'middle';
+    x.font = `500 ${size}px "STIX Two Text", Georgia, serif`; x.shadowColor = 'rgba(0,0,0,.45)'; x.shadowBlur = 2; x.shadowOffsetY = 2; x.fillStyle = foil; x.fillText(b.title, 0, 0); x.restore();
+    // kind, small caps above the tail rules
+    x.save(); x.translate(w / 2, h - 130); x.rotate(Math.PI / 2); x.textAlign = 'center'; x.textBaseline = 'middle'; x.font = '600 30px "Instrument Sans", sans-serif'; x.globalAlpha = 0.85; x.fillStyle = b.ink; x.fillText(b.kind === 'internship' ? 'INTERNSHIP' : 'PROJECT', 0, 0); x.restore();
+    const img = x.getImageData(0, 0, w, h); for (let k = 0; k < img.data.length; k += 4) { const n = (T.rand() - 0.5) * 8; img.data[k] += n; img.data[k + 1] += n; img.data[k + 2] += n; } x.putImageData(img, 0, 0);
   });
 }
 function coverTex(b) {
-  return T.textCanvas(512, 768, (x, w, h) => {
-    x.fillStyle = b.col; x.fillRect(0, 0, w, h);
-    x.strokeStyle = b.ink; x.lineWidth = 4; x.strokeRect(34, 34, w - 68, h - 68); x.lineWidth = 1.5; x.strokeRect(46, 46, w - 92, h - 92);
+  return T.textCanvas(1024, 1536, (x, w, h) => {
+    x.fillStyle = b.col; x.fillRect(0, 0, w, h); cloth(x, w, h, 0.045);
+    x.strokeStyle = b.ink; x.lineWidth = 8; x.strokeRect(68, 68, w - 136, h - 136); x.lineWidth = 3; x.strokeRect(92, 92, w - 184, h - 184);
     x.fillStyle = b.ink; x.textAlign = 'center';
-    x.font = `400 ${b.title.length > 11 ? 62 : 76}px "STIX Two Text", Georgia, serif`; x.fillText(b.title, w / 2, 250);
-    x.font = 'italic 34px "STIX Two Text", Georgia, serif'; x.fillText(b.sub, w / 2, 310);
-    // small emblem: concentric orbit for repos, a key for internships
-    x.lineWidth = 3; x.beginPath(); x.arc(w / 2, 480, 70, 0, 7); x.stroke(); x.beginPath(); x.ellipse(w / 2, 480, 110, 34, -0.4, 0, 7); x.stroke(); x.beginPath(); x.arc(w / 2, 480, 12, 0, 7); x.fill();
-    x.font = '500 22px "Instrument Sans", sans-serif'; x.fillText('VRUSHANK TIPNIS', w / 2, h - 80);
-    const img = x.getImageData(0, 0, w, h); for (let k = 0; k < img.data.length; k += 4) { const n = (T.rand() - 0.5) * 12; img.data[k] += n; img.data[k + 1] += n; img.data[k + 2] += n; } x.putImageData(img, 0, 0);
+    x.font = `400 ${b.title.length > 11 ? 124 : 152}px "STIX Two Text", Georgia, serif`; x.fillText(b.title, w / 2, 500);
+    x.font = 'italic 68px "STIX Two Text", Georgia, serif'; x.fillText(b.sub, w / 2, 620);
+    x.lineWidth = 6; x.beginPath(); x.arc(w / 2, 960, 140, 0, 7); x.stroke(); x.beginPath(); x.ellipse(w / 2, 960, 220, 68, -0.4, 0, 7); x.stroke(); x.beginPath(); x.arc(w / 2, 960, 24, 0, 7); x.fill();
+    x.font = '500 44px "Instrument Sans", sans-serif'; x.fillText('VRUSHANK TIPNIS', w / 2, h - 160);
+    const img = x.getImageData(0, 0, w, h); for (let k = 0; k < img.data.length; k += 4) { const n = (T.rand() - 0.5) * 8; img.data[k] += n; img.data[k + 1] += n; img.data[k + 2] += n; } x.putImageData(img, 0, 0);
   });
 }
 export function pageTex(lines, title) {
-  return T.textCanvas(512, 768, (x, w, h) => {
+  return T.textCanvas(1024, 1536, (x, w, h) => { x.scale(2, 2); w /= 2; h /= 2;
     x.fillStyle = '#f3ecdc'; x.fillRect(0, 0, w, h);
     const g = x.createLinearGradient(0, 0, w, 0); g.addColorStop(0, 'rgba(90,70,40,.18)'); g.addColorStop(0.08, 'rgba(0,0,0,0)'); x.fillStyle = g; x.fillRect(0, 0, w, h);
     x.fillStyle = '#c23b2e'; x.font = 'italic 26px "STIX Two Text", serif'; x.fillText(title || '', 50, 90);

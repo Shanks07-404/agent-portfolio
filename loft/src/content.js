@@ -10,7 +10,7 @@ const ul = (xs) => '<ul>' + xs.map(x => '<li>' + x + '</li>').join('') + '</ul>'
 const PAGES = {
   'Monitors': { label: 'Ask VT-3', hl: 'HL Monitors', cam: [124, 82, -98], tgt: [94, 60, -160],
     html: '<p class="k">the monitors</p><h2>Ask VT-3</h2><p>An agent that answers questions about my work from my records, and shows the steps and sources behind every answer.</p><div class="row"><a href="' + ASK + '">Ask a question</a>' + BACK + '</div>' },
-  'Shelving': { label: 'Work', hl: 'HL Shelving', cam: [-95, 98, 75], tgt: [-95, 92, -162],
+  'Shelving': { label: 'Work', hl: 'HL Shelving', cam: [-107, 120, 2], tgt: [-107, 104, -160], mcam: [-141, 116, 70], mtgt: [-141, 96, -160], tcam: [-102, 124, 40], ttgt: [-102, 104, -160],
     html: '<p class="k">the shelf</p><h2>Work</h2><p>Every book is a project or an internship. Pull one out to open it.</p><p>The medals are hackathon wins. Click one to see what won it, or the trophy for all five podiums.</p><div class="row">' + BACK + '</div>' },
   'Research Zone': { label: 'Research', hl: 'HL Research Zone', cam: [125, 80, 40], tgt: [285, 86, -10],
     html: '<p class="k">the workbench</p><h2>Research</h2>' + ul(['<b>Data-integrity verification for RAG intrusion detection.</b> Keeping AI-powered network security tools trustworthy when someone tampers with the data they rely on.', '<b>Agentic AI for adaptive smart IoT.</b> A controller that learns from past incidents instead of following fixed rules.']) + '<div class="row">' + BACK + '</div>' },
