@@ -27,7 +27,7 @@ export function surfaceNets(f, min, max, step) {
   // coarse pass every 4th sample; fine samples far from the surface reuse the coarse value
   const C = 4, cx = Math.ceil(nx / C) + 1, cy = Math.ceil(ny / C) + 1, cz = Math.ceil(nz / C) + 1; const coarse = new Float32Array(cx * cy * cz);
   for (let k = 0; k < cz; k++) for (let j = 0; j < cy; j++) for (let i = 0; i < cx; i++) { p.set(min.x + i * C * step, min.y + j * C * step, min.z + k * C * step); coarse[i + cx * (j + cy * k)] = f(p); }
-  const band = C * step * 2.2;
+  const band = C * step * 1.15; // nearest coarse sample is within ~0.87*C*step; SDFs here are ~1-Lipschitz
   for (let k = 0; k < nz; k++) for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) {
     const vc = coarse[Math.round(i / C) + cx * (Math.round(j / C) + cy * Math.round(k / C))];
     if (Math.abs(vc) > band) { val[idx(i, j, k)] = vc; continue; }

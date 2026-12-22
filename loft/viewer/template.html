@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Desk figure: hands and typing</title>
+<style>
+html,body{margin:0;height:100%;background:#15161a;color:#ece6dc;font:15px/1.45 Georgia,"Iowan Old Style",serif;overflow:hidden}
+canvas{display:block;width:100vw;height:100vh;touch-action:none}
+.panel{position:fixed;left:20px;top:20px;max-width:300px;background:rgba(21,22,26,.78);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);border:1px solid rgba(236,230,220,.14);border-radius:12px;padding:16px 18px}
+h1{font-size:21px;font-weight:normal;margin:0 0 4px}
+p{margin:0 0 12px;color:#b9b2a7;font-size:14px}
+.row{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}
+button{font:inherit;font-size:13px;color:#ece6dc;background:transparent;border:1px solid rgba(236,230,220,.3);border-radius:999px;padding:6px 12px;cursor:pointer}
+button[aria-pressed=true]{background:#ece6dc;color:#15161a;border-color:#ece6dc}
+button:focus-visible{outline:2px solid #e0a46b;outline-offset:2px}
+.load{position:fixed;inset:0;display:grid;place-items:center;color:#b9b2a7;font-style:italic;pointer-events:none;transition:opacity .4s}
+body.ready .load{opacity:0}
+@media (max-width:600px){.panel{left:10px;right:10px;top:auto;bottom:10px;max-width:none}}
+</style></head><body>
+<canvas id="c"></canvas>
+<div class="load">Sculpting the figure…</div>
+<div class="panel">
+<h1>Hands at the desk</h1>
+<p>He types real code. Each finger owns its keys, moves ahead to the next one, and pushes the key down. Timing, posture and the odd typo follow studies of real typists. Drag to orbit, pinch to zoom.</p>
+<div class="row"><button data-view="hands">Front</button><button data-view="above">Above</button><button data-view="side">Side</button><button data-view="full">Whole figure</button><button data-view="face">Face</button></div>
+<div class="row"><button id="speed" aria-pressed="false">Slow motion</button><button id="play">Pause</button></div>
+</div>
+<script>

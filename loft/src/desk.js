@@ -4,6 +4,7 @@ import { std, phys, emis, mesh, box, rbox, cyl, sph, lathe, tube, group, rod, ex
 import * as T from './tex.js';
 import { buildCat as buildTabby } from './cat.js';
 import { buildFigure } from './figure.js';
+import { buildKeyboard } from './keyboard.js';
 
 export function buildDesk(scene, M, R) {
   const g = group('Desk Zone', scene);
@@ -31,7 +32,7 @@ export function buildDesk(scene, M, R) {
   buildDeskItems(g, M, desk);
   desk.lamp = buildLamp(g, M);
   desk.chair = buildChair(g, M);
-  desk.figure = buildFigure(g, M, M.LOW);
+  desk.figure = buildFigure(g, M, M.LOW, desk.board);
   desk.cat = buildTabby(scene, M, M.LOW);
   desk.rack = buildRack(scene, M);
   return desk;
@@ -104,16 +105,9 @@ function buildMonitors(parent, M) {
 
 // ---------- keyboard, mouse, mug, notebook, headphones ----------
 function buildDeskItems(g, M, desk) {
-  // keyboard: aluminium case with individual keycaps
-  const kb = group('Keyboard', g, [85, 37.6, -138]);
-  rbox(27, 1.3, 9.2, 0.5, std(0x2a2c30, { metalness: 0.6, roughness: 0.38 }), { p: [0, 0.65, 0], r: [3, 0, 0], parent: kb });
-  const keys = []; const kw = 1.55, gap = 0.18;
-  const rows = [[14, 0], [14, 0.2], [13, 0.5], [12, 0.8]];
-  rows.forEach(([n, off], r) => { for (let i = 0; i < n; i++) keys.push({ p: [-12.4 + off + i * (kw + gap) + kw / 2, 1.55, -3.3 + r * (kw + gap) + 0.3], s: [kw, 0.7, kw], c: (r === 0 && i === 0) || (r === 2 && i === 12) ? 0xc23b2e : 0x3a3d43 }); });
-  keys.push({ p: [-0.6, 1.55, -3.3 + 4 * (kw + gap) + 0.3], s: [10, 0.7, kw], c: 0x3a3d43 });
-  [[-9.6, 2.6], [-7.0, 2.6], [8.0, 2.6], [10.6, 2.6]].forEach(([x, w]) => keys.push({ p: [x, 1.55, -3.3 + 4 * (kw + gap) + 0.3], s: [w, 0.7, kw], c: 0x2e3136 }));
-  const keyMat = std(0xffffff, { roughness: 0.55 });
-  instBoxes(keys, keyMat, kb, new THREE.BoxGeometry(1, 1, 1, 1, 1, 1)).rotation.x = 3 * D2R;
+  // keyboard: aluminium case with individually named keycaps that travel when pressed
+  desk.board = buildKeyboard(g, { caseMat: std(0x2a2c30, { metalness: 0.6, roughness: 0.38 }), keyMat: std(0xffffff, { roughness: 0.55 }) });
+  const kb = desk.board.group;
   desk.keyboard = kb;
   // mouse: sculpted lathe-ish body
   const mouseGeo = new THREE.SphereGeometry(1, 32, 16); mouseGeo.scale(1.75, 0.75, 2.8); mouseGeo.translate(0, 0.62, 0);

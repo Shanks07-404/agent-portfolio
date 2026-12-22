@@ -1,191 +1,244 @@
-// The person at the desk: a sculpted figure in a hoodie (signed distance fields, smooth-meshed),
-// arms resting clear of the desk edge, and hands with real fingers that type on the home row.
+// The person at the desk. Body, head and hands are sculpted from signed-distance shapes and skinned to skeletons,
+// so the arms follow the hands and the hands are one continuous surface. Typing is driven by real text
+// (see typist.js); posture follows measurements of keyboard users:
+//   wrists extended ~15-20 deg, ulnar deviation ~10-15 deg, forearms pronated ~60-65 deg (hands tilted toward the
+//   little finger rather than flat), index MCP flexed ~30-35 deg and little MCP ~15 deg.
 import * as THREE from 'three';
-import { V, ellipsoid, capsule, roundBox, model, meshModel, smax } from './sdf.js';
+import { V } from './sdf.js';
 import { std } from './util.js';
+import { createHand, solveFinger, FINGERS } from './hand.js';
+import { COL, rootQ, rigQ, REST_H, layout, headLayout, fromData, computeFigure } from './figureGeo.js';
+import WORKER_SRC from '../gen/figure-worker.txt';
+import { createTypist, Spring3, HOME } from './typist.js';
+import { TRAVEL } from './keyboard.js';
 
-const COL = { hood: 0x34363c, rib: 0x26282d, pants: 0x1d1e23, skin: 0xc08b6a, shoe: 0x2b2c31, sole: 0xe9e7e1, tag: 0xc23b2e, cord: 0xd9d5cc, hair: 0x18120f, lip: 0xa8705a };
-const P = (id, k, c, R, f) => ({ id, k, c, R, f });
-const E = (id, k, c, r) => P(id, k, c, Math.max(r.x, r.y, r.z), (p) => ellipsoid(p, c, r));
-const C = (id, k, a, b, ra, rb) => P(id, k, a.clone().add(b).multiplyScalar(0.5), a.distanceTo(b) / 2 + Math.max(ra, rb), (p) => capsule(p, a, b, ra, rb));
-const B = (id, k, c, h, r) => P(id, k, c, h.length(), (p) => roundBox(p, c, h, r));
-
-// fabric / skin shading: a fine knit (or pores) from object-space noise, so close-ups don't look flat
-function clothMat(kind) {
-  const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: kind === 'skin' ? 0.55 : kind === 'hair' ? 0.75 : 0.95, metalness: 0 });
+// cloth / skin / hair shading: fine object-space noise so close-ups have texture
+function surfaceMat(kind, skinning) {
+  const skin = kind === 'skin';
+  const m = skin ? new THREE.MeshPhysicalMaterial({ vertexColors: true, roughness: 0.5, sheen: 0.35, sheenRoughness: 0.6, sheenColor: new THREE.Color(0x8a3a2a) })
+    : new THREE.MeshStandardMaterial({ vertexColors: true, roughness: kind === 'hair' ? 0.72 : 0.95, metalness: 0 });
   m.onBeforeCompile = (sh) => {
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vObj;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvObj = position;');
-    const freq = kind === 'skin' ? '9.0' : kind === 'hair' ? '5.0, 5.0, 26.0' : '7.0';
-    const amp = kind === 'skin' ? '0.05' : kind === 'hair' ? '0.35' : '0.12';
+    const freq = skin ? '14.0' : kind === 'hair' ? '6.0, 6.0, 30.0' : '7.0';
+    const amp = skin ? '0.035' : kind === 'hair' ? '0.32' : '0.12';
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vObj;\nfloat fh(vec3 p){ p = fract(p * 0.3183099 + 0.1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }\nfloat fn(vec3 x){ vec3 i = floor(x), f = fract(x); f = f*f*(3.0-2.0*f); return mix(mix(mix(fh(i),fh(i+vec3(1,0,0)),f.x),mix(fh(i+vec3(0,1,0)),fh(i+vec3(1,1,0)),f.x),f.y),mix(mix(fh(i+vec3(0,0,1)),fh(i+vec3(1,0,1)),f.x),mix(fh(i+vec3(0,1,1)),fh(i+vec3(1,1,1)),f.x),f.y),f.z); }')
       .replace('#include <color_fragment>', `#include <color_fragment>\n float nz = fn(vObj * vec3(${freq})) * 0.6 + fn(vObj * vec3(${freq}) * 2.7) * 0.4; diffuseColor.rgb *= 1.0 - ${amp} + nz * ${amp} * 2.0;`);
   };
-  m.customProgramCacheKey = () => 'figure-' + kind; return m;
+  m.customProgramCacheKey = () => 'figure-' + kind + (skinning ? '-sk' : ''); return m;
 }
 
-const paint = (geo, c) => { const n = geo.attributes.position.count, a = new Float32Array(n * 3); for (let i = 0; i < n; i++) { a[i * 3] = c.r; a[i * 3 + 1] = c.g; a[i * 3 + 2] = c.b; } geo.setAttribute('color', new THREE.BufferAttribute(a, 3)); return geo; };
-
-// ---------- a hand: sculpted palm + three-joint fingers and a thumb ----------
-function buildHand(s, skinMat, nailMat, LOW) {
-  const hand = new THREE.Group();
-  const tx = s; // thumb side, in hand space (x)
-  const parts = [
-    B('skin', 0.4, V(0, 0, 2.6), V(1.95, 0.5, 2.4), 0.45),
-    C('skin', 0.35, V(-1.8, 0.1, 4.75), V(1.8, 0.1, 4.75), 0.48, 0.48), // knuckle ridge
-    E('skin', 0.45, V(tx * 1.7, -0.2, 1.6), V(0.85, 0.65, 1.5)), // thumb muscle
-    C('skin', 0.5, V(0, -0.1, -0.4), V(0, 0, 1.0), 0.9, 1.0), // wrist
-    ...[-1.45, -0.48, 0.48, 1.42].map(x => E('skin', 0.3, V(x, 0.3, 4.7), V(0.46, 0.3, 0.48))) // knuckles
-  ];
-  const m = model(parts); const col = new THREE.Color(COL.skin);
-  const g = meshModel(m, V(-3.4, -2, -2.8), V(3.4, 2, 6.2), LOW ? 0.16 : 0.12, (m, p, c) => c.copy(col));
-  const palm = new THREE.Mesh(g, skinMat); palm.castShadow = true; palm.receiveShadow = true; hand.add(palm);
-  // fingers: index next to the thumb
-  const defs = [
-    { x: 1.45, len: [2.15, 1.35, 1.0], r: [0.44, 0.4, 0.36], spread: 0.06, rest: [0.32, 0.78, 0.36] },
-    { x: 0.48, len: [2.35, 1.5, 1.05], r: [0.45, 0.41, 0.37], spread: 0.0, rest: [0.36, 0.82, 0.38] },
-    { x: -0.48, len: [2.2, 1.42, 1.0], r: [0.43, 0.39, 0.35], spread: -0.05, rest: [0.36, 0.82, 0.38] },
-    { x: -1.42, len: [1.75, 1.12, 0.9], r: [0.39, 0.35, 0.32], spread: -0.12, rest: [0.3, 0.74, 0.34] }
-  ];
-  const skinC = new THREE.Color(COL.skin);
-  const seg = (len, r, parent) => { const geo = new THREE.CapsuleGeometry(r, len, 6, 14); geo.rotateX(Math.PI / 2); geo.translate(0, 0, len / 2); paint(geo, skinC); const mm = new THREE.Mesh(geo, skinMat); mm.castShadow = true; parent.add(mm); return mm; };
-  const fingers = defs.map(d => {
-    const base = new THREE.Group(); base.position.set(tx * d.x, 0.15, 4.85); base.rotation.y = tx * d.spread; hand.add(base);
-    const j = [new THREE.Group(), new THREE.Group(), new THREE.Group()];
-    base.add(j[0]); seg(d.len[0], d.r[0], j[0]);
-    j[1].position.z = d.len[0]; j[0].add(j[1]); seg(d.len[1], d.r[1], j[1]);
-    j[2].position.z = d.len[1]; j[1].add(j[2]); seg(d.len[2], d.r[2], j[2]);
-    const nail = new THREE.Mesh(new THREE.SphereGeometry(1, 12, 8), nailMat); nail.scale.set(d.r[2] * 0.78, 0.07, d.r[2] * 1.1); nail.position.set(0, d.r[2] * 0.86, d.len[2] * 0.62); j[2].add(nail);
-    const tip = new THREE.Object3D(); tip.position.set(0, -d.r[2] * 0.5, d.len[2] + d.r[2] * 0.6); j[2].add(tip);
-    j.forEach((q, i) => { q.rotation.x = d.rest[i]; });
-    return { j, rest: d.rest, tip, press: 0, t0: -9 };
-  });
-  // thumb: angled in under the index finger, toward the space bar
-  const tb = new THREE.Group(); tb.position.set(tx * 2.15, -0.45, 1.9); tb.rotation.set(0.55, -tx * 0.55, -tx * 0.5); hand.add(tb);
-  const t1 = new THREE.Group(); tb.add(t1); seg(1.9, 0.53, t1);
-  const t2 = new THREE.Group(); t2.position.z = 1.9; t1.add(t2); seg(1.5, 0.47, t2);
-  const tn = new THREE.Mesh(new THREE.SphereGeometry(1, 12, 8), nailMat); tn.scale.set(0.38, 0.07, 0.5); tn.position.set(0, 0.42, 1.0); t2.add(tn);
-  t2.rotation.x = 0.35;
-  const thumb = { j: [t1, t2], rest: [0, 0.35], press: 0, t0: -9 };
-  return { hand, fingers, thumb };
+// a small skeleton helper: bones with figure-space bind positions and identity rotations
+function skeletonOf(defs) {
+  const bones = {}, list = [];
+  defs.forEach(d => { const b = new THREE.Bone(); b.name = d.name; bones[d.name] = b; list.push(b); d.bone = b; if (d.parent) { b.position.copy(d.at.clone().sub(defs.find(x => x.name === d.parent).at)); bones[d.parent].add(b); } else b.position.copy(d.at); });
+  return { bones, list, defs };
+}
+function irisTexture() {
+  const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d');
+  const g = x.createRadialGradient(64, 64, 6, 64, 64, 62); g.addColorStop(0, '#2a170c'); g.addColorStop(0.35, '#4a2a14'); g.addColorStop(0.8, '#5c3a1e'); g.addColorStop(1, '#1d120b');
+  x.fillStyle = g; x.beginPath(); x.arc(64, 64, 62, 0, 7); x.fill();
+  x.strokeStyle = 'rgba(120,80,40,.35)'; for (let i = 0; i < 60; i++) { const a = i / 60 * 7; x.beginPath(); x.moveTo(64 + Math.cos(a) * 20, 64 + Math.sin(a) * 20); x.lineTo(64 + Math.cos(a) * 58, 64 + Math.sin(a) * 58); x.stroke(); }
+  x.fillStyle = '#050403'; x.beginPath(); x.arc(64, 64, 21, 0, 7); x.fill();
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
 }
 
-export function buildFigure(g, M, LOW) {
+export function buildFigure(g, M, LOW, board) {
   const F = new THREE.Group(); F.name = 'Figure'; F.position.set(85, 0, -113); g.add(F);
-  const skinMat = clothMat('skin'), hoodMat = clothMat('cloth'), hairMat = clothMat('hair');
-  const nailMat = std(0xe0b4a4, { roughness: 0.35 });
-  // ---- hands first: place them so the fingertips rest on the home row, then shape the arms to them ----
-  const KEY_TOP = 39.55, HOME_Z = -24.55; // keycap tops and the home row, in figure space
-  const hands = [-1, 1].map(s => {
-    const h = buildHand(s, skinMat, nailMat, LOW);
-    const W = V(s < 0 ? -5.7 : 5.0, 41, -16.5);
-    const f = V(-s * 0.2, -0.42, -1).normalize(); const x = V(0, 1, 0).cross(f).normalize(); const y = f.clone().cross(x);
-    h.hand.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(x, y, f)); h.hand.position.copy(W); F.add(h.hand);
-    F.updateMatrixWorld(true);
-    const tip = F.worldToLocal(h.fingers[1].tip.getWorldPosition(new THREE.Vector3()));
-    W.y += (KEY_TOP + 0.05) - tip.y; W.z += HOME_Z - tip.z; h.hand.position.copy(W);
-    return { ...h, s, W, f, base: W.clone() };
-  });
-  // ---- body ----
-  const SH = [V(-9.3, 50.6, -1.6), V(9.3, 50.6, -1.6)], EL = [V(-12.2, hands[0].W.y - 0.9, -5.6), V(12.0, hands[1].W.y - 0.9, -5.6)];
-  const parts = [
-    // seated legs and sneakers
-    E('pants', 1.6, V(0, 30.2, 1.6), V(8.0, 4.8, 7.2)),
-    ...[-1, 1].flatMap(sd => [
-      C('pants', 1.4, V(sd * 4.4, 30.2, -1), V(sd * 5.0, 29.8, -15.5), 4.1, 3.5),
-      E('pants', 1.0, V(sd * 5.1, 29.2, -16.3), V(3.4, 3.5, 3.3)),
-      C('pants', 1.0, V(sd * 5.1, 27.5, -16.8), V(sd * 5.2, 6.2, -17.6), 3.05, 2.35),
-      C('rib', 0.6, V(sd * 5.2, 6.4, -17.6), V(sd * 5.2, 4.4, -17.8), 2.45, 2.4),
-      B('shoe', 0.9, V(sd * 5.3, 2.7, -20.2), V(2.55, 1.85, 5.0), 1.5),
-      B('sole', 0.5, V(sd * 5.3, 0.75, -20.3), V(2.75, 0.75, 5.35), 0.6),
-    ]),
-    // hoodie torso, leaning a little toward the screen
-    E('rib', 1.2, V(0, 31.4, 0.9), V(8.7, 1.7, 6.9)),
-    E('hood', 2.0, V(0, 36, 0.3), V(8.3, 6.6, 6.3)),
-    E('hood', 2.2, V(0, 43.6, -0.9), V(9.2, 7.0, 6.4)),
-    E('hood', 2.0, V(0, 48.6, -1.6), V(8.4, 4.4, 5.5)),
-    ...[-1, 1].map(sd => E('hood', 2.2, V(sd * 8.5, 49.8, -1.4), V(4.3, 3.5, 4.0))),
-    B('hood', 0.6, V(0, 35.2, -6.35), V(5.2, 2.8, 0.55), 0.5), // kangaroo pocket
-    // hood bunched behind the neck
-    P('hood', 1.2, V(0, 52.3, 2.9), 7.5, (p) => smax(ellipsoid(p, V(0, 52.3, 2.9), V(6.6, 2.9, 3.7)), -ellipsoid(p, V(0, 53.6, 0.4), V(4.2, 2.8, 3.2)), 0.6)),
-    P('rib', 0.5, V(0, 51.6, -2.4), 4, (p) => { const x = p.x, z = p.z + 2.4; const q = Math.hypot(Math.hypot(x, z * 1.08) - 3.05, p.y - 51.6); return q - 0.62; }),
-    C('skin', 1.0, V(0, 51, -2.3), V(0, 56.2, -3.1), 2.35, 2.25), // neck
-    // sleeves: shoulder → elbow → wrist, with ribbed cuffs ending at the hand
-    ...hands.flatMap((h, i) => {
-      const S = SH[i], El = EL[i], W = h.W; const back = W.clone().sub(El).normalize();
-      return [
-        C('hood', 1.4, S, El, 2.75, 2.35),
-        C('hood', 0.9, El, W.clone().addScaledVector(back, -2.3), 2.3, 1.85),
-        C('rib', 0.4, W.clone().addScaledVector(back, -2.4), W.clone().addScaledVector(back, -0.6), 1.75, 1.6)
-      ];
-    })
-  ];
-  const body = model(parts);
+  g.updateMatrixWorld(true);
+  const skinMat = surfaceMat('skin', true), clothMat = surfaceMat('cloth', true), headSkin = surfaceMat('skin', false), hairMat = surfaceMat('hair', false);
+  const nailMat = new THREE.MeshPhysicalMaterial({ vertexColors: true, roughness: 0.25, clearcoat: 0.6, clearcoatRoughness: 0.3 });
   const tint = Object.fromEntries(Object.entries(COL).map(([k, v]) => [k, new THREE.Color(v)]));
-  const bodyGeo = meshModel(body, V(-16, -0.3, -27), V(16, 58.5, 9.5), LOW ? 0.5 : 0.38, (m, p, c) => m.blend(p, tint, c));
-  const bodyMesh = new THREE.Mesh(bodyGeo, hoodMat); bodyMesh.name = 'Figure Body'; bodyMesh.castShadow = true; bodyMesh.receiveShadow = true; F.add(bodyMesh);
-  // ---- head (its own group so it can move a little), hair and headphones ----
-  const PIV = V(0, 55.6, -3.0);
-  const head = new THREE.Group(); head.position.copy(PIV); F.add(head);
-  const HC = V(0, 60.6, -3.9);
-  const headParts = [
-    E('skin', 1.2, HC, V(4.85, 5.85, 5.45)),
-    E('skin', 1.1, V(0, 57.3, -6.7), V(3.55, 2.6, 3.1)),
-    C('skin', 0.5, V(0, 59.9, -8.9), V(0, 58.9, -9.55), 0.42, 0.52), // nose
-    E('lip', 0.3, V(0, 57.1, -9.05), V(1.3, 0.35, 0.5)),
-    ...[-1, 1].map(sd => E('skin', 0.5, V(sd * 4.8, 60.1, -3.6), V(0.8, 1.75, 1.25))),
-    C('skin', 0.8, V(0, 55.2, -3.0), V(0, 57.5, -3.4), 2.3, 2.3)
-  ];
-  const hm = model(headParts);
-  const hg = meshModel(hm, V(-6.2, 53.5, -11), V(6.2, 67.2, 2.5), LOW ? 0.24 : 0.18, (m, p, c) => m.blend(p, tint, c)); hg.translate(-PIV.x, -PIV.y, -PIV.z);
-  const headMesh = new THREE.Mesh(hg, skinMat); headMesh.castShadow = true; head.add(headMesh);
-  // hair: a textured shell over the skull, above a hairline that sits higher at the forehead
-  const hairY = (z) => z > -2.5 ? 57.2 : 57.2 + (-(z + 2.5)) * 0.95;
-  const hair = model([P('hair', 0.5, HC, 7.5, (p) => {
-    const shell = ellipsoid(p, V(0, 61.2, -3.6), V(5.3, 6.2, 5.9)) - 0.18 * Math.sin(p.x * 3.1 + p.z * 1.7) * Math.sin(p.y * 2.3 + p.x);
-    return smax(smax(shell, hairY(p.z) - p.y, 0.5), -ellipsoid(p, V(0, 59.6, -9.5), V(4.2, 3.2, 1.5)), 0.5);
-  })]);
-  const hairGeo = meshModel(hair, V(-6.4, 55.5, -10.5), V(6.4, 68, 3.2), LOW ? 0.24 : 0.18, (m, p, c) => c.copy(tint.hair)); hairGeo.translate(-PIV.x, -PIV.y, -PIV.z);
-  const hairMesh = new THREE.Mesh(hairGeo, hairMat); hairMesh.castShadow = true; head.add(hairMesh);
-  const eyeMat = std(0x16110e, { roughness: 0.15 }), white = std(0xece6df, { roughness: 0.3 }), browMat = std(COL.hair, { roughness: 0.9 });
-  [-1, 1].forEach(sd => {
-    const e = new THREE.Mesh(new THREE.SphereGeometry(0.62, 20, 14), white); e.scale.set(1, 0.72, 0.5); e.position.set(sd * 1.75 - PIV.x, 61.05 - PIV.y, -8.55 - PIV.z); head.add(e);
-    const i = new THREE.Mesh(new THREE.SphereGeometry(0.36, 16, 12), eyeMat); i.position.set(sd * 1.72 - PIV.x, 60.98 - PIV.y, -8.8 - PIV.z); head.add(i);
-    const b = new THREE.Mesh(new THREE.CapsuleGeometry(0.2, 1.4, 4, 8), browMat); b.rotation.z = Math.PI / 2 + sd * 0.12; b.position.set(sd * 1.8 - PIV.x, 62.25 - PIV.y, -8.55 - PIV.z); head.add(b);
+
+  // ---------- keyboard frame in figure space ----------
+  const keyCache = {};
+  const keyPos = (k) => keyCache[k] || (keyCache[k] = F.worldToLocal(board.keyTop(k)));
+  const KN = board.keyNormal(); const P0 = keyPos('g').clone();
+  const heightOf = (p, k) => p.clone().sub(k ? keyPos(k) : P0).dot(KN);
+
+  const homeRest = [0, 1].map(h => HOME[h].map((k, f) => keyPos(k).clone().addScaledVector(KN, REST_H[f])));
+
+  // the sculpting (about a second of maths) runs in a worker; the person appears when it is done
+  let api = null, resolveReady; const ready = new Promise(r => { resolveReady = r; });
+  const input = { LOW, homeRest: homeRest.map(h => h.map(p => p.toArray())) };
+  const finish = (res) => { if (api) return; api = assemble(res); resolveReady(); };
+  const fallback = () => setTimeout(() => finish(computeFigure(input)), 0);
+  try {
+    const url = URL.createObjectURL(new Blob([WORKER_SRC], { type: 'text/javascript' }));
+    const w = new Worker(url);
+    w.onmessage = (e) => { w.terminate(); URL.revokeObjectURL(url); finish(e.data); };
+    w.onerror = (e) => { if (e.preventDefault) e.preventDefault(); w.terminate(); fallback(); };
+    w.postMessage(input);
+  } catch (err) { fallback(); }
+
+  function assemble(res) {
+  const W0 = res.W0.map(a => V(...a));
+  // ---------- hands ----------
+  const handGeo = fromData(res.hand); handGeo.boundingSphere.radius += 3;
+  const hands = [-1, 1].map((side, h) => {
+    const hand = createHand(side, handGeo, skinMat, nailMat);
+    hand.root.position.copy(W0[h]); hand.root.quaternion.copy(rootQ(side)); hand.rig.quaternion.copy(rigQ);
+    F.add(hand.root); hand.root.updateMatrixWorld(true);
+    hand.Q = rootQ(side).clone(); hand.back = V(0, 0, -1).applyQuaternion(hand.Q); // from the wrist toward the elbow
+    return hand;
   });
+
+  // ---------- body ----------
+  const L = layout(W0); const { SH, EL, CUFF, side, boneDefs } = L;
+  const sk = skeletonOf(boneDefs);
+  const bodyGeo = fromData(res.body);
+  const bodyMesh = new THREE.SkinnedMesh(bodyGeo, clothMat); bodyMesh.name = 'Figure Body'; bodyMesh.castShadow = true; bodyMesh.receiveShadow = true; bodyMesh.frustumCulled = false;
+  F.add(sk.bones.hips); F.add(bodyMesh); F.updateMatrixWorld(true);
+  bodyMesh.bind(new THREE.Skeleton(sk.list), bodyMesh.matrixWorld);
+
+  // drawstrings hang from the chest
+  const chestAt = boneDefs.find(d => d.name === 'chest').at;
   const cordMat = std(COL.cord, { roughness: 0.8 }), agMat = std(0x8a8d93, { metalness: 0.7, roughness: 0.35 });
   [-1, 1].forEach(sd => {
-    const pts = [V(sd * 1.5, 51.4, -6.3), V(sd * 1.8, 48.5, -7.35), V(sd * 2.05, 45.2, -7.95), V(sd * 2.1, 44.2, -8.0)];
-    const t = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 24, 0.2, 8), cordMat); t.castShadow = true; F.add(t);
-    const a = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.24, 0.9, 10), agMat); a.position.set(sd * 2.1, 43.8, -8.0); F.add(a);
+    const pts = [V(sd * 1.5, 53.6, -6.3), V(sd * 1.8, 50.6, -7.4), V(sd * 2.05, 47.2, -8.0), V(sd * 2.1, 46.2, -8.05)].map(p => p.sub(chestAt));
+    const t = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 24, 0.2, 8), cordMat); t.castShadow = true; sk.bones.chest.add(t);
+    const a = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.24, 0.9, 10), agMat); a.position.set(sd * 2.1, 45.8, -8.05).sub(chestAt); sk.bones.chest.add(a);
   });
-  const hpMat = std(0x1b1c1f, { roughness: 0.4 }), padMat = std(0x111113, { roughness: 0.8 });
-  const band = new THREE.Mesh(new THREE.TorusGeometry(6.15, 0.5, 12, 48, Math.PI), hpMat); band.position.set(0, 61.4 - PIV.y, -3.5 - PIV.z); head.add(band);
+
+  const H = headLayout(boneDefs), HP = H.HP, head = sk.bones.head;
+  const hg = fromData(res.head);
+  const headMesh = new THREE.Mesh(hg, headSkin); headMesh.castShadow = true; head.add(headMesh);
+  // eyes: whites, irises that track, lids that blink
+  const white = new THREE.MeshPhysicalMaterial({ color: 0xd9d1c7, roughness: 0.2, clearcoat: 1, clearcoatRoughness: 0.05 });
+  const irisMat = new THREE.MeshPhysicalMaterial({ map: irisTexture(), roughness: 0.15, clearcoat: 1, clearcoatRoughness: 0.02 });
+  const lidMat = surfaceMat('skin', false);
+  const eyes = [-1, 1].map(sd => {
+    const e = new THREE.Group(); e.position.set(sd * 1.45, 62.4, -7.8).sub(HP); head.add(e);
+    const ball = new THREE.Mesh(new THREE.SphereGeometry(0.58, 28, 20), white); e.add(ball);
+    const iris = new THREE.Mesh(new THREE.CircleGeometry(0.26, 32), irisMat); iris.position.z = -0.565; iris.rotation.y = Math.PI; e.add(iris);
+    const lidG = new THREE.SphereGeometry(0.63, 28, 14, 0, Math.PI * 2, 0, Math.PI / 2); const geoC = new Float32Array(lidG.attributes.position.count * 3).fill(0); lidG.setAttribute('color', new THREE.BufferAttribute(geoC.map((_, i) => [tint.skin.r, tint.skin.g, tint.skin.b][i % 3]), 3));
+    const upper = new THREE.Mesh(lidG, lidMat); upper.position.copy(e.position); head.add(upper);
+    const lower = new THREE.Mesh(lidG, lidMat); lower.position.copy(e.position); lower.rotation.x = Math.PI - 0.38; head.add(lower);
+    return { e, upper, lower };
+  });
+  const browMat = std(0x2a1c14, { roughness: 0.9 });
   [-1, 1].forEach(sd => {
-    const cup = new THREE.Mesh(new THREE.CylinderGeometry(2.5, 2.5, 1.6, 32), hpMat); cup.rotation.z = Math.PI / 2; cup.position.set(sd * 5.9, 60.2 - PIV.y, -3.5 - PIV.z); head.add(cup);
-    const pad = new THREE.Mesh(new THREE.TorusGeometry(1.95, 0.55, 10, 28), padMat); pad.rotation.y = Math.PI / 2; pad.position.set(sd * 5.15, 60.2 - PIV.y, -3.5 - PIV.z); head.add(pad);
+    const pts = [V(sd * 0.5, 63.55, -8.62), V(sd * 1.4, 63.85, -8.55), V(sd * 2.3, 63.65, -8.1)].map(p => p.sub(HP));
+    const b = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 12, 0.085, 6), browMat); head.add(b);
   });
-  // ---- typing: one keystroke at a time, mostly index and middle fingers, thumbs on the space bar ----
-  let next = 0, pause = 0, nextPause = 6 + Math.random() * 6;
-  function update(t, dt) {
-    if (t > nextPause && pause <= 0) { pause = 1.2 + Math.random() * 1.8; nextPause = t + pause + 6 + Math.random() * 8; }
-    pause -= dt;
-    if (pause <= 0 && t > next) {
-      next = t + 0.1 + Math.random() * 0.12;
-      const h = hands[Math.random() < 0.5 ? 0 : 1]; const r = Math.random();
-      const target = r < 0.13 ? h.thumb : h.fingers[r < 0.45 ? 0 : r < 0.72 ? 1 : r < 0.9 ? 2 : 3];
-      target.t0 = t;
-    }
-    hands.forEach((h, i) => {
-      const k = pause > 0 ? 0 : 1;
-      h.hand.position.set(h.base.x + Math.sin(t * 0.7 + i * 2) * 0.25 * k, h.base.y + Math.sin(t * 1.3 + i) * 0.05, h.base.z + Math.sin(t * 0.5 + i) * 0.12);
-      const lift = pause > 0 ? Math.min(1, -pause + 1.2) : 0;
-      h.fingers.forEach(f => {
-        const u = (t - f.t0) / 0.17; const p = u >= 0 && u < 1 ? Math.sin(u * Math.PI) : 0; const pre = u > -0.6 && u < 0 ? Math.sin((u + 0.6) / 0.6 * Math.PI) * 0.12 : 0;
-        f.j[0].rotation.x = f.rest[0] + p * 0.3 - pre - lift * 0.15; f.j[1].rotation.x = f.rest[1] + p * 0.1; f.j[2].rotation.x = f.rest[2];
-      });
-      const u = (t - h.thumb.t0) / 0.18; const p = u >= 0 && u < 1 ? Math.sin(u * Math.PI) : 0; h.thumb.j[1].rotation.x = h.thumb.rest[1] + p * 0.35;
-    });
-    head.rotation.set(Math.sin(t * 0.5) * 0.03 + (pause > 0 ? -0.04 : 0), Math.sin(t * 0.23) * 0.07, 0);
+  const hairGeo = fromData(res.hair);
+  const hairMesh = new THREE.Mesh(hairGeo, hairMat); hairMesh.castShadow = true; head.add(hairMesh);
+  // headphones
+  const hpMat = std(0x1b1c1f, { roughness: 0.4 }), padMat = std(0x111113, { roughness: 0.8 });
+  const band = new THREE.Mesh(new THREE.TorusGeometry(4.95, 0.42, 12, 48, Math.PI), hpMat); band.scale.y = 1.24; band.position.set(0, 62.0, -3.6).sub(HP); head.add(band);
+  [-1, 1].forEach(sd => {
+    const cup = new THREE.Mesh(new THREE.CylinderGeometry(2.1, 2.1, 1.4, 32), hpMat); cup.rotation.z = Math.PI / 2; cup.position.set(sd * 5.15, 61.9, -3.6).sub(HP); head.add(cup);
+    const pad = new THREE.Mesh(new THREE.TorusGeometry(1.6, 0.5, 10, 28), padMat); pad.rotation.y = Math.PI / 2; pad.position.set(sd * 4.5, 61.9, -3.6).sub(HP); head.add(pad);
+  });
+
+  // ---------- typing ----------
+  const typist = createTypist();
+  const tips = [0, 1].map(h => homeRest[h].map(p => new Spring3(p)));
+  const thumbH = [0.4, 0.4], thumbV = [0, 0];
+  const shifts = [new Spring3(V(0, 0, 0)), new Spring3(V(0, 0, 0))];
+  const REACH = [1.7, 1.2, 1.2, 1.5], GAIN = [0.15, 0.32];
+  const pressed = new Set(); const sol = {}; const tmp = V(0, 0, 0), tmpW = V(0, 0, 0);
+  const gazeMon = V(85, 59.5, -160), gazeSide = V(122, 58, -150), gazeKbd = V(85, 39.5, -137);
+  let headYaw = 0, headPitch = 0, eyeYaw = 0, eyePitch = 0, nextBlink = 2, blinkT = -1, lastGaze = null;
+
+  function solveThumb(hand, h, want) { // flex the thumb until its pad is `want` above the space bar
+    let lo = -0.8, hi = 1.6;
+    // the base joint (CMC) does most of the work; the two thumb joints stay softly bent
+    const pose = (s) => { hand.setThumb(s * 0.6, 0.2 + 0.1 * s, 0.32 + 0.12 * s, -0.08); return heightOf(F.worldToLocal(hand.thumbTip(tmpW)), 'space'); };
+    const dir = pose(hi) < pose(lo) ? 1 : -1;
+    for (let k = 0; k < 12; k++) { const mid = (lo + hi) / 2; const hgt = pose(mid); if ((hgt > want) === (dir > 0)) lo = mid; else hi = mid; }
+    return heightOf(F.worldToLocal(hand.thumbTip(tmpW)), 'space');
   }
-  return { group: F, head, hands: hands.map(h => h.hand), update };
+  function armIK(i, W) {
+    const up = sk.bones['upper' + side(i)], fo = sk.bones['fore' + side(i)], cl = sk.bones['clav' + side(i)];
+    const S = F.worldToLocal(up.getWorldPosition(V(0, 0, 0)));
+    const L1 = SH[i].distanceTo(EL[i]), L2 = EL[i].distanceTo(W0[i]);
+    const d = Math.min(L1 + L2 - 1e-3, Math.max(0.5, S.distanceTo(W))); const dir = W.clone().sub(S).normalize();
+    const a = (L1 * L1 - L2 * L2 + d * d) / (2 * d), hh = Math.sqrt(Math.max(0, L1 * L1 - a * a));
+    const pole = EL[i].clone().sub(SH[i]); pole.addScaledVector(dir, -pole.dot(dir)).normalize();
+    const E2 = S.clone().addScaledVector(dir, a).addScaledVector(pole, hh);
+    const qU = new THREE.Quaternion().setFromUnitVectors(EL[i].clone().sub(SH[i]).normalize(), E2.clone().sub(S).normalize());
+    const parentQ = cl.getWorldQuaternion(new THREE.Quaternion()); up.quaternion.copy(parentQ.invert().multiply(qU));
+    const qF = new THREE.Quaternion().setFromUnitVectors(W0[i].clone().sub(EL[i]).normalize(), W.clone().sub(E2).normalize());
+    fo.quaternion.copy(qU.clone().invert().multiply(qF));
+  }
+
+  function update(t, dt) {
+    dt = Math.min(dt, 0.05);
+    typist.ensure(t); typist.prune(t);
+    const think = typist.thinking(t);
+    const now = new Set();
+    for (let h = 0; h < 2; h++) {
+      const hand = hands[h];
+      // 1) fingertip targets from the key events
+      const over = V(0, 0, 0); const acc = V(0, 0, 0); let n = 0, overLen = 0;
+      const targets = [];
+      for (let f = 0; f < 4; f++) {
+        const { prev, next } = typist.state(h, f, t);
+        let ev = null, hgt = 0;
+        if (prev && t < prev.tUp) { ev = prev; hgt = -TRAVEL * 1.05; }                         // holding the key down
+        else if (next && next.tDown - t < 0.045) { ev = next; hgt = -TRAVEL * 1.05; }            // striking
+        else if (next && next.tDown - t < 0.24) { ev = next; hgt = 0.4; }                        // travelling to the next key, above it
+        else if (prev && t - prev.tUp < 0.07) { ev = prev; hgt = 0.3; }                          // lifting off
+        let tg;
+        if (ev) { tg = keyPos(ev.key).clone().add(V(ev.dx, 0, ev.dz)).addScaledVector(KN, hgt); const off = tg.clone().sub(homeRest[h][f]); off.addScaledVector(KN, -off.dot(KN)); const L = off.length(); if (L > REACH[f] && L - REACH[f] > overLen) { overLen = L - REACH[f]; over.copy(off).multiplyScalar((L - REACH[f]) / L); } acc.add(off); n++; }
+        else tg = homeRest[h][f].clone().addScaledVector(KN, think * 0.55 + Math.sin(t * 1.3 + f + h * 2) * 0.02);
+        targets.push({ tg, ev });
+      }
+      // 2) the hand follows its fingers a little (the right hand more than the left), and lifts while thinking
+      const st = over.add(acc.multiplyScalar(n ? GAIN[h] / n : 0)).addScaledVector(KN, think * 0.35);
+      const sh = shifts[h].step(st, 15, dt);
+      hand.root.position.copy(W0[h]).add(sh).add(V(0, Math.sin(t * 1.5 + h) * 0.02, 0));
+      hand.root.quaternion.copy(hand.Q).premultiply(tmpQ.setFromAxisAngle(V(0, 1, 0), -sh.x * 0.035));
+      hand.setCup(0.6 + think * 0.4);
+      hand.root.updateMatrixWorld(true);
+      // 3) fingertips move on springs; keys go down only as far as the fingertip pushes them
+      for (let f = 0; f < 4; f++) {
+        const { tg, ev } = targets[f];
+        const p = tips[h][f].step(tg, ev ? 55 : 28, dt);
+        const hk = heightOf(p, ev ? ev.key : null); if (hk < -TRAVEL) p.addScaledVector(KN, -TRAVEL - hk);
+        if (ev && hk < 0) { now.add(ev.key); board.setDepth(ev.key, -hk / TRAVEL); }
+        // finger IK in the hand's own frame
+        tmpW.copy(p); F.localToWorld(tmpW); hand.rig.worldToLocal(tmpW);
+        tmpW.sub(FINGERS[f].mcp).applyAxisAngle(V(0, 1, 0), -FINGERS[f].yaw);
+        solveFinger(f, tmpW, sol); hand.setFinger(f, sol.yaw, sol.phi, sol.th);
+      }
+      // 4) thumb: hovers over the space bar, strikes it with the side of its tip
+      const { prev, next } = typist.state(h, 4, t);
+      let want = (h === 1 ? 0.35 : 0.75) + think * 0.4, ev = null;
+      if (prev && t < prev.tUp) { want = -TRAVEL * 1.05; ev = prev; } else if (next && next.tDown - t < 0.05) { want = -TRAVEL * 1.05; ev = next; } else if (next && next.tDown - t < 0.2) want = 0.3;
+      const w = 50, a = w * w * (want - thumbH[h]) - 2 * w * thumbV[h]; thumbV[h] += a * dt; thumbH[h] += thumbV[h] * dt;
+      const got = solveThumb(hand, h, Math.max(-TRAVEL, thumbH[h]));
+      if (ev && got < 0) { now.add('space'); board.setDepth('space', -got / TRAVEL); }
+    }
+    for (const k of pressed) if (!now.has(k)) board.setDepth(k, 0);
+    pressed.clear(); now.forEach(k => pressed.add(k)); board.flush();
+
+    // body: breathing, a small lean toward the busier hand, arms reach the wrists
+    const br = Math.sin(t * Math.PI * 2 / 4.2);
+    sk.bones.chest.position.set(0, 8 + br * 0.07, -1.0); sk.bones.chest.rotation.x = -br * 0.006;
+    sk.bones.spine.rotation.z = -shifts[1].p.x * 0.006 - shifts[0].p.x * 0.004; sk.bones.spine.rotation.x = think * 0.02;
+    F.updateMatrixWorld(true);
+    for (let i = 0; i < 2; i++) armIK(i, hands[i].root.position);
+
+    // head and eyes: mostly on the monitor; glances at the keyboard after a slip, away while thinking
+    const gz = typist.glance(t); const gt = gz === 'kbd' ? gazeKbd : gz === 'side' ? gazeSide : gazeMon;
+    if (gz !== lastGaze) { lastGaze = gz; if (Math.random() < 0.7) nextBlink = Math.min(nextBlink, t + 0.02); }
+    const hw = F.localToWorld(HP.clone()); const dv = gt.clone().sub(hw);
+    const yaw = Math.atan2(-dv.x, -dv.z), pitch = Math.atan2(dv.y, Math.hypot(dv.x, dv.z));
+    const k1 = 1 - Math.exp(-dt * 7), k2 = 1 - Math.exp(-dt * 30);
+    headYaw += (yaw * 0.75 - headYaw) * k1; headPitch += (pitch * 0.7 + 0.05 - headPitch) * k1;
+    eyeYaw += (yaw - headYaw - eyeYaw) * k2; eyePitch += (pitch - headPitch - eyePitch) * k2;
+    head.rotation.set(headPitch + Math.sin(t * 0.6) * 0.008, headYaw + Math.sin(t * 0.21) * 0.02, Math.sin(t * 0.33) * 0.01, 'YXZ');
+    sk.bones.neck.rotation.set(headPitch * 0.25, headYaw * 0.2, 0, 'YXZ');
+    eyes.forEach(e => e.e.rotation.set(-Math.max(-0.35, Math.min(0.35, eyePitch)), Math.max(-0.5, Math.min(0.5, eyeYaw)), 0, 'YXZ'));
+    if (t > nextBlink && blinkT < 0) { blinkT = 0; nextBlink = t + 2 + Math.random() * 4; }
+    let close = 0; if (blinkT >= 0) { blinkT += dt; close = blinkT < 0.07 ? blinkT / 0.07 : Math.max(0, 1 - (blinkT - 0.07) / 0.12); if (blinkT > 0.19) blinkT = -1; }
+    const look = Math.max(0, -eyePitch) * 0.6; // lids follow the eyes down
+    eyes.forEach(e => { e.upper.rotation.set(0.3 - look - close * 0.78, 0, 0); e.lower.rotation.set(Math.PI - 0.38 - close * 0.1, 0, 0); });
+  }
+  const tmpQ = new THREE.Quaternion();
+  update(0.0, 0.016);
+  return { update, head, hands, debug: { W0, hands, homeRest, solveThumb, heightOf, F, keyPos } };
+  }
+  return { group: F, ready, update: (t, dt) => { if (api) api.update(t, dt); }, get debug() { return api && api.debug; } };
 }
