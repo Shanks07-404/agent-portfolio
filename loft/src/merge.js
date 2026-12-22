@@ -9,7 +9,7 @@ export function dedupeMaterials(root) {
   const seen = new Map(); const keyOf = (m) => {
     const t = (x) => (x ? x.uuid : '');
     const c = (x) => (x && x.getHexString ? x.getHexString() : '');
-    return [m.type, c(m.color), c(m.emissive), m.emissiveIntensity, m.roughness, m.metalness, t(m.map), t(m.normalMap), t(m.roughnessMap), t(m.bumpMap), t(m.emissiveMap), t(m.alphaMap), m.side, m.transparent, m.opacity, m.alphaTest, m.clearcoat, m.toneMapped, m.envMapIntensity, m.vertexColors].join('|');
+    return [m.type, c(m.color), c(m.emissive), m.emissiveIntensity, m.roughness, m.metalness, t(m.map), t(m.normalMap), t(m.roughnessMap), t(m.bumpMap), t(m.emissiveMap), t(m.alphaMap), m.side, m.transparent, m.opacity, m.alphaTest, m.clearcoat, m.toneMapped, m.envMapIntensity, m.vertexColors, m.customProgramCacheKey()].join('|');
   };
   let n = 0;
   root.traverse(o => { if (!o.isMesh || Array.isArray(o.material) || o.material.isShaderMaterial) return; const k = keyOf(o.material); const s = seen.get(k); if (s && s !== o.material) { o.material = s; n++; } else if (!s) seen.set(k, o.material); });

@@ -314,7 +314,7 @@ Object.values(shelf.books).forEach(b => b.group.userData.book = b.data.name);
 shelf.medals.forEach(m => m.pivot.userData.medal = m.name); shelf.trophy.userData.medal = 'Trophy';
 const KEYROOTS = { 'Posters': [front.posters], 'Door': [front.door], 'Monitors': [desk.monitors.group, desk.keyboard], 'Shelving': [shelf.group], 'Research Zone': [misc.research.zone, misc.research.drone], 'ID Lanyard': [lanyard.group], 'Telescope': [misc.telescope] };
 Object.entries(KEYROOTS).forEach(([k, l]) => l.forEach(o => o.userData.key = k));
-const skip = new Set([lanyard.group, desk.cat.body, ...desk.figure.arms.map(a => a.sh), desk.figure.head, ...misc.research.rotors, ...Object.values(shelf.books).map(b => b.hinge), ...misc.pendants.map(p => p.fil)]);
+const skip = new Set([lanyard.group, desk.cat.body, desk.figure.group, ...misc.research.rotors, ...Object.values(shelf.books).map(b => b.hinge), ...misc.pendants.map(p => p.fil)]);
 const deduped = dedupeMaterials(scene);
 const mergeInfo = mergeStatic(scene, skip); mergeInfo.deduped = deduped;
 if (Q.has('debug')) console.log('merged', mergeInfo);
@@ -600,8 +600,7 @@ function tick(now) {
   if (t > 3.5) {
     const D = misc.research.drone; D.position.set(266, 78.68 + Math.sin(t * 1.6) * 3, -20); D.rotation.set(Math.sin(t * 0.9) * 0.03, Math.sin(t * 0.4) * 0.26, Math.cos(t * 1.1) * 0.03);
     misc.research.rotors.forEach((r, i) => r.rotation.y += (i % 2 ? 1 : -1) * 1.1);
-    desk.figure.arms.forEach(a => { a.elbow.rotation.x = (35 + Math.sin(t * 9 + (a.sd > 0 ? 1.7 : 0)) * 2.5) * D2R; a.hand.rotation.x = -Math.max(0, Math.sin(t * 13 + a.sd)) * 0.14; });
-    desk.figure.head.rotation.set(Math.sin(t * 0.5) * 0.04, Math.sin(t * 0.23) * 0.08, 0);
+    desk.figure.update(t, dt);
     desk.cat.body.scale.set(1 + Math.sin(t * 1.6) * 0.012, 1 + Math.sin(t * 1.6) * 0.03, 1 + Math.sin(t * 1.6) * 0.012);
   }
   if (introDone) {
