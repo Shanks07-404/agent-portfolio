@@ -88,7 +88,7 @@ export function intent(raw: string): Intent {
     return { action: "report", reply: "" };
   if (has(t, "cv", "resume", "résumé")) return { action: "cv", reply: "Sending his CV now." };
   if (has(t, "forget", "reset", "privacy", "delete")) return { action: "forget", reply: "Done. I've forgotten everything about you." };
-  if (has(t, "home", "back", "close")) return { href: "/", reply: "Closing the panel." };
+  if (has(t, "home", "back", "close")) return { href: "/ask", reply: "Closing the panel." };
   if (has(t, "who are you", "what are you", "vt-3", "vt3")) return { reply: "I'm VT-3, Vrushank's personal agent. I learn who you are and show you the parts of his work that matter to you. Everything I learn stays in your browser." };
   if (has(t, "help", "what can")) return { reply: "I can open projects, experience, skills, research or contact, send his CV, or tune things if you tell me you're a recruiter, engineer or researcher." };
   if (has(t, "hello", "hi", "hey")) return { reply: "Hello. Tell me who you are, or ask for his projects." };

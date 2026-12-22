@@ -1,0 +1,27 @@
+
+  html, body { margin: 0; height: 100%; font: 400 15px/1.5 "Instrument Sans", system-ui, sans-serif; color: #EDE6D8; }
+  .me { position: fixed; top: 26px; left: 30px; opacity: 0; transform: translateY(6px); transition: opacity 1.2s, transform 1.2s; pointer-events: none; }
+  .me.on { opacity: 1; transform: none; }
+  .me b { display: block; font: 400 32px/1.05 "STIX Two Text", Georgia, serif; letter-spacing: -0.01em; text-shadow: 0 2px 18px rgba(0,0,0,.6); }
+  .me span { font-size: 14.5px; color: #C9C1B1; }
+  .hint { position: fixed; left: 50%; bottom: 26px; transform: translateX(-50%); font: italic 16px "STIX Two Text", serif; color: #CFC7B6; opacity: 0; transition: opacity 1.2s; pointer-events: none; white-space: nowrap; }
+  .hint.on { opacity: .9; }
+  .skip { position: fixed; right: 24px; bottom: 22px; font: 500 14px "Instrument Sans", sans-serif; background: none; border: 0; color: #EDE6D8; text-decoration: underline; cursor: pointer; transition: opacity .4s; }
+  .skip.off { opacity: 0; pointer-events: none; }
+  .tag2 { position: fixed; left: 50%; top: 86px; transform: translateX(-50%); background: #C23B2E; color: #fff; border-radius: 999px; padding: 6px 15px; font: 500 14px "Instrument Sans", sans-serif; opacity: 0; transition: opacity .2s; pointer-events: none; white-space: nowrap; }
+  .tag2.on { opacity: 1; }
+  .card { position: fixed; right: 26px; top: 50%; transform: translate(26px, -50%); width: min(380px, calc(100vw - 32px)); max-height: 82vh; overflow: auto; box-sizing: border-box; background: #F4EEDF; color: #1E2B4A; border-radius: 4px; padding: 24px 24px 20px; box-shadow: 0 30px 80px rgba(0,0,0,.5); opacity: 0; pointer-events: none; transition: opacity .45s, transform .45s;
+    background-image: linear-gradient(rgba(120,98,52,.12) 1px, transparent 1px), linear-gradient(90deg, rgba(120,98,52,.12) 1px, transparent 1px); background-size: 22px 22px; }
+  .card.on { opacity: 1; transform: translate(0, -50%); pointer-events: auto; }
+  .card .k { font: italic 15px "STIX Two Text", serif; color: #C23B2E; margin: 0 0 4px; }
+  .card h2 { font: 400 30px/1.1 "STIX Two Text", serif; margin: 0 0 10px; }
+  .card p, .card li { color: #4A5370; margin: 0 0 10px; }
+  .card ul { padding-left: 18px; margin: 0 0 14px; }
+  .card .tools { font-size: 13.5px; color: #6A7088; }
+  .card .row { display: flex; gap: 10px; flex-wrap: wrap; }
+  .card a, .card button { display: inline-flex; align-items: center; height: 42px; padding: 0 18px; border-radius: 999px; font: 500 14.5px "Instrument Sans", sans-serif; text-decoration: none; cursor: pointer; border: 1.5px solid #1E2B4A; }
+  .card a { background: #1E2B4A; color: #F4EEDF; } .card button { background: transparent; color: #1E2B4A; }
+  .card a:focus-visible, .card button:focus-visible { outline: 2px solid #C23B2E; outline-offset: 2px; }
+  .motion { position: fixed; left: 50%; bottom: 70px; transform: translateX(-50%); display: none; font: 500 14px "Instrument Sans", sans-serif; height: 40px; padding: 0 18px; border-radius: 999px; border: 1.5px solid #EDE6D8; background: rgba(7,8,11,.55); color: #EDE6D8; cursor: pointer; }
+  .motion.on { display: inline-flex; align-items: center; }
+  @media (max-width: 700px) { .me b { font-size: 24px; } .hint { white-space: normal; width: 86vw; text-align: center; } .card { top: auto; bottom: 16px; right: 16px; max-height: 52vh; transform: translateY(26px); } .card.on { transform: none; } }

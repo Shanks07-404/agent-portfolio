@@ -1,0 +1,56 @@
+# Night loft scene digest — extracted 8 Dec 2026 from the published Spline page via spline.getGeometry (world space).
+# Format: name|geometry (B box, S sphere, C cylinder, K cone, T text)|centre x,y,z|size x,y,z|rotation XYZ deg (if any)
+# Units: Spline units (50 = 1 m). Omitted (generated procedurally): city windows/lights, stars, keyboard keys, rack LEDs, code bars, HL frames.
+Figure Shoulders|S|85,52,-113|25,11,15
+Skirting Left|B|-224.5,4,46|3,8,436
+Skirting Back|B|-93.5,4,-174.5|267,8,3
+Ceiling Beam 0..3|B|32.5,394,-125/-25/75/175|520,11,13
+Window Mullion H0..5|B|152.5,20/92/164/236/308/380,-176|221,3.5,5
+Window Mullion V0..4|B|40/96.3/152.5/208.8/265,200,-176|3.5,363,6
+Ceiling|B|32.5,401,44|520,2,440
+Right Wall|B|292,200,44|2,400,440
+Left Wall|B|-227,200,44|2,400,440
+Back Wall Header|B|152.5,390,-177|225,20,2
+Back Wall Sill|B|152.5,10,-177|225,20,2
+Back Wall Right|B|278.5,200,-177|27,400,2
+Back Wall Left|B|-93.5,200,-177|267,400,2
+Floor|B|32.5,-1,44|520,2,440
+Big Plant Leaf 0..15|K|around 231..271,33..55,-172..-135|12,34..74,14|tilted
+Big Plant Pot|C|250,10,-150|20,20,20
+Moving Box 0|B|-145,10,115|30,20,23
+Moving Box 1|B|-140,27.5,113|22,15,18
+Moving Box 2|B|-110,6.5,125|20,13,20
+Cat Head|S|58,5.5,51|7.5,7,7.5 ; Cat Body|S|50,5.3,47|22,8.8,16 ; ears at 56.2/59.8,9.5,51
+Figure (hoodie, seated at desk facing -z): Torso C 85,40,-114 18x28 ; Head S 85,61,-117 12x13 ; Hood S 85,62.5,-114 ; Shoulders S 85,52,-113 25x11x15 ; Arms B 75/95,47,-124 4.5x4.5x20 rot(20,±8,0) ; Thighs B 80/90,28,-121 5.5x5x19 ; Shins B 80/90,14,-129 5x22x5 ; Shoes B 80/90,1.3,-131 5.5x2.5x9
+Hermes Poster|B|290.6,110,85|26,37,0.6|0,-90,0
+Pinboard Frame|B|290.9,120,-30|88,56,0.8|0,-90,0 ; Pinboard|B|290.2,120,-30|85,53,1
+Bench Power Supply|B|278,48.8,5|11,7,8
+IoT Board 0..3|B|266,45.7,-62/-45/-28/-11|9,0.8,13 ; IoT Chip|B|264,47.6,(board z-3)|3,3,3 ; IoT LED|S|269,46.8,(board z+5)|1.4
+Workbench Legs|B|259/287,21.5,-75/15|2,43,2 ; Shelf|B|273,15,-30|30,1.5,92 ; Top|B|273,44,-30|33,2.5,95
+Drone (group 266,78.68,-20): Body B 9x2.5x9 ; arms 11x1x1.2 diagonal ; rotors C dia 9 at (258.3/273.7, 80.4, -12.5/-27.5) ; LED front
+Lights: Rack Glow P -12,50,-128 ; Mezz Lamp P -210,220,-150 ; Neon Glow P 5,190,-150 ; Screen Glow P 92,62,-138 ; Desk Lamp P 62,60,-150 ; Pendants P 100,161,-100 / 30,161,30 / 272,116,-30 ; Moonlight Dir 350,420,-650
+Mezz Lamp Bulb S -210,224,-160 ; Shade K -210,228,-160 16.9x11 ; Pole C -210,187.5,-160 h75
+Neon VT-3|T|1.7,194.5,-174.5|57x22.6
+Pendant 0..2: bulb y-5 of shade ; shade K 16x9 at (100,170,-100) (30,170,30) (272,125,-30) ; cords to ceiling
+Chair: Seat B 85,23.5,-113 26x3.5x25 ; Back B 85,38,-100 25x20x4 rot6 ; Stem C 85,12,-113 ; 5 legs star r~7 at y2
+ID Lanyard group 54,53.22,-157: Card B 4.5x6.5x0.3 centre (53.8,47.2,-157.4) ; Clip 1.8x1.3x0.7 at y51.1 ; two ribbons 1.1x12.6 at y57.6
+Desk lamp: Base C 41,38,-159 d9 ; Lower arm B 45,49.5,-159 len24 rotz-20 ; Upper arm B 54,63.5,-159 len18 rotz57 ; Shade K 62.5,62.5,-159 d12.4 rotz43
+Mug C 56,40,-141 d4.6 h5 ; Mouse B 107,38.2,-137 3.5x1.4x5.5 ; Keyboard B 85,38,-138 27x1x9
+Monitor Main B 85,59.5,-161 56x22x2 (screen face z -159.8) ; stand 85,43.5,-163 ; foot 15x1x9 at y38
+Monitor Vertical B 128,61.5,-157 19x32x2 ; stand 128,41.5,-159
+Screen Lines 0..6 (code text) x 61..96, y 52..68, z -159.4
+Desk Top B 95,36.3,-148 130x2.5x36 ; Desk Return B 143,36.3,-101.5 36x2.5x56 ; Drawers B 47,13.5,-150 30x27x30 ; legs h35
+Server Rack B -12.5,47.5,-156 31x95x31
+Shelving: uprights x -220/-160/-100/-40 (2.5x140x21, centre y70, z-162) ; planks y 5/36/67/98/129 (183x2x20, z -162.5)
+ Filler books on planks 0,1,3 (and plank 2 at x>-60 and x<-165) ; storage boxes, shelf plants, gadgets with LED, moon model (-116.5,76) on plank 2
+ Medals (plank 2): discs d7 at x -141.5 (Hermes) / -132.5 (ThinkAI26), y79, z-171, ribbons up to y93 ; Trophy cup K at -152.5,79 ; base y69.5
+ 9 project books on plank 3: x -213,-205,-197,-189,-181 | -93,-85,-77,-69 ; 6.5 wide, 25 tall, 17 deep ; centre y111.5 ; spine face z -154
+Mezz Crate B -130,160,-160 25x20x25
+Telescope (on mezzanine): tube centre -70,203,-104 dia7 len46 rot(-57,0,-69) ; tripod legs from mount (-75,198.5,-100) to floor y~149 ; dew shield toward +x/-z ; eyepiece at -94.2,197.8,-96.1
+Beanbag S -165,165,-120 55x28.5x50.6
+Stairs: steps x-200 (w50) from (y9,z85) to (y149,z-55), step 10 rise/10 run ; stringers x -224/-176 ; handrail x-176 ; balusters
+Mezzanine: deck -127.5,146,-117.5 195x8x115 (x -225..-30, z -175..-60, top y150) ; frame under ; posts at (-33,-172) (-33,-63) ; rails: side x-30.5 z-173..-60 ; front z-60.5 x -175..-33 ; top rail y198.5
+Moon S 270,245,-600 d40
+City Towers 0..25: x -110..433, z -330..-570, heights 73..299, centres y -3..110 (city below floor level)
+Rug B 20,0.4,30 160x0.8x110
+Play Camera 175,105,250 rot(-3,27,0)

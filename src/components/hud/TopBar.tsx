@@ -5,7 +5,7 @@ import { PlainToggle } from "./PlainToggle";
 export function TopBar({ resume }: { resume: string }) {
   return (
     <header className="relative z-20 flex h-12 shrink-0 items-center gap-4 border-b border-holo-line px-4 lg:px-6">
-      <Link href="/" className="hud flex items-baseline gap-3">
+      <Link href="/ask" className="hud flex items-baseline gap-3">
         <span className="glow text-lg font-semibold tracking-[0.2em] text-holo">VT-3</span>
         <span className="hud-label hidden sm:inline">Personal agent of Vrushank Tipnis</span>
       </Link>

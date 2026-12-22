@@ -12,7 +12,7 @@ export function Panel({ code, title, agent, children }: { code: string; title: s
     <article data-panel className="panel-in relative z-10 mx-auto w-full max-w-6xl">
       <header className="pb-6 pt-2 md:pt-6">
         <nav aria-label="Modules" className="flex flex-wrap items-center gap-x-1 gap-y-2">
-          <Link href="/" className="hud mr-3 text-[0.8rem] uppercase tracking-[0.16em] text-holo hover:text-amber" aria-label="Back to VT-3">
+          <Link href="/ask" className="hud mr-3 text-[0.8rem] uppercase tracking-[0.16em] text-holo hover:text-amber" aria-label="Back to VT-3">
             ‹ VT-3
           </Link>
           {MODULES.map((m) => {
