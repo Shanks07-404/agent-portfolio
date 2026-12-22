@@ -138,7 +138,7 @@ function buildResearch(scene, M) {
   for (let i = 0; i < 3; i++) { rbox(14, 9, 18, 0.5, std(0x2f3a48, { roughness: 0.6 }), { p: [270, 20.5, -60 + i * 22], parent: Z }); for (let k = 0; k < 3; k++) box(13, 2.4, 0.4, std(0xd9b56a, { roughness: 0.5 }), { p: [263, 17.5 + k * 3, -60 + i * 22], r: [0, 90, 0], parent: Z }); }
   // magnetic LED work-light bar on the wall above the bench
   box(1.6, 1.6, 80, M.alu, { p: [290, 88, -30], parent: Z });
-  const bar = box(0.3, 0.9, 78, new THREE.MeshStandardMaterial({ color: 0x000000, emissive: 0xfff1de, emissiveIntensity: 2.5, toneMapped: false }), { p: [289.1, 87.6, -30], parent: Z, cast: false, name: 'Bench LED' });
+  const bar = box(0.3, 0.9, 78, new THREE.MeshStandardMaterial({ color: 0x000000, emissive: 0xfff1de, emissiveIntensity: 1.6, toneMapped: false }), { p: [289.1, 87.6, -30], parent: Z, cast: false, name: 'Bench LED' });
   const benchArea = new THREE.RectAreaLight(0xfff0dc, 0, 78, 1.5); benchArea.position.set(288.8, 87.4, -30); benchArea.lookAt(250, 44, -30); Z.add(benchArea);
   // ESD mat
   rbox(26, 0.3, 66, 0.3, std(0x2c5a6a, { roughness: 0.9 }), { p: [270, 45.4, -36], parent: Z, cast: false });
