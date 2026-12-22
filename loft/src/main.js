@@ -20,12 +20,40 @@ import { buildFrontWall } from './frontwall.js';
 import { computeEnv, PHASES, phaseName } from './daylight.js';
 import { Lanyard } from './lanyard.js';
 import { mergeStatic, dedupeMaterials } from './merge.js';
+import { classify } from '../../src/lib/analytics/sources.ts';
 import { PAGES, ALIAS, BOOKS as BOOK_HTML, MEDALS as MEDAL_HTML } from './content.js';
 
 const Q = new URLSearchParams(location.search);
+
+// One anonymous visit for the /admin dashboard, same rules and event as the rest of the site:
+// skipped under Do Not Track / GPC and for automated browsers, counted once per tab session.
+function countVisit() {
+  try {
+    if (Q.has('pose') || !/^\/(loft\/?(index\.html)?)?$/.test(location.pathname)) return;
+    const n = navigator;
+    if (n.doNotTrack === '1' || n.globalPrivacyControl) return;
+    if (n.webdriver && localStorage.getItem('vt3_analytics_test') !== '1') return;
+    const seen = JSON.parse(sessionStorage.getItem('vt3_sent') || '[]');
+    if (seen.includes('visit')) return;
+    sessionStorage.setItem('vt3_sent', JSON.stringify([...seen, 'visit']));
+    const where = classify({ tag: Q.get('src') ?? Q.get('ref') ?? Q.get('utm_source'), referrer: document.referrer, selfHost: location.hostname.replace(/^www\./, ''), path: location.pathname });
+    const body = JSON.stringify({ t: 'visit', ...where, dev: matchMedia('(pointer: coarse)').matches ? 'touch' : 'desktop' });
+    if (!(navigator.sendBeacon && navigator.sendBeacon('/api/t', new Blob([body], { type: 'text/plain' })))) fetch('/api/t', { method: 'POST', body, keepalive: true }).catch(() => {});
+  } catch (e) { /* counting must never break the page */ }
+}
 const LOW = Q.has('low') || matchMedia('(pointer: coarse)').matches;
 const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const STILL = Q.get('pose'); // ?pose=landing|ID Lanyard|... renders a still for checks
+
+// ---------- no WebGL: point to the plain site instead of a stuck loader ----------
+const glOK = (() => { try { const c = document.createElement('canvas'); return !!(c.getContext('webgl2') || c.getContext('webgl')); } catch (e) { return false; } })();
+if (!glOK) {
+  const p = document.createElement('p'); p.className = 'nogl';
+  p.innerHTML = 'This browser can\'t show the 3D loft. <a href="/ask">Open the plain site</a>.';
+  document.body.appendChild(p); document.getElementById('loader')?.classList.add('off');
+  throw new Error('WebGL unavailable');
+}
+countVisit();
 
 // ---------- renderer ----------
 const canvas = document.getElementById('gl');

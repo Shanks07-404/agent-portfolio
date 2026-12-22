@@ -4,12 +4,23 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Vrushank Tipnis — night loft</title>
+<meta name="description" content="Vrushank Tipnis, ML and agentic AI engineer. Walk around a 3D loft: projects on the shelf, research on the bench, an ID card on the lamp, and VT-3, an agent that answers questions about his work.">
+<link rel="canonical" href="https://agent-portfolio-jet.vercel.app/">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://agent-portfolio-jet.vercel.app/">
+<meta property="og:title" content="Vrushank Tipnis — ML and agentic AI engineer">
+<meta property="og:description" content="A 3D loft you can walk around: projects, research, hackathon wins, and VT-3, an agent that answers questions about his work.">
+<meta property="og:image" content="https://agent-portfolio-jet.vercel.app/opengraph-image">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://agent-portfolio-jet.vercel.app/opengraph-image">
 <meta name="claude:search" content="An interactive 3D portfolio landing page: a dark loft at night with a desk, monitors, a bookshelf, a workbench and a telescope by a big factory window. Hover an object to outline it and click to glide the camera in and open its page; books slide out and open, medals swing and the ID card hangs on a physics lanyard you can drag.">
 <style>
 
   html, body { margin: 0; height: 100%; font: 400 15px/1.5 "Instrument Sans", system-ui, sans-serif; color: #EDE6D8; }
   .me { position: fixed; top: 26px; left: 30px; opacity: 0; transform: translateY(6px); transition: opacity 1.2s, transform 1.2s; pointer-events: none; }
   .me.on { opacity: 1; transform: none; }
+  .nojs, .nogl { position: fixed; inset: 0; display: grid; place-content: center; margin: 0; padding: 24px; text-align: center; font: 400 17px/1.5 "STIX Two Text", Georgia, serif; color: #EDE6D8; background: #0d0f14; z-index: 20; }
+  .nojs a, .nogl a { color: #F4EEDF; }
   .me b { display: block; font: 400 32px/1.05 "STIX Two Text", Georgia, serif; letter-spacing: -0.01em; text-shadow: 0 2px 18px rgba(0,0,0,.6); }
   .me span { font-size: 14.5px; color: #C9C1B1; }
   .hint { position: fixed; left: 50%; bottom: 26px; transform: translateX(-50%); font: italic 16px "STIX Two Text", serif; color: #CFC7B6; opacity: 0; transition: opacity 1.2s; pointer-events: none; white-space: nowrap; }
@@ -71,6 +82,7 @@
 <body>
   <canvas id="gl" aria-label="A 3D loft at night. Objects in the room open pages: the monitors, the shelf, the workbench, the ID card and the telescope."></canvas>
   <div class="loader" id="loader"><div>Switching the lights on<i></i></div></div>
+  <noscript><p class="nojs">The loft needs JavaScript. <a href="/ask">Open the plain site</a>.</p></noscript>
   <div class="me" id="me"><b>Vrushank Tipnis</b><span>ML and agentic AI engineer</span></div>
   <p class="hint" id="hint">Move your mouse to look around the loft.</p>
   <button class="skip" id="skip">Skip intro</button>

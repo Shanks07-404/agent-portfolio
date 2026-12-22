@@ -13,6 +13,19 @@ test("the site root serves the 3D loft", async ({ request }) => {
   expect(await res.text()).toContain("night loft");
   const app = await request.get("/loft/app.js");
   expect(app.status()).toBe(200);
+  const html = await res.text();
+  expect(html).toContain('property="og:image"');
+  expect(html).toContain('href="/ask"');
+});
+
+test("the loft loads without CSP violations or script errors", async ({ page }) => {
+  test.setTimeout(90_000);
+  const problems: string[] = [];
+  page.on("console", (m) => m.type() === "error" && problems.push(m.text()));
+  page.on("pageerror", (e) => problems.push(e.message));
+  await page.goto("/", { waitUntil: "load" });
+  await page.waitForTimeout(4000);
+  expect(problems.filter((p) => !p.includes("WebGL unavailable"))).toEqual([]);
 });
 
 async function inViewport(page: Page, loc: Locator) {
@@ -505,7 +518,7 @@ test.describe("job-description fit check", () => {
 
 test.describe("link previews", () => {
   test("every page has its own preview image and description", async ({ page, request }) => {
-    for (const p of ["/", "/projects", "/experience", "/skills", "/research", "/contact"]) {
+    for (const p of ["/ask", "/projects", "/experience", "/skills", "/research", "/contact"]) {
       await page.goto(p);
       const img = await page.locator('meta[property="og:image"]').getAttribute("content");
       const desc = await page.locator('meta[property="og:description"]').getAttribute("content");
@@ -577,7 +590,7 @@ test.describe("tailored company links", () => {
 
 test.describe("LinkedIn visitors", () => {
   test("greets LinkedIn traffic and routes a known company to its briefing", async ({ page }) => {
-    await page.goto("/", { referer: "https://www.linkedin.com/feed/" });
+    await page.goto("/ask", { referer: "https://www.linkedin.com/feed/" });
     await skipBoot(page);
     await expect(page.locator('[data-msg="vt3"]').last()).toContainText("visitor from LinkedIn", { timeout: 10000 });
     await command(page, "I'm from Demo Co");
@@ -712,7 +725,7 @@ test.describe("security", () => {
     const problems: string[] = [];
     page.on("console", (m) => m.type() === "error" && problems.push(m.text()));
     page.on("pageerror", (e) => problems.push(e.message));
-    for (const p of ["/", "/projects", "/experience", "/skills", "/research", "/contact", "/admin"]) {
+    for (const p of ["/ask", "/projects", "/experience", "/skills", "/research", "/contact", "/admin"]) {
       await page.goto(p);
       await page.waitForLoadState("networkidle");
     }
