@@ -41,7 +41,10 @@ function countVisit() {
     if (!(navigator.sendBeacon && navigator.sendBeacon('/api/t', new Blob([body], { type: 'text/plain' })))) fetch('/api/t', { method: 'POST', body, keepalive: true }).catch(() => {});
   } catch (e) { /* counting must never break the page */ }
 }
-const LOW = Q.has('low') || matchMedia('(pointer: coarse)').matches;
+// Quality tiers: phones (small touch screens) get the light setting; tablets and computers render sharp.
+const PHONE = matchMedia('(pointer: coarse)').matches && Math.min(screen.width, screen.height) < 700;
+const LOW = Q.has('low') || PHONE;
+const TABLET = !LOW && matchMedia('(pointer: coarse)').matches;
 const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const STILL = Q.get('pose'); // ?pose=landing|ID Lanyard|... renders a still for checks
 
@@ -58,7 +61,7 @@ countVisit();
 // ---------- renderer ----------
 const canvas = document.getElementById('gl');
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance', preserveDrawingBuffer: !!STILL });
-let PR = Math.min(devicePixelRatio, LOW ? 1 : 1.25);
+let PR = Math.min(devicePixelRatio, LOW ? 1 : 1.5);
 renderer.setPixelRatio(PR);
 renderer.setSize(innerWidth, innerHeight);
 renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.2;
@@ -179,7 +182,7 @@ function quality(now, dt) {
   else if (med < 13 && PR < Math.min(devicePixelRatio, 2)) { setPR(Math.min(devicePixelRatio, 2, PR + 0.25)); Qs.wait = now + 500; }
   else if (med > 21) {
     if (gtao && gtao.enabled) gtao.enabled = false;
-    else if (PR > 0.75) { setPR(Math.max(0.75, PR - 0.25)); if (PR <= 1) smaa.enabled = false; }
+    else if (PR > (LOW ? 0.75 : 1)) { setPR(Math.max(LOW ? 0.75 : 1, PR - 0.25)); if (PR < 1) smaa.enabled = false; }
     else { bloom.enabled = false; Qs.settled = true; }
     Qs.wait = now + 500;
   } else Qs.settled = true;
@@ -238,12 +241,10 @@ let envHour = fixedHour ?? localHour(), envAnim = null, preview = -1, lastClock 
 applyEnv(computeEnv(envHour));
 const clockEl = document.getElementById('clock');
 function updateClock() {
-  if (preview >= 0) { clockEl.innerHTML = '<b>' + PHASES[preview].name + '</b><span>preview · tap for next</span>'; return; }
-  const d = new Date(); const hh = String(d.getHours()).padStart(2, '0'), mm = String(d.getMinutes()).padStart(2, '0');
-  clockEl.innerHTML = '<b>' + (fixedHour !== null ? phaseName(fixedHour) : hh + ':' + mm + ' · ' + phaseName(envHour)) + '</b><span>your time · tap to change</span>';
+  // just the visitor's local time; the room follows it
+  const d = new Date(); clockEl.textContent = String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
 }
 function setHour(target) { const delta = ((target - envHour) % 24 + 24) % 24; envAnim = { s: performance.now(), h0: envHour, d: delta, dur: 1400 + delta * 160 }; }
-clockEl.onclick = () => { preview++; if (preview >= PHASES.length) { preview = -1; setHour(fixedHour ?? localHour()); } else setHour(PHASES[preview].hour); updateClock(); };
 updateClock();
 
 // ---------- camera choreography ----------
@@ -284,6 +285,12 @@ const camNow = { p: START.clone(), q: new THREE.Quaternion().setFromEuler(BASE.r
 const prevCam = new THREE.Vector3(), camVel = new THREE.Vector3(), camAcc = new THREE.Vector3();
 
 function glideTo(pos, quat, done, dur = 1400) { zoom.target = 0; glide = { s: performance.now(), d: dur, p0: camNow.p.clone(), q0: camNow.q.clone(), p1: pos.clone(), q1: quat.clone(), done }; }
+// per-frame smoothing tuned at 60 fps, made frame-rate independent (same feel on 120 Hz screens)
+const ease60 = (k, dt) => 1 - Math.pow(1 - k, Math.max(0, dt) * 60);
+// Per-screen framing for close-ups: phones use mcam/mtgt, tablet-shaped screens (narrower than 16:10) tcam/ttgt, when a page has them.
+const SHAPE = () => innerWidth < 700 ? 'm' : innerWidth / innerHeight < 1.6 ? 't' : '';
+const camOf = (pg) => pg[SHAPE() + 'cam'] || pg.cam;
+const tgtOf = (pg) => pg[SHAPE() + 'tgt'] || pg.tgt;
 const qFromEuler = (e) => new THREE.Quaternion().setFromEuler(e);
 
 // ---------- UI ----------
@@ -390,7 +397,7 @@ function openPage(key) {
   const pg = PAGES[key]; if (!pg || focused || glide || !introDone) return;
   focused = key; tag2.classList.remove('on'); $('guide').classList.remove('on'); hint.classList.remove('on'); outline.selectedObjects = [];
   if (key === 'ID Lanyard') lanyard.impulse(new THREE.Vector3(0, 0, 60));
-  glideTo(new THREE.Vector3(...pg.cam), qFromEuler(aim(pg.cam, pg.tgt)), () => showCard(pg.html));
+  glideTo(new THREE.Vector3(...camOf(pg)), qFromEuler(aim(camOf(pg), tgtOf(pg))), () => showCard(pg.html));
 }
 function backToLoft() {
   const leave = () => { card.classList.remove('on'); glideTo(orbitPos(orbit.th), qFromEuler(orbitEuler(orbit.th)), () => { focused = null; }); };
@@ -547,7 +554,7 @@ function tick(now) {
     if (t > 3.9) doneUI(); if (t > 4.6) introDone = true;
   }
   // camera
-  const e = ease(clamp01(t / 4.4)); px += (mx - px) * 0.05; py += (my - py) * 0.05; const k = introDone ? 1 : e;
+  const e = ease(clamp01(t / 4.4)); px += (mx - px) * ease60(0.05, dt); py += (my - py) * ease60(0.05, dt); const k = introDone ? 1 : e;
   if (glide) {
     const q = clamp01((now - glide.s) / glide.d), k2 = ease(q);
     camNow.p.lerpVectors(glide.p0, glide.p1, k2); camNow.q.slerpQuaternions(glide.q0, glide.q1, k2);
@@ -561,16 +568,16 @@ function tick(now) {
     if (gyroYaw) { orbit.th += gyroYaw; gyroYaw = 0; }
     const tp = orbitPos(orbit.th); const right = new THREE.Vector3(Math.cos(orbit.th), 0, -Math.sin(orbit.th));
     tp.addScaledVector(right, px * 14).add(new THREE.Vector3(0, -py * 6, 0));
-    camNow.p.lerp(tp, STILL ? 1 : 0.09);
+    camNow.p.lerp(tp, STILL ? 1 : ease60(0.09, dt));
     camNow.q.setFromEuler(orbitEuler(orbit.th, -3 - py * 2.5 + gyroPitch / D2R, -px * 4));
   } else {
     // focused: a gentle breathing parallax so close-ups aren't frozen
-    const pg = PAGES[focused]; const base = new THREE.Vector3(...pg.cam); const bq = qFromEuler(aim(pg.cam, pg.tgt));
-    camNow.p.lerp(base.clone().add(new THREE.Vector3(px * 2.5, -py * 1.5, 0)), 0.08);
-    tmpQ.setFromEuler(new THREE.Euler(-py * 0.8 * D2R, -px * 1.2 * D2R, 0)); camNow.q.slerp(bq.clone().multiply(tmpQ), 0.08);
+    const pg = PAGES[focused]; const base = new THREE.Vector3(...camOf(pg)); const bq = qFromEuler(aim(camOf(pg), tgtOf(pg)));
+    camNow.p.lerp(base.clone().add(new THREE.Vector3(px * 2.5, -py * 1.5, 0)), ease60(0.08, dt));
+    tmpQ.setFromEuler(new THREE.Euler(-py * 0.8 * D2R, -px * 1.2 * D2R, 0)); camNow.q.slerp(bq.clone().multiply(tmpQ), ease60(0.08, dt));
   }
   if (STILL && Q.has('cam')) { const c = Q.get('cam').split(',').map(Number), g = Q.get('tgt').split(',').map(Number); camNow.p.set(...c); camNow.q.copy(qFromEuler(aim(c, g))); }
-  else if (STILL && STILL !== 'landing' && PAGES[STILL]) { const pg = PAGES[STILL]; camNow.p.set(...pg.cam); camNow.q.copy(qFromEuler(aim(pg.cam, pg.tgt))); }
+  else if (STILL && STILL !== 'landing' && PAGES[STILL]) { const pg = PAGES[STILL]; camNow.p.set(...camOf(pg)); camNow.q.copy(qFromEuler(aim(camOf(pg), tgtOf(pg)))); }
   camera.position.copy(camNow.p); camera.quaternion.copy(camNow.q);
   zoom.amt += (zoom.target - zoom.amt) * Math.min(1, dt * 6);
   if (zoom.target < 0.01) { const f = 1 - Math.min(1, dt * 4); zoom.yaw *= f; zoom.pitch *= f; }
