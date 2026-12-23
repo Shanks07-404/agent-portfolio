@@ -3,6 +3,8 @@ import * as THREE from 'three';
 import { std, phys, emis, mesh, box, rbox, cyl, sph, lathe, tube, group, rod, extrude, instBoxes, roundedRectShape, D2R } from './util.js';
 import * as T from './tex.js';
 import { buildCat as buildTabby } from './cat.js';
+import { buildFigure } from './figure.js';
+import { buildKeyboard } from './keyboard.js';
 
 export function buildDesk(scene, M, R) {
   const g = group('Desk Zone', scene);
@@ -30,7 +32,7 @@ export function buildDesk(scene, M, R) {
   buildDeskItems(g, M, desk);
   desk.lamp = buildLamp(g, M);
   desk.chair = buildChair(g, M);
-  desk.figure = buildFigure(g, M);
+  desk.figure = buildFigure(g, M, M.LOW, desk.board);
   desk.cat = buildTabby(scene, M, M.LOW);
   desk.rack = buildRack(scene, M);
   return desk;
@@ -103,16 +105,9 @@ function buildMonitors(parent, M) {
 
 // ---------- keyboard, mouse, mug, notebook, headphones ----------
 function buildDeskItems(g, M, desk) {
-  // keyboard: aluminium case with individual keycaps
-  const kb = group('Keyboard', g, [85, 37.6, -138]);
-  rbox(27, 1.3, 9.2, 0.5, std(0x2a2c30, { metalness: 0.6, roughness: 0.38 }), { p: [0, 0.65, 0], r: [3, 0, 0], parent: kb });
-  const keys = []; const kw = 1.55, gap = 0.18;
-  const rows = [[14, 0], [14, 0.2], [13, 0.5], [12, 0.8]];
-  rows.forEach(([n, off], r) => { for (let i = 0; i < n; i++) keys.push({ p: [-12.4 + off + i * (kw + gap) + kw / 2, 1.55, -3.3 + r * (kw + gap) + 0.3], s: [kw, 0.7, kw], c: (r === 0 && i === 0) || (r === 2 && i === 12) ? 0xc23b2e : 0x3a3d43 }); });
-  keys.push({ p: [-0.6, 1.55, -3.3 + 4 * (kw + gap) + 0.3], s: [10, 0.7, kw], c: 0x3a3d43 });
-  [[-9.6, 2.6], [-7.0, 2.6], [8.0, 2.6], [10.6, 2.6]].forEach(([x, w]) => keys.push({ p: [x, 1.55, -3.3 + 4 * (kw + gap) + 0.3], s: [w, 0.7, kw], c: 0x2e3136 }));
-  const keyMat = std(0xffffff, { roughness: 0.55 });
-  instBoxes(keys, keyMat, kb, new THREE.BoxGeometry(1, 1, 1, 1, 1, 1)).rotation.x = 3 * D2R;
+  // keyboard: aluminium case with individually named keycaps that travel when pressed
+  desk.board = buildKeyboard(g, { caseMat: std(0x2a2c30, { metalness: 0.6, roughness: 0.38 }), keyMat: std(0xffffff, { roughness: 0.55 }) });
+  const kb = desk.board.group;
   desk.keyboard = kb;
   // mouse: sculpted lathe-ish body
   const mouseGeo = new THREE.SphereGeometry(1, 32, 16); mouseGeo.scale(1.75, 0.75, 2.8); mouseGeo.translate(0, 0.62, 0);
@@ -191,58 +186,6 @@ function buildChair(g, M) {
   // armrests
   [-13.5, 13.5].forEach(x => { rbox(1.6, 9, 1.6, 0.6, blk, { p: [x, 28.5, 2], parent: C }); rbox(3.2, 1.4, 11, 0.6, std(0x1c1d20, { roughness: 0.7 }), { p: [x, 33.4, 1], parent: C }); });
   return C;
-}
-
-// ---------- seated figure in a hoodie, typing ----------
-function buildFigure(g, M) {
-  const F = group('Figure', g, [85, 0, -113]);
-  const hood = std(0xffffff, { map: T.fabric([44, 46, 52], 4), roughness: 0.95 });
-  const pants = std(0xffffff, { map: T.fabric([24, 25, 28], 4), roughness: 0.95 });
-  const skin = phys(0xc08b6a, { roughness: 0.55, sheen: 0.3 });
-  const cap = (r, l, mat, p, rot, parent = F) => { const m = mesh(new THREE.CapsuleGeometry(r, l, 8, 16), mat, { p, r: rot, parent }); return m; };
-  // pelvis + torso (slightly hunched toward the screen)
-  cap(7.2, 4, pants, [0, 28, 1], [90, 0, 90]);
-  const torso = group('Torso', F, [0, 28, 1]); torso.rotation.x = -10 * D2R;
-  const tg = new THREE.LatheGeometry([[0, 0], [7.6, 0.5], [8.6, 6], [9.2, 14], [8.8, 20], [6.5, 24.5], [2.5, 26], [0, 26.2]].map(p => new THREE.Vector2(p[0], p[1])), 40); tg.scale(1.15, 1, 0.78);
-  mesh(tg, hood, { p: [0, 0, 0], parent: torso });
-  // kangaroo pocket + hem ribbing
-  rbox(11, 5, 1, 0.8, hood, { p: [0, 6.5, -6.6], parent: torso });
-  cyl(8.9, 8.9, 2.2, std(0xffffff, { map: T.fabric([38, 40, 46], 8), roughness: 1 }), { p: [0, 1, 0], s: [1.15, 1, 0.78], parent: torso });
-  // neck + head inside the hood
-  cyl(2.4, 2.8, 4, skin, { p: [0, 27.5, -1], parent: torso });
-  const head = group('Head', torso, [0, 33.5, -2]);
-  const hg = new THREE.SphereGeometry(5.6, 32, 24); hg.scale(0.92, 1.08, 1); mesh(hg, skin, { parent: head });
-  mesh(new THREE.SphereGeometry(5.85, 32, 24, 0, Math.PI * 2, 0, Math.PI * 0.55), std(0x1a1310, { roughness: 0.9 }), { p: [0, 0.6, 0.6], s: [0.93, 1, 1], parent: head }); // hair
-  // hood: open shell around the head, falling onto the shoulders
-  const hoodG = new THREE.SphereGeometry(7.6, 40, 28, Math.PI * 0.18, Math.PI * 1.64, 0, Math.PI * 0.78); hoodG.scale(1, 1.08, 1.12);
-  const hoodM = mesh(hoodG, new THREE.MeshStandardMaterial({ map: hood.map, roughness: 0.95, side: THREE.DoubleSide }), { p: [0, 33.8, 0.4], r: [0, 180, 0], parent: torso });
-  // headphones over the hood
-  mesh(new THREE.TorusGeometry(7.2, 0.6, 10, 40, Math.PI), std(0x1b1c1f, { roughness: 0.4 }), { p: [0, 34.5, -1.6], r: [0, 0, 0], parent: torso });
-  [-7.4, 7.4].forEach(x => cyl(2.6, 2.6, 2, std(0x141416, { roughness: 0.4 }), { p: [x, 33.5, -1.6], r: [0, 0, 90], parent: torso }));
-  // shoulders + arms reaching to the keyboard (animated)
-  const arms = [];
-  [-1, 1].forEach(sd => {
-    const sh = group('Arm', torso, [sd * 9.3, 21.5, -0.5]);
-    sph(4, hood, { parent: sh });
-    const upper = group('', sh); upper.rotation.set(50 * D2R, 0, sd * -8 * D2R);
-    cap(3.1, 9, hood, [0, -6.5, 0], [0, 0, 0], upper);
-    const elbow = group('', upper, [0, -12.5, 0]); elbow.rotation.x = 35 * D2R;
-    cap(2.7, 9, hood, [0, -6, 0], [0, 0, 0], elbow);
-    cyl(2.9, 2.9, 2, std(0xffffff, { map: T.fabric([38, 40, 46], 8), roughness: 1 }), { p: [0, -11, 0], parent: elbow });
-    const hand = group('', elbow, [0, -13.6, 0]);
-    rbox(4, 1.6, 4.6, 0.7, skin, { p: [0, -1.2, 0], r: [10, 0, 0], parent: hand });
-    arms.push({ sh, upper, elbow, hand, sd });
-  });
-  // legs: thighs forward along -z on the seat, shins down, sneakers
-  [-1, 1].forEach(sd => {
-    cap(3.4, 13, pants, [sd * 5, 28.5, -7], [90, 0, 0]);
-    cap(2.9, 18, pants, [sd * 5.2, 15, -15.5], [-6, 0, 0]);
-    const shoe = group('Shoe', F, [sd * 5.3, 0, -18]);
-    rbox(5.2, 2.4, 10, 1.1, std(0xe8e6e0, { roughness: 0.7 }), { p: [0, 1.2, -1.2], parent: shoe });
-    rbox(5, 3.2, 8.4, 1.6, std(0x2a2b2f, { roughness: 0.8 }), { p: [0, 3.2, -0.6], parent: shoe });
-    box(3.8, 0.3, 4, std(0xc23b2e), { p: [0, 4.8, -1.8], parent: shoe });
-  });
-  return { group: F, arms, head, torso };
 }
 
 // ---------- sleeping cat on the rug ----------
