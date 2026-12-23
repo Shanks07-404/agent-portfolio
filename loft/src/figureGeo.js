@@ -2,7 +2,7 @@
 // It runs inside a Web Worker so the page stays responsive while the person is built.
 import * as THREE from 'three';
 import { V, ellipsoid, capsule, roundBox, model, meshModel, smax, smin } from './sdf.js';
-import { buildHandGeometry, solveFinger, FINGERS } from './hand.js';
+import { buildHandGeometry, solveFinger, FINGERS, undersidePoints } from './hand.js';
 
 const D2R = Math.PI / 180;
 export const COL = { hood: 0x34363c, rib: 0x26282d, pants: 0x1d1e23, skin: 0xc08b6a, cheek: 0xc2866a, lip: 0xa86a58, shoe: 0x2b2c31, sole: 0xe9e7e1, cord: 0xd9d5cc, hair: 0x17110e };
@@ -21,7 +21,21 @@ export const REST_H = [0.03, 0.03, 0.06, 0.12]; // fingertips rest lightly on th
 export const PREF = { phi: [0.58, 0.52, 0.45, 0.28], th: [0.72, 0.75, 0.7, 0.5] };
 
 // search for the wrist position that puts the fingers in the measured typing posture
-export function solveHome(side, homeRestH) {
+// lowest clearance of the palm's underside: above the key tops over the keyboard, above the desk elsewhere
+export function clearance(Mx, env, tmp = V(0, 0, 0)) {
+  let min = 1e9; const [x0, x1, z0, z1] = env.box;
+  for (const q of undersidePoints()) {
+    tmp.copy(q).applyMatrix4(Mx);
+    const h = (tmp.x > x0 && tmp.x < x1 && tmp.z > z0 && tmp.z < z1)
+      ? (tmp.x - env.p.x) * env.n.x + (tmp.y - env.p.y) * env.n.y + (tmp.z - env.p.z) * env.n.z
+      : tmp.y - env.desk;
+    if (h < min) min = h;
+  }
+  return min;
+}
+export const CLEAR = 0.15; // keep ~3 mm of air under the palm
+
+export function solveHome(side, homeRestH, env) {
   const h = side > 0 ? 1 : 0, Q = rootQ(side), S = V(side < 0 ? -1 : 1, 1, 1);
   const cen = homeRestH.reduce((a, b) => a.add(b), V(0, 0, 0)).multiplyScalar(0.25);
   const Mx = new THREE.Matrix4(), R = new THREE.Matrix4().makeRotationFromQuaternion(rigQ), inv = new THREE.Matrix4(), v = V(0, 0, 0), sol = {};
@@ -35,7 +49,7 @@ export function solveHome(side, homeRestH) {
       solveFinger(i, v, sol);
       s += (sol.phi - PREF.phi[i]) ** 2 + 0.7 * (sol.th - PREF.th[i]) ** 2 + 3 * sol.yaw ** 2 + 40 * sol.err ** 2;
     }
-    if (W.y < 39.4) s += (39.4 - W.y) * 4; // keep the wrist clear of the desk
+    const c = clearance(Mx, env); if (c < CLEAR) s += (CLEAR - c) * 40; // the palm must stay above the keys and desk
     if (s < best) { best = s; bestW = W; }
   }
   return bestW;
@@ -155,9 +169,10 @@ export function fromData(d) {
 export const transferables = (r) => [r.hand, r.body, r.head, r.hair].flatMap(d => Object.values(d).map(a => a.buffer));
 
 // input: { LOW, homeRest: [[x,y,z] x4] x2 } -> W0 and the four meshes as typed arrays
-export function computeFigure({ LOW, homeRest }) {
+export function computeFigure({ LOW, homeRest, env }) {
   const HR = homeRest.map(h => h.map(a => V(...a)));
-  const W0 = [solveHome(-1, HR[0]), solveHome(1, HR[1])];
+  const E = { p: V(...env.p), n: V(...env.n), box: env.box, desk: env.desk };
+  const W0 = [solveHome(-1, HR[0], E), solveHome(1, HR[1], E)];
   const tint = Object.fromEntries(Object.entries(COL).map(([k, v]) => [k, new THREE.Color(v)]));
   const hand = buildHandGeometry(LOW);
   const L = layout(W0);

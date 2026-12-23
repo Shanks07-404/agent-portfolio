@@ -7,7 +7,7 @@ import * as THREE from 'three';
 import { V } from './sdf.js';
 import { std } from './util.js';
 import { createHand, solveFinger, FINGERS } from './hand.js';
-import { COL, rootQ, rigQ, REST_H, layout, headLayout, fromData, computeFigure } from './figureGeo.js';
+import { COL, rootQ, rigQ, REST_H, layout, headLayout, fromData, computeFigure, clearance, CLEAR } from './figureGeo.js';
 import WORKER_SRC from '../gen/figure-worker.txt';
 import { createTypist, Spring3, HOME } from './typist.js';
 import { TRAVEL } from './keyboard.js';
@@ -59,7 +59,11 @@ export function buildFigure(g, M, LOW, board) {
 
   // the sculpting (about a second of maths) runs in a worker; the person appears when it is done
   let api = null, resolveReady; const ready = new Promise(r => { resolveReady = r; });
-  const input = { LOW, homeRest: homeRest.map(h => h.map(p => p.toArray())) };
+  // keyboard footprint (the case) and desk height, in figure space, for keeping the palms clear
+  const kbC = F.worldToLocal(board.group.getWorldPosition(V(0, 0, 0)));
+  const env = { p: P0.toArray(), n: KN.toArray(), box: [kbC.x - 13.6, kbC.x + 13.6, kbC.z - 4.8, kbC.z + 4.8], desk: 37.5 };
+  const ENV = { p: P0.clone(), n: KN.clone(), box: env.box, desk: env.desk };
+  const input = { LOW, homeRest: homeRest.map(h => h.map(p => p.toArray())), env };
   const finish = (res) => { if (api) return; api = assemble(res); resolveReady(); };
   const fallback = () => setTimeout(() => finish(computeFigure(input)), 0);
   try {
@@ -133,20 +137,51 @@ export function buildFigure(g, M, LOW, board) {
   // ---------- typing ----------
   const typist = createTypist();
   const tips = [0, 1].map(h => homeRest[h].map(p => new Spring3(p)));
-  const thumbH = [0.4, 0.4], thumbV = [0, 0];
+  const thumbH = [0.45, 0.1], thumbV = [0, 0], thumbS = [null, null], lift = [0, 0], reachLift = [0, 0];
+  const relM = new THREE.Matrix4(), Finv = new THREE.Matrix4();
+  const aim = V(0, 0, 0), Y = V(0, 1, 0), j = [V(0, 0, 0), V(0, 0, 0), V(0, 0, 0), V(0, 0, 0)], c = V(0, 0, 0);
+  const planeH = (q) => (q.x - P0.x) * KN.x + (q.y - P0.y) * KN.y + (q.z - P0.z) * KN.z;
+  // is point q over the footprint of the key that event ev is pressing?
+  const onKey = (q, ev) => { if (!ev) return true; const kp = keyPos(ev.key), k = board.keys[ev.key]; return Math.abs(q.x - kp.x) < k.w / 2 - 0.05 && Math.abs(q.z - kp.z) < 0.72; };
+  const overKb = (q) => q.x > ENV.box[0] && q.x < ENV.box[1] && q.z > ENV.box[2] && q.z < ENV.box[3];
+  // height of the thumb's lowest edge above the key tops (its two outer bones and the tip)
+  function thumbLow(hand) {
+    const B = hand.bones, T = hand.THUMB; B.t2.updateWorldMatrix(true, false);
+    F.worldToLocal(B.t1.getWorldPosition(j[0])); F.worldToLocal(B.t2.getWorldPosition(j[1])); F.worldToLocal(B.t2.localToWorld(j[2].set(0, 0, T.len[2] - T.r[3] * 0.6)));
+    // over the space bar the thumb may go down with the key; anywhere else it must stay above the key tops
+    let onSpace = 1e9, other = 1e9; const sp = { key: 'space' };
+    for (let s = 0; s < 2; s++) for (const u of [0.34, 0.67, 1]) { c.lerpVectors(j[s], j[s + 1], u); const r = (T.r[s + 1] + (T.r[s + 2] - T.r[s + 1]) * u) * 1.08, hh = planeH(c) - r; if (overKb(c) && onKey(c, sp)) onSpace = Math.min(onSpace, hh); else other = Math.min(other, hh); }
+    return Math.min(onSpace, other - TRAVEL * 1.05 - 0.03);
+  }
+  // how far finger f must rise so no part of it is below the key tops (and its tip not below the requested pad height)
+  function fingerDeficit(hand, f, want, ev) {
+    const B = hand.bones, L = FINGERS[f].len, R = FINGERS[f].r;
+    B['d' + f].updateWorldMatrix(true, false);
+    F.worldToLocal(B['p' + f].getWorldPosition(j[0])); F.worldToLocal(B['m' + f].getWorldPosition(j[1])); F.worldToLocal(B['d' + f].getWorldPosition(j[2]));
+    F.worldToLocal(B['d' + f].localToWorld(j[3].set(0, 0, L[2] - R[3] * 0.6)));
+    let def = 0;
+    for (let s = 0; s < 3; s++) for (const u of [0.34, 0.67, 1]) {
+      c.lerpVectors(j[s], j[s + 1], u); if (!overKb(c)) continue;
+      const r = (R[s] + (R[s + 1] - R[s]) * u) * 1.08, h = planeH(c) - r;
+      def = Math.max(def, (s === 2 && onKey(c, ev)) ? want - h : (s === 2 ? Math.min(0.03, want) : 0.05) - h);
+    }
+    return def;
+  }
   const shifts = [new Spring3(V(0, 0, 0)), new Spring3(V(0, 0, 0))];
   const REACH = [1.7, 1.2, 1.2, 1.5], GAIN = [0.15, 0.32];
   const pressed = new Set(); const sol = {}; const tmp = V(0, 0, 0), tmpW = V(0, 0, 0);
   const gazeMon = V(85, 59.5, -160), gazeSide = V(122, 58, -150), gazeKbd = V(85, 39.5, -137);
   let headYaw = 0, headPitch = 0, eyeYaw = 0, eyePitch = 0, nextBlink = 2, blinkT = -1, lastGaze = null;
 
-  function solveThumb(hand, h, want) { // flex the thumb until its pad is `want` above the space bar
-    let lo = -0.8, hi = 1.6;
+  function solveThumb(hand, h, want, dt = 0) { // flex the thumb until its pad is `want` above the space bar
+    let lo = -1.4, hi = 2.0;
     // the base joint (CMC) does most of the work; the two thumb joints stay softly bent
-    const pose = (s) => { hand.setThumb(s * 0.6, 0.2 + 0.1 * s, 0.32 + 0.12 * s, -0.08); return heightOf(F.worldToLocal(hand.thumbTip(tmpW)), 'space'); };
+    const pose = (s) => { hand.setThumb(s * 0.6, 0.2 + 0.1 * s, 0.32 + 0.12 * s, -0.08); return thumbLow(hand); };
     const dir = pose(hi) < pose(lo) ? 1 : -1;
-    for (let k = 0; k < 12; k++) { const mid = (lo + hi) / 2; const hgt = pose(mid); if ((hgt > want) === (dir > 0)) lo = mid; else hi = mid; }
-    return heightOf(F.worldToLocal(hand.thumbTip(tmpW)), 'space');
+    for (let k = 0; k < 14; k++) { const mid = (lo + hi) / 2; const hgt = pose(mid); if ((hgt > want) === (dir > 0)) lo = mid; else hi = mid; }
+    // limit how fast the thumb joint can swing, so a pose change never snaps
+    let s = (lo + hi) / 2; if (dt > 0 && thumbS[h] !== null) s = thumbS[h] + Math.max(-6 * dt, Math.min(6 * dt, s - thumbS[h]));
+    thumbS[h] = s; return pose(s);
   }
   function armIK(i, W) {
     const up = sk.bones['upper' + side(i)], fo = sk.bones['fore' + side(i)], cl = sk.bones['clav' + side(i)];
@@ -164,6 +199,7 @@ export function buildFigure(g, M, LOW, board) {
 
   function update(t, dt) {
     dt = Math.min(dt, 0.05);
+    F.updateMatrixWorld(true); Finv.copy(F.matrixWorld).invert();
     typist.ensure(t); typist.prune(t);
     const think = typist.thinking(t);
     const now = new Set();
@@ -191,23 +227,42 @@ export function buildFigure(g, M, LOW, board) {
       hand.root.quaternion.copy(hand.Q).premultiply(tmpQ.setFromAxisAngle(V(0, 1, 0), -sh.x * 0.035));
       hand.setCup(0.6 + think * 0.4);
       hand.root.updateMatrixWorld(true);
+      // never let the palm sink into the keys or desk: rise at once if needed, settle back slowly
+      relM.copy(Finv).multiply(hand.rig.matrixWorld);
+      const need = Math.max(0, CLEAR - clearance(relM, ENV));
+      lift[h] = need > lift[h] ? need : lift[h] + (need - lift[h]) * (1 - Math.exp(-dt * 4));
+      if (lift[h] + reachLift[h] > 1e-4) { hand.root.position.addScaledVector(KN, lift[h] + reachLift[h]); hand.root.updateMatrixWorld(true); }
       // 3) fingertips move on springs; keys go down only as far as the fingertip pushes them
+      let residual = 0;
       for (let f = 0; f < 4; f++) {
         const { tg, ev } = targets[f];
         const p = tips[h][f].step(tg, ev ? 55 : 28, dt);
         const hk = heightOf(p, ev ? ev.key : null); if (hk < -TRAVEL) p.addScaledVector(KN, -TRAVEL - hk);
         if (ev && hk < 0) { now.add(ev.key); board.setDepth(ev.key, -hk / TRAVEL); }
-        // finger IK in the hand's own frame
-        tmpW.copy(p); F.localToWorld(tmpW); hand.rig.worldToLocal(tmpW);
-        tmpW.sub(FINGERS[f].mcp).applyAxisAngle(V(0, 1, 0), -FINGERS[f].yaw);
-        solveFinger(f, tmpW, sol); hand.setFinger(f, sol.yaw, sol.phi, sol.th);
+        // finger IK in the hand's own frame, then a collision pass: the hand is tilted, so a finger's lowest edge can sit
+        // below its pad. Check points along all three bones against the key tops and lift the aim until nothing sinks in.
+        aim.copy(p); const want = Math.max(-TRAVEL, heightOf(p));
+        let def = 0;
+        for (let it = 0; it < 6; it++) {
+          tmpW.copy(aim); F.localToWorld(tmpW); hand.rig.worldToLocal(tmpW);
+          tmpW.sub(FINGERS[f].mcp).applyAxisAngle(Y, -FINGERS[f].yaw);
+          solveFinger(f, tmpW, sol); hand.setFinger(f, sol.yaw, sol.phi, sol.th);
+          def = fingerDeficit(hand, f, want, ev);
+          if (def < 0.004) break;
+          aim.addScaledVector(KN, def);
+        }
+        residual = Math.max(residual, def);
       }
+      // a finger that still can't clear the keys on its own lifts the whole hand a little (next frame); it settles back after
+      reachLift[h] = residual > 0.004 ? reachLift[h] + residual * 1.2 : reachLift[h] * Math.exp(-dt * 3);
       // 4) thumb: hovers over the space bar, strikes it with the side of its tip
       const { prev, next } = typist.state(h, 4, t);
-      let want = (h === 1 ? 0.35 : 0.75) + think * 0.4, ev = null;
-      if (prev && t < prev.tUp) { want = -TRAVEL * 1.05; ev = prev; } else if (next && next.tDown - t < 0.05) { want = -TRAVEL * 1.05; ev = next; } else if (next && next.tDown - t < 0.2) want = 0.3;
-      const w = 50, a = w * w * (want - thumbH[h]) - 2 * w * thumbV[h]; thumbV[h] += a * dt; thumbH[h] += thumbV[h] * dt;
-      const got = solveThumb(hand, h, Math.max(-TRAVEL, thumbH[h]));
+      // the right thumb rests just above the space bar and presses with a small movement; the left one floats higher
+      let want = (h === 1 ? 0.1 : 0.45) + think * 0.25, ev = null;
+      if (prev && t < prev.tUp) { want = -TRAVEL * 1.02; ev = prev; } else if (next && next.tDown - t < 0.06) { want = -TRAVEL * 1.02; ev = next; } else if (next && next.tDown - t < 0.22) want = 0.12;
+      const w = ev ? 38 : 22; const sub = Math.max(1, Math.ceil(dt * 240)), hdt = dt / sub;
+      for (let k = 0; k < sub; k++) { const a = w * w * (want - thumbH[h]) - 2 * w * thumbV[h]; thumbV[h] += a * hdt; thumbH[h] += thumbV[h] * hdt; }
+      const got = solveThumb(hand, h, Math.max(-TRAVEL, thumbH[h]), dt);
       if (ev && got < 0) { now.add('space'); board.setDepth('space', -got / TRAVEL); }
     }
     for (const k of pressed) if (!now.has(k)) board.setDepth(k, 0);
@@ -238,7 +293,7 @@ export function buildFigure(g, M, LOW, board) {
   }
   const tmpQ = new THREE.Quaternion();
   update(0.0, 0.016);
-  return { update, head, hands, debug: { W0, hands, homeRest, solveThumb, heightOf, F, keyPos } };
+  return { update, head, hands, debug: { W0, hands, homeRest, solveThumb, heightOf, F, keyPos, board, thumbLow } };
   }
   return { group: F, ready, update: (t, dt) => { if (api) api.update(t, dt); }, get debug() { return api && api.debug; } };
 }

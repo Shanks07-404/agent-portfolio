@@ -51,7 +51,7 @@ export function createTypist() {
     if (last && last.hand !== hand) tDown -= 0.015;                                       // hand alternation is a bit quicker
     tDown = Math.max(tDown, lastUp[hand][f] + 0.05);
     const tUp = tDown + (extra.hold || holdOf(key));
-    const e = { key, hand, finger: f, tDown, tUp, dx: gauss() * 0.16, dz: gauss() * 0.12 };
+    const e = { key, hand, finger: f, tDown, tUp, dx: gauss() * (f === 3 ? 0.06 : 0.1), dz: gauss() * 0.08 }; // fingers land near, not exactly on, the key centre
     events[hand][f].push(e); lastUp[hand][f] = tUp; t = tDown; last = e; return e;
   }
   function typeChar(ch, err = true) {

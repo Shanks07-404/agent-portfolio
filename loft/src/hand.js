@@ -12,7 +12,7 @@ const FINGERS = [ // index, middle, ring, little
   { mcp: V(-0.47, 0.05, 4.6), base: V(-0.25, 0.05, 0.75), yaw: -0.06, len: [2.1, 1.3, 0.9], r: [0.43, 0.39, 0.345, 0.295] },
   { mcp: V(-1.33, -0.13, 4.18), base: V(-0.75, 0.0, 0.85), yaw: -0.15, len: [1.65, 0.96, 0.8], r: [0.37, 0.335, 0.3, 0.26] }
 ];
-const THUMB = { cmc: V(1.05, -0.55, 0.95), dir: V(0.36, -0.42, 0.83).normalize(), len: [2.25, 1.55, 1.3], r: [0.62, 0.53, 0.47, 0.41] };
+const THUMB = { cmc: V(1.12, -0.58, 0.7), dir: V(0.68, -0.43, 0.56).normalize(), len: [2.25, 1.55, 1.3], r: [0.62, 0.53, 0.47, 0.41] };
 const yawDir = (a) => V(Math.sin(a), 0, Math.cos(a));
 
 // joint chain positions in the bind pose (fingers straight, natural spread)
@@ -85,6 +85,18 @@ function handSDF(p) {
   return smin(s, thumbSDF(p), 0.5 * (1 - tt) + 0.02 * tt);
 }
 
+// Points on the underside of the palm, wrist and thumb base (canonical frame), found by marching down
+// through the palm's surface. Used to keep the hand from sinking into the keyboard or desk.
+let _under = null;
+export function undersidePoints() {
+  if (_under) return _under;
+  const pts = [], p = V(0, 0, 0);
+  for (let x = -2.4; x <= 2.81; x += 0.4) for (let z = -1.6; z <= 5.21; z += 0.4) {
+    for (let y = 1.6; y >= -3.2; y -= 0.04) { p.set(x, y, z); if (palmSDF(p) < 0) { for (let yy = y; yy >= -3.2; yy -= 0.02) { p.set(x, yy, z); if (palmSDF(p) >= 0) { pts.push(V(x, yy, z)); break; } } break; } }
+  }
+  _under = pts; return pts;
+}
+
 // bones used for skinning; each has a segment (a -> b) for distance weighting
 const BONES = (() => {
   const B = [{ name: 'wrist', parent: -1, at: V(0, 0, 0), a: V(0, 0, -2.6), b: V(0, 0, 0.6), rot: null }];
@@ -109,7 +121,7 @@ const SKIN = { base: new THREE.Color(0xc08b6a), palm: new THREE.Color(0xcf9c80),
 // Build the bind-pose geometry once (shared by both hands): positions, normals, colours, skin indices and weights.
 export function buildHandGeometry(LOW) {
   const step = LOW ? 0.105 : 0.08;
-  const net = surfaceNets(handSDF, V(-2.5, -3.2, -2.7), V(4.2, 1.5, 8.6), step);
+  const net = surfaceNets(handSDF, V(-2.5, -3.6, -2.7), V(5.4, 1.5, 8.6), step);
   const n = net.pos.length / 3;
   const nrm = new Float32Array(n * 3), col = new Float32Array(n * 3), si = new Uint16Array(n * 4), sw = new Float32Array(n * 4);
   const p = new THREE.Vector3(), q = new THREE.Vector3(), e = step * 0.3, c = new THREE.Color();
@@ -219,7 +231,7 @@ export function createHand(side, geo, skinMat, nailMat) {
   // knuckle (MCP) joint of finger i in the rig's canonical frame, after the metacarpal cup
   const kn = (i, out = new THREE.Vector3()) => { B['mc' + i].updateWorldMatrix(true, false); return rig.worldToLocal(B['p' + i].getWorldPosition(out)); };
   // world position of the thumb's pad
-  const thumbPad = V(0, -THUMB.r[3] * 0.7, THUMB.len[2] - THUMB.r[3] * 0.5);
+  const thumbPad = V(0, -THUMB.r[3] * 0.95, THUMB.len[2] - THUMB.r[3] * 0.6);
   const thumbTip = (out = new THREE.Vector3()) => { B.t2.updateWorldMatrix(true, false); return B.t2.localToWorld(out.copy(thumbPad)); };
   return { root, rig, mesh, bones: B, setFinger, setThumb, setCup, knuckle: kn, thumbTip, FINGERS, THUMB, side };
 }
