@@ -126,9 +126,11 @@ export function pageTex(lines, title) {
   return T.textCanvas(1024, 1536, (x, w, h) => { x.scale(2, 2); w /= 2; h /= 2;
     x.fillStyle = '#f3ecdc'; x.fillRect(0, 0, w, h);
     const g = x.createLinearGradient(0, 0, w, 0); g.addColorStop(0, 'rgba(90,70,40,.18)'); g.addColorStop(0.08, 'rgba(0,0,0,0)'); x.fillStyle = g; x.fillRect(0, 0, w, h);
-    x.fillStyle = '#c23b2e'; x.font = 'italic 26px "STIX Two Text", serif'; x.fillText(title || '', 50, 90);
-    x.fillStyle = '#1e2b4a'; x.font = '400 24px "STIX Two Text", Georgia, serif';
-    let y = 150; lines.forEach(s => { const words = s.split(' '); let line = ''; words.forEach(wd => { if (x.measureText(line + wd).width > w - 100) { x.fillText(line, 50, y); y += 34; line = ''; } line += wd + ' '; }); x.fillText(line, 50, y); y += 52; });
+    // large, dark type so the page reads when the book is held up in front of the camera
+    x.fillStyle = '#b2321f'; x.font = 'italic 44px "STIX Two Text", serif'; x.fillText(title || '', 44, 100);
+    x.fillStyle = 'rgba(178,50,31,.5)'; x.fillRect(44, 122, 120, 2);
+    x.fillStyle = '#121a2e'; x.font = '400 31px "STIX Two Text", Georgia, serif';
+    let y = 178; lines.forEach(s => { const words = s.split(' '); let line = ''; words.forEach(wd => { if (x.measureText(line + wd).width > w - 88) { x.fillText(line, 44, y); y += 42; line = ''; } line += wd + ' '; }); x.fillText(line, 44, y); y += 60; });
   });
 }
 

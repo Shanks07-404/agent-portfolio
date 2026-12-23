@@ -88,6 +88,7 @@ M.LOW = LOW;
 
 // ---------- build the loft ----------
 const room = buildRoom(scene, M);
+const floorMat = scene.getObjectByName('Floor')?.material;
 const city = buildCity(scene, M);
 const desk = buildDesk(scene, M);
 const shelf = buildShelf(scene, M);
@@ -231,6 +232,10 @@ function applyEnv(e) {
   hemi.color.copy(e.hemiSky); hemi.groundColor.copy(e.hemiGround); hemi.intensity = e.hemi;
   windowFill.color.copy(e.fillCol); windowFill.intensity = e.fill;
   renderer.toneMappingExposure = e.exposure; scene.fog.color.copy(e.fog); scene.environmentIntensity = e.env;
+  // daylight: bloom only for things that really glow (lamps, screens), not sun glints on the floor or white paper
+  bloom.threshold = 0.9 + 0.9 * e.day; bloom.strength = 0.7 - 0.35 * e.day;
+  // the polished floor mirrors lamps at night; in daylight it goes matte so the low sun doesn't glare off it
+  if (floorMat) floorMat.roughness = 0.55 + 0.4 * e.day;
   city.towerMats.forEach(t => { const dayMap = e.day > 0.35; const want = dayMap ? t.day : t.night; if (t.mat.map !== want) { t.mat.map = want; t.mat.needsUpdate = true; } if (dayMap) { const k = 0.45 + 0.55 * e.day; t.mat.color.setRGB(k, k, k); } else t.mat.color.set(0x10131c); t.mat.emissiveIntensity = 0.75 * Math.pow(1 - e.day, 2); });
   city.glow.material.opacity = e.glow;
   lampF = e.lamps; emitters.forEach(x => setLevel(x, x.v));
@@ -360,21 +365,36 @@ const outlineFor = (h) => {
 
 // ---------- books ----------
 const books = shelf.books; const BY = 111.5, BZ = -162.77;
-Object.values(books).forEach(b => { b.first.material.map = pageTex(pageLines(b.data.name), b.data.title); b.first.material.needsUpdate = true; b.state = { p: b.home.clone(), r: new THREE.Euler(), open: 0 }; });
+// each book gets its own first-page material (identical blank materials were merged at load, so every book showed the last page)
+Object.values(books).forEach(b => { b.first.material = b.first.material.clone(); b.first.material.map = pageTex(pageLines(b.data.name), b.data.title); b.first.material.needsUpdate = true; b.state = { p: b.home.clone(), r: new THREE.Euler(), open: 0 }; });
 function pageLines(n) { const tmp = document.createElement('div'); tmp.innerHTML = BOOK_HTML[n].html; const ps = [...tmp.querySelectorAll('p:not(.k), li')].map(e => e.textContent).filter(Boolean); return ps.slice(0, 4); }
 const tweens = new Map();
 function tween(n, p, r, open, dur, done) { const b = books[n]; tweens.set(n, { s: performance.now(), d: dur, p0: b.state.p.clone(), r0: b.state.r.clone(), o0: b.state.open, p1: p, r1: r, o1: open, done }); }
 let openBook = null, busy = false, hoverBook = null, hoverTimer = 0;
 const home = (n) => books[n].home.clone();
+// where an opened book is held: in front of the camera, sized to the screen, beside the card (left of it on wide
+// screens, above it on tall ones). The open spread's centre is ~(5, 0, 7.5) in the book's own frame.
+const BOOK_TILT = new THREE.Euler(-6 * D2R, -64 * D2R, 2 * D2R);
+function bookFront() {
+  camera.updateMatrixWorld(true);
+  const th = Math.tan(camera.fov * D2R / 2), asp = camera.aspect, tall = asp < 1;
+  const fracW = tall ? 0.86 : 0.5, fracH = tall ? 0.42 : 0.74;
+  const D = 1.35 * Math.max(25 / (fracH * 2 * th), 33 / (fracW * 2 * th * asp));
+  const visH = 2 * D * th, visW = visH * asp;
+  const local = tall ? new THREE.Vector3(visW * 0.04, visH * 0.1, -D) : new THREE.Vector3(-visW * 0.15, -visH * 0.01, -D);
+  const q = camera.quaternion.clone().multiply(new THREE.Quaternion().setFromEuler(BOOK_TILT));
+  const pos = camera.localToWorld(local).sub(new THREE.Vector3(5, 0, 7.5).applyQuaternion(q));
+  return { pos, rot: new THREE.Euler().setFromQuaternion(q) };
+}
 function pullOut(n) {
   if (busy) return;
   const go = () => {
     busy = true; openBook = n; card.classList.remove('on');
     const b = books[n]; const x0 = b.home.x;
-    const front = new THREE.Vector3(camera.position.x - 16, 97, -14);
+    const { pos: front, rot } = bookFront();
     tween(n, new THREE.Vector3(x0, BY + 3, BZ + 20), new THREE.Euler(), 0, 520, () => {
-      tween(n, front, new THREE.Euler(-6 * D2R, -64 * D2R, 2 * D2R), 0, 900, () => {
-        tween(n, front, new THREE.Euler(-6 * D2R, -64 * D2R, 2 * D2R), 1, 650, () => { busy = false; showCard(BOOK_HTML[n].html); });
+      tween(n, front, rot, 0, 900, () => {
+        tween(n, front, rot, 1, 650, () => { busy = false; showCard(BOOK_HTML[n].html); });
       });
     });
   };
