@@ -5,6 +5,7 @@ import * as T from './tex.js';
 import { buildCat as buildTabby } from './cat.js';
 import { buildFigure } from './figure.js';
 import { buildKeyboard } from './keyboard.js';
+import { createTerminal } from './terminal.js';
 
 export function buildDesk(scene, M, R) {
   const g = group('Desk Zone', scene);
@@ -39,27 +40,6 @@ export function buildDesk(scene, M, R) {
 }
 
 // ---------- monitors ----------
-function screenTerminal() {
-  const c = document.createElement('canvas'); c.width = 1536; c.height = 600; const x = c.getContext('2d');
-  const draw = (t) => {
-    x.fillStyle = '#0c1016'; x.fillRect(0, 0, c.width, c.height);
-    const gr = x.createLinearGradient(0, 0, 0, c.height); gr.addColorStop(0, 'rgba(60,90,140,.10)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = gr; x.fillRect(0, 0, c.width, c.height);
-    // window chrome
-    x.fillStyle = '#151b24'; x.fillRect(0, 0, c.width, 44); ['#ff5f57', '#febc2e', '#28c840'].forEach((col, i) => { x.fillStyle = col; x.beginPath(); x.arc(28 + i * 26, 22, 8, 0, 7); x.fill(); });
-    x.fillStyle = '#7d8796'; x.font = '500 22px "JetBrains Mono", Menlo, monospace'; x.fillText('vt-3 — agent — zsh', 640, 30);
-    const lines = [
-      ['#e8a35a', 'vt-3 › agent online'], ['#cfd6e1', '› what did he build at technocit?'], ['#7d8796', '  read the question, searched 47 records'],
-      ['#cfd6e1', '  an enterprise AI agent builder [1]'], ['#cfd6e1', '  and a single sign-on portal [2]'], ['#7d8796', '  sources: projects.json (2 records)'], ['#e8a35a', '› ']
-    ];
-    x.font = '400 40px "JetBrains Mono", Menlo, monospace';
-    lines.forEach(([col, s], i) => { x.fillStyle = col; x.fillText(s, 48, 112 + i * 66); });
-    if (Math.floor(t * 2) % 2 === 0) { x.fillStyle = '#e8a35a'; x.fillRect(48 + x.measureText('› ').width, 112 + 6 * 66 - 34, 22, 42); }
-    // scanline sheen
-    x.fillStyle = 'rgba(255,255,255,.015)'; for (let y = 0; y < c.height; y += 4) x.fillRect(0, y, c.width, 1);
-  };
-  draw(0); const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8;
-  let lastB = -1; return { tex, draw: (t) => { const b = Math.floor(t * 2) % 2; if (b === lastB) return; lastB = b; draw(t); tex.needsUpdate = true; } };
-}
 function screenCode() {
   return T.textCanvas(512, 860, (x, w, h) => {
     x.fillStyle = '#0d1117'; x.fillRect(0, 0, w, h);
@@ -78,7 +58,7 @@ function buildMonitors(parent, M) {
   const housing = std(0x18191c, { roughness: 0.42, metalness: 0.35 });
   const bezel = std(0x0a0a0b, { roughness: 0.3 });
   // main 34" ultrawide, slightly curved
-  const term = screenTerminal();
+  const term = createTerminal(); // live VT-3 terminal: visitors type on this screen
   const curve = new THREE.CylinderGeometry(150, 150, 20.2, 64, 1, true, Math.PI - 0.183, 0.366);
   const scr = mesh(curve, new THREE.MeshStandardMaterial({ color: 0x000000, emissive: 0xffffff, emissiveMap: term.tex, emissiveIntensity: 1.15, roughness: 0.18, metalness: 0, side: THREE.BackSide }), { p: [85, 59.5, -159.75 + 150], parent: g, cast: false, name: 'Monitor Main Screen' });
   // fix texture orientation on inner side of cylinder: flip
@@ -140,6 +120,7 @@ function buildDeskItems(g, M, desk) {
 // ---------- articulated desk lamp (the lanyard hangs on its upper arm) ----------
 function buildLamp(g, M) {
   const L = group('Desk Lamp', g);
+  L.position.x = -7; // keeps the shade clear of the monitor, so the terminal is readable
   const blk = std(0x161618, { roughness: 0.35, metalness: 0.5 });
   const base = [41, 37.5, -159], elbow = [48.6, 60.2, -159], head = [61.6, 68.2, -159];
   cyl(4.5, 4.8, 1.2, blk, { p: [base[0], base[1] + 0.6, base[2]], parent: L });
@@ -154,7 +135,7 @@ function buildLamp(g, M) {
   lathe([[0.9, 0], [1.2, 0.4], [3.4, 4.4], [6.0, 7.4], [6.25, 7.6], [6.0, 7.65], [3.3, 4.6], [1.0, 0.6]], new THREE.MeshStandardMaterial({ color: 0x161618, roughness: 0.35, metalness: 0.5, side: THREE.DoubleSide }), { p: [0, -0.6, 0], parent: sh });
   const bulb = sph(1.6, emis(0xffd29a, 4), { p: [0, 3.6, 0], parent: sh, cast: false, name: 'Desk Lamp Bulb' });
   const light = new THREE.SpotLight(0xffc98a, 0, 120, 0.85, 0.6, 1.6); light.position.set(head[0] + 1, head[1] - 2, head[2] + 2); light.target.position.set(66, 37.6, -148); light.castShadow = true; light.shadow.mapSize.set(1024, 1024); light.shadow.bias = -0.0004; L.add(light, light.target);
-  return { group: L, bulb, light, anchor: new THREE.Vector3(50.8, 61.6, -159) };
+  return { group: L, bulb, light, anchor: new THREE.Vector3(43.8, 61.6, -159) };
 }
 
 // ---------- office chair ----------

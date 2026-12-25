@@ -45,7 +45,7 @@ export function GET() {
   lines.push("");
 
   lines.push("## Pages", "");
-  for (const [path, label] of [["/projects", "Projects"], ["/experience", "Experience"], ["/skills", "Skills"], ["/research", "Research"], ["/contact", "Contact"]])
+  for (const [path, label] of [["/", "The loft (3D home page; ask VT-3 on the monitor)"], ["/quick", "Quick view: experience, research, projects and skills on one page"]])
     lines.push(`- [${label}](${site}${path})`);
   lines.push("");
 

@@ -1,29 +1,23 @@
 # agent-portfolio
 
-The portfolio of Vrushank Tipnis, run by **VT-3**: a personal AI agent with a holographic HUD.
-VT-3 learns who is visiting and what they have looked at, tunes what it shows, and remembers
-returning visitors. Everything it learns stays in the visitor's own browser.
-
-## Status
-
-| Phase | Scope | Status |
-|---|---|---|
-| 0 | Foundation: Next.js, knowledge schema, CI | ✅ |
-| 1 | UI: VT-3 HUD (core, scan, principal, command line, module panels) | ✅ |
-| 2 | Entry adaptation: `?as=` persona links, `/for/<company>` tailored links | ✅ |
-| 3 | Behaviour engine: persona tuning, attention learning, session memory, coverage | ✅ |
-| 4 | Reasoning trace + controls: narrated actions, recap, report, forget, undo, plain view | ✅ |
-| 5 | Agent identity: `/llms.txt`, A2A 1.0 card + `/a2a`, MCP server at `/mcp` | ✅ |
-| 6 | Job-description fit check at `/fit` (rule-based; ML ranker to come) | ✅ |
-| 7 | Analytics + outer loop: anonymous counters, `/admin` dashboard with suggestions | ✅ |
-| 8 | Launch hardening: security headers, rate limits, link preview images, merge to main | ✅ |
+The portfolio of Vrushank Tipnis, AI/ML engineer. The home page is a 3D night loft (Three.js,
+source in `loft/`, built into `public/loft/`). Visitors walk around his projects and research and
+ask **VT-3**, his agent, by typing straight onto the loft's main monitor. Recruiters get a one-page
+quick view at `/quick` and the CV from the header.
 
 ## Asking VT-3
 
-VT-3 answers questions about Vrushank from `knowledge/` only (`src/lib/vt3/ask.ts`): skills with the
-project that proves them, graduation, location and work rights, availability, results, internships,
-hackathons. Skills on the CV that no project shows yet live in `agent.alsoOnCV`. Anything not on file
-gets "I won't claim it" instead of a guess. No LLM, no network call, no cost.
+Open the monitor (or tap it) and type; the question and answer appear on the screen itself, with the
+records it searched and the sources it used. On phones and tablets the on-screen keyboard opens and the
+view shifts up to keep the screen visible. Commands: `help`, `clear`, `cv`, `quick`, `exit`.
+
+Answers come from `knowledge/` only (`src/lib/vt3/ask.ts`, served by `POST /api/ask`, same-origin,
+40 requests per minute per client): skills with the project that proves them, graduation, location and
+work rights, availability, results, internships, hackathons. Anything not on file gets "I won't claim
+it" instead of a guess. No LLM, no network call, no cost.
+
+The old HUD pages (`/ask`, `/projects`, `/experience`, `/skills`, `/research`, `/contact`, `/fit`,
+`/for/<company>`) were removed; their addresses redirect to the loft.
 
 ## For other AI tools
 
@@ -38,35 +32,6 @@ gets "I won't claim it" instead of a guess. No LLM, no network call, no cost.
 All content lives in `knowledge/*.json`, validated by a Zod schema (`src/lib/knowledge/schema.ts`)
 before every build, including cross-references. An invalid knowledge base fails the build.
 Entries marked `"status": "draft"` show in dev and preview deploys, never in production.
-
-### Add a tailored application link
-
-Add an entry to `knowledge/companies.json`, push, and send `https://<site>/for/<slug>`:
-
-```json
-"acme-ml": {
-  "company": "Acme",
-  "role": "ml",
-  "roleTitle": "ML Engineering Intern",
-  "why": "One or two lines on why this company.",
-  "pin": ["rag-ids-integrity", "car-price-pipeline"],
-  "jdKeywords": ["scikit-learn"],
-  "active": true
-}
-```
-
-VT-3 greets the company by name and pins those missions to the top of Projects.
-`demo-ml` is the test-suite example. Companies whose slug starts with `demo-` stay off unless the
-build sets `VT3_DEMO=1` (CI does, Vercel doesn't), so they never appear on the live site.
-
-## What VT-3 remembers (browser only)
-
-- `vt3_profile`: persona, interest weights, missions viewed, visit count
-- `vt3_sessions`: the last 10 visits (time per module, missions studied, traces opened, commands)
-- `vt3_company`: the company a tailored link was opened for
-- `vt3_persona` cookie: persona, first-party
-
-"Forget me" (or typing `forget`) clears all of it.
 
 ## Your dashboard (`/admin`)
 
@@ -97,8 +62,9 @@ Without storage it still works, but counts live in server memory and reset on ea
 - `/api/t`: same-origin only, 4 KB body cap, 120 events per minute per client, closed schema,
   project and company IDs checked against the knowledge base, open-ended counters capped per day.
 - Knowledge links must be `http(s)`; browser memory is validated field by field when read.
+- `/api/ask`: same-origin only, questions capped at 300 characters, 40 per minute per client.
 - CI runs `npm audit --audit-level=high` and a security test block (headers, CSP violations,
-  forged cookies, cross-site posts, corrupted local storage).
+  forged cookies, cross-site posts).
 
 ## Scripts
 

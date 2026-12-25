@@ -19,6 +19,7 @@ import { buildMisc } from './misc.js';
 import { buildFrontWall } from './frontwall.js';
 import { computeEnv, PHASES, phaseName } from './daylight.js';
 import { Lanyard } from './lanyard.js';
+import { SUGGESTIONS } from './terminal.js';
 import { mergeStatic, dedupeMaterials } from './merge.js';
 import { classify } from '../../src/lib/analytics/sources.ts';
 import { PAGES, ALIAS, BOOKS as BOOK_HTML, MEDALS as MEDAL_HTML } from './content.js';
@@ -52,7 +53,7 @@ const STILL = Q.get('pose'); // ?pose=landing|ID Lanyard|... renders a still for
 const glOK = (() => { try { const c = document.createElement('canvas'); return !!(c.getContext('webgl2') || c.getContext('webgl')); } catch (e) { return false; } })();
 if (!glOK) {
   const p = document.createElement('p'); p.className = 'nogl';
-  p.innerHTML = 'This browser can\'t show the 3D loft. <a href="/ask">Open the plain site</a>.';
+  p.innerHTML = 'This browser can\'t show the 3D loft. <a href="/quick">See everything on one page</a>.';
   document.body.appendChild(p); document.getElementById('loader')?.classList.add('off');
   throw new Error('WebGL unavailable');
 }
@@ -306,6 +307,7 @@ function tag(text) { tag2.textContent = text; tag2.classList.add('on'); clearTim
 function showCard(html) {
   card.innerHTML = html; card.classList.add('on'); card.scrollTop = 0;
   card.querySelectorAll('[data-back]').forEach(b => b.onclick = backToLoft);
+  card.querySelectorAll('[data-quick]').forEach(b => b.onclick = (e) => { e.preventDefault(); window.__openQuick && window.__openQuick(); });
   card.querySelectorAll('[data-put]').forEach(b => b.onclick = () => putBack(() => showCard(PAGES.Shelving.html)));
   card.querySelectorAll('[data-work]').forEach(b => b.onclick = () => showCard(PAGES.Shelving.html));
 }
@@ -417,13 +419,65 @@ function openPage(key) {
   const pg = PAGES[key]; if (!pg || focused || glide || !introDone) return;
   focused = key; tag2.classList.remove('on'); $('guide').classList.remove('on'); hint.classList.remove('on'); outline.selectedObjects = [];
   if (key === 'ID Lanyard') lanyard.impulse(new THREE.Vector3(0, 0, 60));
-  glideTo(new THREE.Vector3(...camOf(pg)), qFromEuler(aim(camOf(pg), tgtOf(pg))), () => showCard(pg.html));
+  if (key === 'Monitors') { termFocus(); document.body.classList.add('term'); } // focus inside the tap, so phones and iPads open their keyboard
+  glideTo(new THREE.Vector3(...camOf(pg)), qFromEuler(aim(camOf(pg), tgtOf(pg))), () => key === 'Monitors' ? enterTerminal() : showCard(pg.html));
 }
 function backToLoft() {
+  if (focused === 'Monitors') leaveTerminal();
   const leave = () => { card.classList.remove('on'); glideTo(orbitPos(orbit.th), qFromEuler(orbitEuler(orbit.th)), () => { focused = null; }); };
   if (openBook) putBack(leave); else leave();
 }
-addEventListener('keydown', (e) => { if (introDone && (e.key === '+' || e.key === '=' || e.key === '-')) { zoomAt(innerWidth / 2, innerHeight / 2, e.key === '-' ? -0.2 : 0.2); return; } if (e.key === 'Escape' && zoom.target > 0.03) { zoom.target = 0; return; } if (!focused && introDone && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) { orbit.vel = Math.max(-0.9, Math.min(0.9, orbit.vel + (e.key === 'ArrowLeft' ? 1 : -1) * 0.6)); markTurned(); return; } if (e.key !== 'Escape' || !focused || glide || busy) return; if (openBook) putBack(() => showCard(PAGES.Shelving.html)); else backToLoft(); });
+addEventListener('keydown', (e) => { if (e.target === termIn && e.key !== 'Escape') return; if (introDone && (e.key === '+' || e.key === '=' || e.key === '-')) { zoomAt(innerWidth / 2, innerHeight / 2, e.key === '-' ? -0.2 : 0.2); return; } if (e.key === 'Escape' && zoom.target > 0.03) { zoom.target = 0; return; } if (!focused && introDone && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) { orbit.vel = Math.max(-0.9, Math.min(0.9, orbit.vel + (e.key === 'ArrowLeft' ? 1 : -1) * 0.6)); markTurned(); return; } if (e.key !== 'Escape' || !focused || glide || busy) return; if (openBook) putBack(() => showCard(PAGES.Shelving.html)); else backToLoft(); });
+
+// ---------- VT-3 terminal on the main monitor ----------
+const term = desk.monitors.term, termIn = $('termIn'), termBar = $('termBar'), termChips = $('termChips'), termHint = $('termHint');
+const TOUCH = matchMedia('(pointer: coarse)').matches;
+termHint.textContent = TOUCH ? 'Tap the screen to type your question.' : 'Type your question on the screen and press Enter.';
+function termFocus() { try { termIn.focus({ preventScroll: true }); } catch (e) { termIn.focus(); } }
+function chips(items) {
+  termChips.innerHTML = '';
+  items.forEach(it => {
+    const el = document.createElement(it.url ? 'a' : 'button');
+    el.textContent = it.label;
+    if (it.url) {
+      const u = new URL(it.url, location.href);
+      if (u.origin === location.origin && u.pathname === '/quick') { el.href = '/quick'; el.onclick = (e) => { e.preventDefault(); window.__openQuick && window.__openQuick(); }; }
+      else { el.href = u.href; el.target = '_blank'; el.rel = 'noopener'; }
+    } else { el.type = 'button'; el.onclick = () => { termFocus(); term.submit(it.ask); }; }
+    termChips.appendChild(el);
+  });
+}
+const suggest = () => chips(SUGGESTIONS.map(s => ({ label: s, ask: s })));
+term.hooks.onLinks = (links) => { if (links.length) {
+    // every on-file source lives in the quick view: one button for those, plus any outside links (code on GitHub)
+    const own = links.filter(l => new URL(l.url, location.href).pathname === '/quick'), out = links.filter(l => !own.includes(l));
+    chips([...(own.length ? [{ label: 'Open in the quick view', url: '/quick' }] : []), ...out.slice(0, 3)]); termHint.textContent = 'Sources:'; } else { termChips.innerHTML = ''; termHint.textContent = TOUCH ? 'Tap the screen to type your question.' : 'Type your question and press Enter.'; } };
+term.hooks.onCommand = (cmd) => {
+  if (cmd === 'cv') $('cvBtn').click();
+  else if (cmd === 'quick') window.__openQuick && window.__openQuick();
+  else if (cmd === 'exit') setTimeout(backToLoft, 400);
+};
+function enterTerminal() { term.setColumn(SHAPE() === 'm' ? 0.44 : SHAPE() === 't' ? 0.88 : 1); term.setActive(true); termBar.classList.add('on'); document.body.classList.add('term'); suggest(); if (!TOUCH) termFocus(); }
+function leaveTerminal() { term.setActive(false); termBar.classList.remove('on'); document.body.classList.remove('term'); termIn.value = ''; term.setInput(''); termIn.blur(); keyboardShift(); }
+const syncInput = () => term.setInput(termIn.value, termIn.selectionStart ?? termIn.value.length);
+termIn.addEventListener('input', syncInput);
+document.addEventListener('selectionchange', () => { if (document.activeElement === termIn) syncInput(); });
+termIn.addEventListener('keydown', (e) => {
+  if (e.key === 'Enter') { e.preventDefault(); if (term.busy) return; const q = termIn.value; termIn.value = ''; term.setInput(''); term.submit(q); }
+  else if (e.key === 'ArrowUp' || e.key === 'ArrowDown') { const v = term.recall(e.key === 'ArrowUp' ? -1 : 1); if (v !== null) { e.preventDefault(); termIn.value = v; termIn.setSelectionRange(v.length, v.length); syncInput(); } }
+});
+termIn.addEventListener('blur', () => { if (focused === 'Monitors' && !TOUCH) setTimeout(() => { if (focused === 'Monitors' && !$('qv').classList.contains('on') && document.activeElement === document.body) termFocus(); }, 0); });
+$('termBack').onclick = () => { if (focused === 'Monitors' && !glide) backToLoft(); };
+// on-screen keyboards: frame the monitor in the part of the screen the keyboard leaves visible
+const vv = window.visualViewport;
+function keyboardShift() {
+  const hidden = vv ? Math.max(0, innerHeight - vv.height - vv.offsetTop) : 0;
+  const k = focused === 'Monitors' && document.activeElement === termIn && hidden > 80 ? hidden : 0;
+  if (k) camera.setViewOffset(innerWidth, innerHeight, 0, k * 0.5, innerWidth, innerHeight); else camera.clearViewOffset();
+  termBar.style.transform = k ? `translate(-50%, ${-k}px)` : '';
+}
+if (vv) { vv.addEventListener('resize', keyboardShift); vv.addEventListener('scroll', keyboardShift); }
+termIn.addEventListener('focus', () => setTimeout(keyboardShift, 60)); termIn.addEventListener('blur', () => setTimeout(keyboardShift, 60));
 
 // ---------- pointer ----------
 let hovered = null, downAt = null, dragging = false, turning = false, turnHold = 0, lastTurnX = 0, lastTurnT = 0, lastTurnY = 0;
@@ -468,6 +522,7 @@ addEventListener('pointerup', (e) => {
   if (turning) { turning = false; downAt = null; canvas.style.cursor = 'default'; if (performance.now() - lastTurnT > 80 || zoom.target > 0.03) orbit.vel = 0; return; }
   if (!downAt || Math.hypot(e.clientX - downAt.x, e.clientY - downAt.y) > 8) { downAt = null; return; }
   downAt = null; if (!introDone || glide || e.target !== canvas) return;
+  if (focused === 'Monitors') { termFocus(); return; }
   const h = pick(e.clientX, e.clientY); if (Q.has('debug')) console.log('click', h && h.key, h && h.book, h && h.medal, focused); if (!h) return;
   if (focused === 'Shelving') {
     if (h.book) { if (openBook === h.book) putBack(() => showCard(PAGES.Shelving.html)); else pullOut(h.book); }

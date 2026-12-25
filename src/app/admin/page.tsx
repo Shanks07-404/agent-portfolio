@@ -50,7 +50,7 @@ function insights(t: Record<string, number>) {
   const tailored = group(t, "company:").reduce((a, [, v]) => a + v, 0);
   const [topSrc, topN] = group(t, "src:")[0] ?? [];
   if (topSrc && topSrc !== "company" && topSrc !== "direct" && pct(topN, visits) > 40 && tailored === 0)
-    out.push(`Most visits come from ${SOURCE_LABEL[topSrc as Source] ?? topSrc} but none through tailored links. Put /for/<company> links in your messages there.`);
+    out.push(`Most visits come from ${SOURCE_LABEL[topSrc as Source] ?? topSrc} with no tag. Add ?src= to the links you share there so you can tell them apart.`);
   if (pct(t["src:direct"] ?? 0, visits) > 50)
     out.push("Over half of visits arrive with no source. Instagram, WhatsApp and many apps hide where people came from: tag your links, e.g. your Instagram bio link as ?src=ig.");
   const top = group(t, "mission:")[0];

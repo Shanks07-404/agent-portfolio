@@ -72,6 +72,18 @@
   .hot i::after { content: ''; position: absolute; inset: -9px; border-radius: 50%; border: 1.5px solid rgba(255,176,112,.8); animation: ping 2.2s ease-out infinite; }
   .hot span { position: absolute; left: 34px; top: 50%; transform: translateY(-50%); white-space: nowrap; background: rgba(10,11,16,.72); color: #EDE6D8; font: 500 13px "Instrument Sans", sans-serif; padding: 4px 9px; border-radius: 999px; }
   @keyframes ping { 0% { transform: scale(.4); opacity: 1 } 100% { transform: scale(1.6); opacity: 0 } }
+  .tbar { position: fixed; left: 50%; bottom: 22px; transform: translateX(-50%); z-index: 7; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; justify-content: center; max-width: min(980px, 94vw); padding: 10px 12px 10px 18px; border-radius: 18px; background: rgba(7,8,11,.62); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); border: 1px solid rgba(237,230,216,.16); opacity: 0; pointer-events: none; transition: opacity .35s; }
+  .tbar.on { opacity: 1; pointer-events: auto; }
+  .thint { margin: 0; font: italic 15px "STIX Two Text", Georgia, serif; color: #CFC7B6; }
+  .tchips { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
+  .tchips:empty { display: none; }
+  .tchips a, .tchips button { display: inline-flex; align-items: center; height: 34px; padding: 0 14px; border-radius: 999px; font: 500 13.5px "Instrument Sans", sans-serif; color: #EDE6D8; background: transparent; border: 1.5px solid rgba(237,230,216,.5); text-decoration: none; cursor: pointer; }
+  .tchips a:hover, .tchips button:hover { background: rgba(237,230,216,.14); }
+  .tback { height: 34px; padding: 0 16px; border-radius: 999px; font: 500 14px "Instrument Sans", sans-serif; background: #EDE6D8; color: #14161c; border: 0; cursor: pointer; }
+  .tbar a:focus-visible, .tbar button:focus-visible { outline: 2px solid #FFB070; outline-offset: 2px; }
+  .tin { position: fixed; top: 0; left: 0; width: 1px; height: 1px; padding: 0; border: 0; opacity: 0; font-size: 16px; caret-color: transparent; pointer-events: none; }
+  body.term .turns, body.term .hint { opacity: 0 !important; pointer-events: none !important; }
+  @media (max-width: 700px) { .tbar { bottom: 12px; padding: 8px 10px; gap: 8px; } .thint { font-size: 14px; flex-basis: 100%; text-align: center; } }
   .turns { position: fixed; left: 50%; bottom: 58px; transform: translateX(-50%); display: flex; align-items: center; gap: 10px; opacity: 0; pointer-events: none; transition: opacity .8s; }
   .turns.on { opacity: 1; pointer-events: auto; } .turns.on.hide { opacity: 0; pointer-events: none; }
   .turn { width: 44px; height: 44px; border-radius: 50%; border: 1.5px solid rgba(237,230,216,.6); background: rgba(7,8,11,.45); color: #EDE6D8; font: 400 26px/1 "STIX Two Text", serif; cursor: pointer; touch-action: none; }
@@ -98,7 +110,7 @@
 <body>
   <canvas id="gl" aria-label="A 3D loft at night. Objects in the room open pages: the monitors, the shelf, the workbench, the ID card and the telescope."></canvas>
   <div class="loader" id="loader"><div>Switching the lights on<i></i></div></div>
-  <noscript><p class="nojs">The loft needs JavaScript. <a href="/ask">Open the plain site</a>.</p></noscript>
+  <noscript><p class="nojs">The loft needs JavaScript. <a href="/quick">See everything on one page</a>.</p></noscript>
   <div class="me on" id="me">
     <b>Vrushank Tipnis</b><span>AI/ML engineer</span>
     <p class="about">I build ML systems and AI agents, from data pipelines to multi-agent orchestration.</p>
@@ -115,6 +127,12 @@
   <button class="skip" id="skip">Skip intro</button>
   <div class="tag2" id="tag2"></div>
   <div class="card" id="card" role="dialog" aria-live="polite"></div>
+  <div class="tbar" id="termBar" role="group" aria-label="Ask VT-3">
+    <p class="thint" id="termHint">Type your question on the screen and press Enter.</p>
+    <div class="tchips" id="termChips"></div>
+    <button class="tback" id="termBack" type="button">Back</button>
+  </div>
+  <input class="tin" id="termIn" type="text" aria-label="Ask VT-3 a question about Vrushank" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="send" maxlength="300">
   <div class="hots" id="hots" aria-label="Objects you can open"></div>
   <div class="clock" id="clock" aria-label="Your local time"></div>
   <div class="turns" id="turns">
@@ -175,6 +193,7 @@
     if (last && last.focus) last.focus();
   }
   qvBtn.addEventListener('click', open);
+  window.__openQuick = function () { open(); };
   close.addEventListener('click', shut);
   qv.addEventListener('click', function (e) { if (e.target === qv) shut(); });
   window.addEventListener('keydown', function (e) { if (!qv.hidden && e.key === 'Escape') { e.stopImmediatePropagation(); e.preventDefault(); shut(); } }, true);

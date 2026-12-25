@@ -27,22 +27,14 @@ export const metadata: Metadata = {
   twitter: { card: "summary_large_image" },
   title: { default: "Vrushank Tipnis, AI/ML Engineer", template: "%s · Vrushank Tipnis" },
   description:
-    "VT-3, the personal agent of Vrushank Tipnis, AI/ML engineer. Projects, experience, skills and research, tuned to whoever is asking.",
+    "Vrushank Tipnis, AI/ML engineer. Walk around a 3D loft of his projects and research, and ask VT-3, his agent, on the monitor.",
 };
 
 export const viewport: Viewport = { themeColor: "#020406" };
 
-// First visit this session, JS on, motion allowed: play the boot sequence.
-// Also: put the visitor's persona (tailored link first, then what VT-3 remembers) on <html>
-// before paint, so CSS can tune the page with no swap.
-const bootScript = `try{var d=document.documentElement,plain=localStorage.getItem("vt3_plain")==="1";if(plain)d.dataset.plain="1";if(!plain&&!localStorage.getItem("vt3_booted")&&!matchMedia("(prefers-reduced-motion: reduce)").matches){d.dataset.boot="play";localStorage.setItem("vt3_booted","1")}var ok=["recruiter","engineer","researcher","curious"],a=new URLSearchParams(location.search).get("as"),p=null;try{p=JSON.parse(localStorage.getItem("vt3_profile")||"{}").persona}catch(e){}var v=ok.indexOf(a)>-1?a:ok.indexOf(p)>-1?p:null;if(v&&!plain)d.dataset.persona=v;if(/^\\/(projects|experience|skills|research|contact|fit)(\\/|$)/.test(location.pathname))d.dataset.module="1"}catch(e){}`;
-
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en" className={`${archivo.variable} ${hud.variable} antialiased`} suppressHydrationWarning>
-      <head>
-        <script dangerouslySetInnerHTML={{ __html: bootScript }} />
-      </head>
+    <html lang="en" className={`${archivo.variable} ${hud.variable} antialiased`}>
       <body>{children}</body>
     </html>
   );
