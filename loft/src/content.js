@@ -11,7 +11,7 @@ const PAGES = {
   'Monitors': { label: 'Ask VT-3', hl: 'HL Monitors', cam: [85, 73, -107], tgt: [85, 59, -160], tcam: [85, 72.5, -108], ttgt: [85, 59, -160], mcam: [85, 61.5, -123.5], mtgt: [85, 59.5, -160],
     html: '' },
   'Shelving': { label: 'Work', hl: 'HL Shelving', cam: [-96, 124, 28], tgt: [-96, 104, -160], mcam: [-141, 116, 70], mtgt: [-141, 96, -160], tcam: [-96, 126, 62], ttgt: [-96, 104, -160],
-    html: '<p class="k">the shelf</p><h2>Work</h2><p>Every book is a project or an internship. Pull one out to open it.</p><p>The medals are hackathon wins. Click one to see what won it, or the trophy for all five podiums.</p><div class="row">' + BACK + '</div>' },
+    html: '<p class="k">the shelf</p><h2>Work</h2><p>Every book is a project or an internship. Pull one out to open it.</p><p>The medals are hackathon wins. Click one to see what won it, or the trophy for all five podiums.</p><p>Next on the shelf: the industry project I\'m building, an AI project for the UAE energy sector.</p><div class="row">' + BACK + '</div>' },
   'Research Zone': { label: 'Research', hl: 'HL Research Zone', cam: [125, 80, 40], tgt: [285, 86, -10],
     html: '<p class="k">the workbench</p><h2>Research</h2>' + ul(['<b>Data-integrity verification for RAG intrusion detection.</b> Keeping AI-powered network security tools trustworthy when someone tampers with the data they rely on.', '<b>Agentic AI for adaptive smart IoT.</b> A controller that learns from past incidents instead of following fixed rules.']) + '<div class="row">' + BACK + '</div>' },
   'ID Lanyard': { label: 'About', hl: 'HL ID Lanyard', cam: [43, 51, -131], tgt: [51.5, 47, -158],
