@@ -1,0 +1,91 @@
+/* Quick view: the loft's paper cards, as one page a recruiter can read in a minute or print. */
+@font-face { font-family: "STIX Two Text"; src: url("/loft/fonts/stix-two-text-latin-400-normal.woff2") format("woff2"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "STIX Two Text"; src: url("/loft/fonts/stix-two-text-latin-400-italic.woff2") format("woff2"); font-style: italic; font-weight: 400; font-display: swap; }
+@font-face { font-family: "Instrument Sans"; src: url("/loft/fonts/instrument-sans-latin-400-normal.woff2") format("woff2"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "Instrument Sans"; src: url("/loft/fonts/instrument-sans-latin-500-normal.woff2") format("woff2"); font-weight: 500; font-display: swap; }
+@font-face { font-family: "Instrument Sans"; src: url("/loft/fonts/instrument-sans-latin-600-normal.woff2") format("woff2"); font-weight: 600; font-display: swap; }
+
+/* the site's HUD backdrop stays off on this page */
+html:has(.qv-page) { background: #e9e1cf; color: #1e2b4a; color-scheme: light; }
+html:has(.qv-page) body { background: #e9e1cf; }
+html:has(.qv-page) body::before { display: none; }
+html:has(.qv-page) * { scrollbar-width: thin; }
+
+.qv-page {
+  --ink: #1e2b4a; --soft: #4a5370; --faint: #6a7088; --red: #b2321f; --paper: #f4eedf; --rule: rgba(30, 43, 74, 0.14);
+  min-height: 100svh; padding: 40px 20px 64px; color: var(--ink);
+  font: 400 16px/1.6 "Instrument Sans", system-ui, sans-serif;
+}
+.qv-sheet {
+  max-width: 880px; margin: 0 auto; padding: 48px 56px 40px; background: var(--paper); border-radius: 4px;
+  box-shadow: 0 1px 0 rgba(0, 0, 0, 0.04), 0 24px 60px rgba(60, 45, 20, 0.18);
+  background-image: linear-gradient(rgba(120, 98, 52, 0.09) 1px, transparent 1px), linear-gradient(90deg, rgba(120, 98, 52, 0.09) 1px, transparent 1px);
+  background-size: 22px 22px;
+}
+.qv-back { display: inline-block; margin-bottom: 28px; font-size: 14px; color: var(--soft); text-decoration: none; border-bottom: 1px solid var(--rule); }
+.qv-back:hover { color: var(--ink); }
+html[data-embed] .qv-back, html[data-embed] .qv-backFoot { display: none; }
+html[data-embed] .qv-page { padding-top: 20px; }
+
+.qv-head h1 { font: 400 clamp(38px, 6vw, 56px)/1.02 "STIX Two Text", Georgia, serif; letter-spacing: -0.015em; margin: 0; }
+.qv-role { font: italic 400 22px/1.3 "STIX Two Text", Georgia, serif; color: var(--red); margin: 6px 0 14px; }
+.qv-line { font-size: 18px; color: var(--ink); max-width: 60ch; margin: 0 0 10px; }
+.qv-meta { font-size: 14.5px; color: var(--faint); margin: 0 0 22px; }
+.qv-meta span { margin: 0 6px; opacity: 0.6; }
+.qv-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+.qv-actions a, .qv-foot a {
+  display: inline-flex; align-items: center; height: 42px; padding: 0 18px; border-radius: 999px; border: 1.5px solid var(--ink);
+  color: var(--ink); text-decoration: none; font-weight: 500; font-size: 14.5px; transition: background 0.2s, color 0.2s;
+}
+.qv-actions a:hover, .qv-foot a:hover { background: rgba(30, 43, 74, 0.07); }
+.qv-actions .qv-primary, .qv-foot a:first-child { background: var(--ink); color: var(--paper); }
+.qv-actions .qv-primary:hover, .qv-foot a:first-child:hover { background: #2a3a60; }
+.qv-actions a:focus-visible, .qv-foot a:focus-visible, .qv-project a:focus-visible, .qv-back:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
+
+.qv-highlights { list-style: none; padding: 18px 0; margin: 32px 0 8px; border-top: 1px solid var(--rule); border-bottom: 1px solid var(--rule); display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; }
+.qv-highlights li { color: var(--soft); font-size: 14.5px; line-height: 1.45; }
+.qv-highlights b { display: block; font: 400 34px/1 "STIX Two Text", Georgia, serif; color: var(--ink); margin-bottom: 6px; }
+
+.qv-section { margin-top: 38px; }
+.qv-section h2 { font: 400 28px/1.1 "STIX Two Text", Georgia, serif; margin: 0 0 16px; padding-bottom: 8px; border-bottom: 1px solid var(--rule); }
+.qv-item { margin-bottom: 22px; }
+.qv-itemHead { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; flex-wrap: wrap; }
+.qv-item h3, .qv-project h3 { font: 600 17px/1.35 "Instrument Sans", system-ui, sans-serif; margin: 0; }
+.qv-item h3 span { font-weight: 400; color: var(--soft); }
+.qv-when { font-size: 14px; color: var(--faint); margin: 0; white-space: nowrap; }
+.qv-item p { margin: 6px 0 0; color: var(--soft); }
+.qv-item ul { margin: 8px 0 0; padding-left: 20px; color: var(--soft); }
+.qv-item li { margin-bottom: 5px; }
+.qv-detail { font-size: 14.5px; }
+.qv-result { font: italic 15px/1.5 "STIX Two Text", Georgia, serif; color: var(--ink) !important; }
+
+.qv-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+.qv-project { border: 1px solid var(--rule); border-radius: 4px; padding: 16px 18px; background: rgba(255, 255, 255, 0.35); }
+.qv-project .qv-when { margin: 2px 0 6px; white-space: normal; }
+.qv-project p { margin: 0 0 6px; color: var(--soft); font-size: 15px; }
+.qv-project .qv-award { font: italic 15px/1.4 "STIX Two Text", Georgia, serif; color: var(--red); }
+.qv-project a { font-size: 14px; color: var(--ink); }
+
+.qv-skills { margin: 0; display: grid; gap: 10px; }
+.qv-skills div { display: grid; grid-template-columns: 170px 1fr; gap: 16px; }
+.qv-skills dt { font-weight: 600; font-size: 15px; }
+.qv-skills dd { margin: 0; color: var(--soft); font-size: 15px; }
+
+.qv-foot { margin-top: 44px; padding-top: 22px; border-top: 1px solid var(--rule); display: flex; flex-wrap: wrap; gap: 10px; }
+
+@media (max-width: 700px) {
+  .qv-page { padding: 0; }
+  .qv-sheet { padding: 32px 22px 28px; border-radius: 0; box-shadow: none; }
+  .qv-highlights { grid-template-columns: 1fr; gap: 12px; }
+  .qv-highlights b { display: inline; font-size: 26px; margin-right: 6px; }
+  .qv-grid { grid-template-columns: 1fr; }
+  .qv-skills div { grid-template-columns: 1fr; gap: 2px; }
+}
+@media print {
+  html:has(.qv-page), html:has(.qv-page) body { background: #fff; }
+  .qv-page { padding: 0; }
+  .qv-sheet { box-shadow: none; background: #fff; padding: 0; max-width: none; }
+  .qv-back, .qv-actions, .qv-foot { display: none; }
+  .qv-section { break-inside: avoid-page; }
+  .qv-item, .qv-project { break-inside: avoid; }
+}

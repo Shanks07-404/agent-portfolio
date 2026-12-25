@@ -59,7 +59,7 @@ export class Lanyard {
       // monogram instead of a photo (privacy)
       x.fillStyle = '#1e2b4a'; x.beginPath(); x.arc(w / 2, 280, 82, 0, 7); x.fill(); x.fillStyle = '#f4eedf'; x.font = '400 92px "STIX Two Text", Georgia, serif'; x.textAlign = 'center'; x.fillText('VT', w / 2, 312);
       x.fillStyle = '#1e2b4a'; x.font = '400 46px "STIX Two Text", Georgia, serif'; x.fillText('Vrushank Tipnis', w / 2, 430);
-      x.font = 'italic 26px "STIX Two Text", serif'; x.fillStyle = '#c23b2e'; x.fillText('ML and agentic AI engineer', w / 2, 470);
+      x.font = 'italic 26px "STIX Two Text", serif'; x.fillStyle = '#c23b2e'; x.fillText('AI/ML engineer', w / 2, 470);
       x.fillStyle = '#4a5370'; x.font = '500 22px "Instrument Sans", sans-serif'; x.fillText('BITS Pilani, Dubai · Class of 2028', w / 2, 510);
       x.textAlign = 'left'; for (let i = 0; i < 46; i++) { const bw = [2, 3, 5][(i * 7) % 3]; x.fillStyle = '#1e2b4a'; x.fillRect(60 + i * 7.2, 560, bw, 50); }
     });

@@ -25,9 +25,9 @@ export const metadata: Metadata = {
   metadataBase: new URL(site),
   openGraph: { type: "website", siteName: "Vrushank Tipnis · VT-3", locale: "en_US" },
   twitter: { card: "summary_large_image" },
-  title: { default: "Vrushank Tipnis, ML and Agentic AI Engineer", template: "%s · Vrushank Tipnis" },
+  title: { default: "Vrushank Tipnis, AI/ML Engineer", template: "%s · Vrushank Tipnis" },
   description:
-    "VT-3, the personal agent of Vrushank Tipnis: ML and agentic AI engineer. Projects, experience, skills and research, tuned to whoever is asking.",
+    "VT-3, the personal agent of Vrushank Tipnis, AI/ML engineer. Projects, experience, skills and research, tuned to whoever is asking.",
 };
 
 export const viewport: Viewport = { themeColor: "#020406" };

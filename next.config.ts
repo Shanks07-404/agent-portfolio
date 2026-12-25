@@ -20,7 +20,8 @@ const csp = [
   "base-uri 'self'",
   "form-action 'self'",
   "frame-ancestors 'none'",
-  live ? `frame-src${live}` : "frame-src 'none'",
+  // the loft opens the quick view in a pop-up frame; only this site's own pages can be framed
+  `frame-src 'self'${live}`,
   "manifest-src 'self'",
   ...(isDev ? [] : ["upgrade-insecure-requests"]),
 ].join("; ");
@@ -56,6 +57,14 @@ const nextConfig: NextConfig = {
   async headers() {
     return [
       { source: "/:path*", headers: security },
+      // The quick view may be shown inside the loft's pop-up (same site only).
+      {
+        source: "/quick",
+        headers: [
+          { key: "Content-Security-Policy", value: csp.replace("frame-ancestors 'none'", "frame-ancestors 'self'") },
+          { key: "X-Frame-Options", value: "SAMEORIGIN" },
+        ],
+      },
       {
         source: "/admin/:path*",
         headers: [

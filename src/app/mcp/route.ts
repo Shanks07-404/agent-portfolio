@@ -78,7 +78,7 @@ export async function POST(req: Request) {
         capabilities: { tools: { listChanged: false } },
         serverInfo: { name: "vt3-vrushank-tipnis", title: "VT-3, Vrushank Tipnis's agent", version: AGENT_VERSION },
         instructions:
-          "VT-3 answers questions about Vrushank Tipnis, an ML and agentic AI engineer, from his own knowledge base. Prefer ask_about_vrushank for questions; use get_profile for screening facts. If a tool says something isn't on file, report that rather than guessing.",
+          "VT-3 answers questions about Vrushank Tipnis, an AI/ML engineer, from his own knowledge base. Prefer ask_about_vrushank for questions; use get_profile for screening facts. If a tool says something isn't on file, report that rather than guessing.",
       });
     }
     case "ping":
