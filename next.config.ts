@@ -50,7 +50,10 @@ const nextConfig: NextConfig = {
       },
     },
   },
-  // The site opens on the 3D loft; VT-3 lives at /ask.
+  // The site opens on the 3D loft, where VT-3 answers on the monitor. The old pages are gone; their addresses go home.
+  async redirects() {
+    return ["/ask", "/projects", "/experience", "/skills", "/research", "/contact", "/fit", "/for/:slug*"].map((source) => ({ source, destination: "/", permanent: false }));
+  },
   async rewrites() {
     return { beforeFiles: [{ source: "/", destination: "/loft/index.html" }], afterFiles: [], fallback: [] };
   },
@@ -81,8 +84,6 @@ const nextConfig: NextConfig = {
         source,
         headers: [{ key: "Cross-Origin-Resource-Policy", value: "cross-origin" }],
       })),
-      // Tailored company pages are for the people they're sent to, not search engines.
-      { source: "/for/:path*", headers: [{ key: "X-Robots-Tag", value: "noindex, nofollow" }] },
     ];
   },
 };

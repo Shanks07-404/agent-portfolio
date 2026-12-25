@@ -11,7 +11,7 @@ describe("VT-3 answers from the knowledge base", () => {
     const r = a("Does he know LangGraph?")!;
     expect(r.kind).toBe("skill");
     expect(r.text).toMatch(/LangGraph\.js: yes/);
-    expect(r.links[0].href).toBe("/projects#project-agent-builder-platform");
+    expect(r.links[0].href).toBe("/quick");
     expect(a("has he used rag?")!.text).toMatch(/RAG: yes/);
     expect(a("does he know langgraph?")!.text).toMatch(/\(A2A delegation/);
     expect(a("experience with scikit-learn?")!.text).toMatch(/scikit-learn: yes/i);
@@ -45,15 +45,15 @@ describe("VT-3 answers from the knowledge base", () => {
   });
 
   it("answers about a project or internship by name", () => {
-    expect(a("tell me about hermes")!.links[0].href).toBe("/projects#project-project-hermes");
-    expect(a("what is the car price project?")!.links[0].href).toBe("/projects#project-car-price-pipeline");
+    expect(a("tell me about hermes")!.links[0].href).toBe("/quick");
+    expect(a("what is the car price project?")!.links[0].href).toBe("/quick");
     expect(a("what did he do at TechnoCIT?")!.text).toMatch(/Artificial Intelligence Intern at TechnoCIT/);
   });
 
   it("summarises a whole area", () => {
     const r = a("what ML experience does he have?")!;
     expect(r.text).toMatch(/^Machine learning:/);
-    expect(r.links[0].href).toBe("/skills#cat-ml");
+    expect(r.links[0].href).toBe("/quick");
   });
 
   it("says so when something isn't on file", () => {

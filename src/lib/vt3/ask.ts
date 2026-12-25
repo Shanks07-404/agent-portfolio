@@ -80,7 +80,7 @@ const QUESTION = /\?|^(does|do|did|has|have|had|can|could|is|are|was|were|what|w
 export const esc = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 export const word = (term: string) => new RegExp(`(^|[^a-z0-9+#.])${esc(term)}(?=$|[^a-z0-9+#])`);
 const list = (xs: string[]) => (xs.length <= 1 ? xs.join("") : `${xs.slice(0, -1).join(", ")} and ${xs.at(-1)}`);
-const projectLink = (p: { id: string; title: string }): Link => ({ label: p.title, href: `/projects#project-${p.id}` });
+const projectLink = (p: { id: string; title: string }): Link => ({ label: p.title, href: "/quick" });
 
 export function toolsIn(t: string, kb: KB) {
   return kb.tools.filter((tool) => {
@@ -145,7 +145,7 @@ function skillAnswer(tools: KBTool[]): Answer {
   const links: Link[] = [];
   const parts = tools.slice(0, 3).map((tool) => {
     if (!tool.uses.length) {
-      links.push({ label: tool.name, href: `/skills#tool-${tool.id}` });
+      links.push({ label: tool.name, href: "/quick" });
       return `${tool.name} is on his CV, but no public project shows it yet`;
     }
     const where = tool.uses.slice(0, 2);
@@ -167,7 +167,7 @@ function categoryAnswer(cat: string, kb: KB): Answer {
   return {
     kind: "list",
     text: `${kb.categories[cat]}: ${list(tools.slice(0, 6).map((t) => t.name))}${tools.length > 6 ? ` and ${tools.length - 6} more` : ""}. Best shown in ${list(projects.map((p) => p.title))}.`,
-    links: [{ label: `All ${kb.categories[cat].toLowerCase()} skills`, href: `/skills#cat-${cat}` }, ...projects.slice(0, 2).map(projectLink)],
+    links: [{ label: `All ${kb.categories[cat].toLowerCase()} skills`, href: "/quick" }, ...projects.slice(0, 2).map(projectLink)],
   };
 }
 
@@ -206,7 +206,7 @@ export function ask(raw: string, kb: KB): Answer | null {
     return {
       kind: "list",
       text: `${kb.experience.length} internships: ${list(kb.experience.map((r) => `${r.role} at ${r.org} (${r.period})`))}.`,
-      links: [{ label: "Experience", href: "/experience" }],
+      links: [{ label: "Experience", href: "/quick" }],
     };
 
   // --- which models / LLM providers ---
@@ -237,7 +237,7 @@ export function ask(raw: string, kb: KB): Answer | null {
     return {
       kind: "project",
       text: `${r.role} at ${r.org} (${r.period}). ${r.lead.replace(/\.?$/, ".")}`,
-      links: [{ label: "Experience", href: "/experience" }, ...linked.slice(0, 2).map(projectLink)],
+      links: [{ label: "Experience", href: "/quick" }, ...linked.slice(0, 2).map(projectLink)],
     };
   }
 
@@ -269,7 +269,7 @@ export function ask(raw: string, kb: KB): Answer | null {
     const label = display(term);
     if (m.projects.length || m.roles.length) {
       const where = [...m.roles.map((r) => `his ${r.org} internship`), ...m.projects.map((p) => p.title)].slice(0, 2);
-      const links = [...(m.roles.length ? [{ label: "Experience", href: "/experience" }] : []), ...m.projects.slice(0, 2).map(projectLink), email];
+      const links = [...(m.roles.length ? [{ label: "Experience", href: "/quick" }] : []), ...m.projects.slice(0, 2).map(projectLink), email];
       return { kind: "skill", text: `${label} comes up in ${list(where)}, but it isn't one of his listed skills. Ask him how deep it goes.`, links: links.slice(0, 3) };
     }
     const near = /(torch|tensor|keras|jax|hugging|transformer|fine|lora|nlp|deep|mlops)/.test(term)
@@ -280,7 +280,7 @@ export function ask(raw: string, kb: KB): Answer | null {
     return {
       kind: "unknown",
       text: `${label} isn't in his projects, internships or CV, so I won't claim it.${near.length ? ` Closest on file: ${list(near.map((x) => x.name))}.` : ""}`,
-      links: [{ label: "All skills", href: "/skills" }, email],
+      links: [{ label: "All skills", href: "/quick" }, email],
     };
   }
 
@@ -293,7 +293,7 @@ export function ask(raw: string, kb: KB): Answer | null {
     return {
       kind: "list",
       text: `${kb.experience.length} internships: ${list(kb.experience.map((r) => `${r.role} at ${r.org} (${r.period})`))}.`,
-      links: [{ label: "Experience", href: "/experience" }],
+      links: [{ label: "Experience", href: "/quick" }],
     };
 
   if (isQuestion)

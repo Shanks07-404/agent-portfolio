@@ -17,9 +17,12 @@ const abs = (origin: string, href: string) => (href.startsWith("/") ? `${origin}
 export function answer(question: string, origin: string) {
   const q = question.trim().slice(0, 500);
   const a = ask(q, kb) ?? ask(`${q}?`, kb);
-  if (!a) return { text: "Ask a question about Vrushank: his skills, projects, internships, research, graduation or availability.", links: [], known: false };
-  return { text: a.text, links: a.links.map((l) => ({ label: l.label, url: abs(origin, l.href) })), known: a.kind !== "unknown" };
+  if (!a) return { text: "Ask a question about Vrushank: his skills, projects, internships, research, graduation or availability.", links: [], known: false, kind: "unknown" as const };
+  return { text: a.text, links: a.links.map((l) => ({ label: l.label, url: abs(origin, l.href) })), known: a.kind !== "unknown", kind: a.kind };
 }
+
+/** How many records an answer is drawn from (projects, internships, skills), for the monitor's "searched N records" line. */
+export const RECORD_COUNT = view.projects.length + view.experience.length + view.tools.length;
 
 export function profile(origin: string) {
   const { agent } = view;
