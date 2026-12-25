@@ -20,6 +20,7 @@ import { buildFrontWall } from './frontwall.js';
 import { computeEnv, PHASES, phaseName } from './daylight.js';
 import { Lanyard } from './lanyard.js';
 import { SUGGESTIONS } from './terminal.js';
+import { createReader } from './reader.js';
 import { mergeStatic, dedupeMaterials } from './merge.js';
 import { classify } from '../../src/lib/analytics/sources.ts';
 import { PAGES, ALIAS, BOOKS as BOOK_HTML, MEDALS as MEDAL_HTML } from './content.js';
@@ -388,15 +389,24 @@ function bookFront() {
   const pos = camera.localToWorld(local).sub(new THREE.Vector3(5, 0, 7.5).applyQuaternion(q));
   return { pos, rot: new THREE.Euler().setFromQuaternion(q) };
 }
+// the book slides off the shelf, turns to face you closed, then the reader takes over: the cover opens and
+// the pages turn with a real curl, straight to the book's live demo page
+const reader = createReader({ scene, camera, renderer });
+const bookBar = $('bookBar'), bookPage = $('bookPage'), bookRepo = $('bookRepo');
+reader.onChange = (at) => { bookPage.textContent = at <= 1 ? 'Page 1' : `Pages ${at * 2 - 2} and ${at * 2 - 1}`; $('bookPrev').disabled = at <= 1; $('bookNext').disabled = at >= reader.pages; };
 function pullOut(n) {
   if (busy) return;
   const go = () => {
     busy = true; openBook = n; card.classList.remove('on');
     const b = books[n]; const x0 = b.home.x;
-    const { pos: front, rot } = bookFront();
+    const front = reader.shelfPoseFor(reader.readingPose());
     tween(n, new THREE.Vector3(x0, BY + 3, BZ + 20), new THREE.Euler(), 0, 520, () => {
-      tween(n, front, rot, 0, 900, () => {
-        tween(n, front, rot, 1, 650, () => { busy = false; showCard(BOOK_HTML[n].html); });
+      tween(n, front.pos, front.rot, 0, 900, () => {
+        b.group.visible = false;
+        const a = document.createElement('div'); a.innerHTML = BOOK_HTML[n].html; const link = a.querySelector('a[href^="http"]');
+        bookRepo.hidden = !link; if (link) bookRepo.href = link.getAttribute('href');
+        reader.open(b.data, BOOK_HTML[n].html, null, () => { busy = false; });
+        bookBar.classList.add('on');
       });
     });
   };
@@ -404,9 +414,14 @@ function pullOut(n) {
 }
 function putBack(done) {
   const n = openBook; if (!n) { done && done(); return; }
-  busy = true; card.classList.remove('on'); const b = books[n];
-  tween(n, b.state.p.clone(), b.state.r.clone(), 0, 420, () => tween(n, new THREE.Vector3(b.home.x, BY + 3, BZ + 20), new THREE.Euler(), 0, 760, () => tween(n, home(n), new THREE.Euler(), 0, 420, () => { busy = false; openBook = null; done && done(); })));
+  busy = true; card.classList.remove('on'); bookBar.classList.remove('on'); const b = books[n];
+  const toShelf = () => tween(n, new THREE.Vector3(b.home.x, BY + 3, BZ + 20), new THREE.Euler(), 0, 760, () => tween(n, home(n), new THREE.Euler(), 0, 420, () => { busy = false; openBook = null; done && done(); }));
+  if (!reader.active) { tween(n, b.state.p.clone(), b.state.r.clone(), 0, 300, toShelf); return; }
+  reader.close((pose) => { b.state.p.copy(pose.pos); b.state.r.copy(pose.rot); b.group.position.copy(pose.pos); b.group.rotation.copy(pose.rot); b.hinge.rotation.y = 0; b.state.open = 0; b.group.visible = true; reader.hide(); toShelf(); });
 }
+$('bookPrev').onclick = () => reader.go(-1);
+$('bookNext').onclick = () => reader.go(1);
+$('bookBack').onclick = () => { if (!busy) putBack(() => showCard(PAGES.Shelving.html)); };
 function hoverLift(n) {
   if (openBook === n || busy) return;
   if (hoverBook && hoverBook !== n && hoverBook !== openBook) tween(hoverBook, home(hoverBook), new THREE.Euler(), 0, 220);
@@ -427,7 +442,7 @@ function backToLoft() {
   const leave = () => { card.classList.remove('on'); glideTo(orbitPos(orbit.th), qFromEuler(orbitEuler(orbit.th)), () => { focused = null; }); };
   if (openBook) putBack(leave); else leave();
 }
-addEventListener('keydown', (e) => { if (e.target === termIn && e.key !== 'Escape') return; if (introDone && (e.key === '+' || e.key === '=' || e.key === '-')) { zoomAt(innerWidth / 2, innerHeight / 2, e.key === '-' ? -0.2 : 0.2); return; } if (e.key === 'Escape' && zoom.target > 0.03) { zoom.target = 0; return; } if (!focused && introDone && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) { orbit.vel = Math.max(-0.9, Math.min(0.9, orbit.vel + (e.key === 'ArrowLeft' ? 1 : -1) * 0.6)); markTurned(); return; } if (e.key !== 'Escape' || !focused || glide || busy) return; if (openBook) putBack(() => showCard(PAGES.Shelving.html)); else backToLoft(); });
+addEventListener('keydown', (e) => { if (e.target === termIn && e.key !== 'Escape') return; if (reader.active && (e.key === 'ArrowRight' || e.key === 'ArrowLeft')) { reader.go(e.key === 'ArrowRight' ? 1 : -1); return; } if (introDone && (e.key === '+' || e.key === '=' || e.key === '-')) { zoomAt(innerWidth / 2, innerHeight / 2, e.key === '-' ? -0.2 : 0.2); return; } if (e.key === 'Escape' && zoom.target > 0.03) { zoom.target = 0; return; } if (!focused && introDone && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) { orbit.vel = Math.max(-0.9, Math.min(0.9, orbit.vel + (e.key === 'ArrowLeft' ? 1 : -1) * 0.6)); markTurned(); return; } if (e.key !== 'Escape' || !focused || glide || busy) return; if (openBook) putBack(() => showCard(PAGES.Shelving.html)); else backToLoft(); });
 
 // ---------- VT-3 terminal on the main monitor ----------
 const term = desk.monitors.term, termIn = $('termIn'), termBar = $('termBar'), termChips = $('termChips'), termHint = $('termHint');
@@ -480,7 +495,7 @@ if (vv) { vv.addEventListener('resize', keyboardShift); vv.addEventListener('scr
 termIn.addEventListener('focus', () => setTimeout(keyboardShift, 60)); termIn.addEventListener('blur', () => setTimeout(keyboardShift, 60));
 
 // ---------- pointer ----------
-let hovered = null, downAt = null, dragging = false, turning = false, turnHold = 0, lastTurnX = 0, lastTurnT = 0, lastTurnY = 0;
+let readerPtr = false, hovered = null, downAt = null, dragging = false, turning = false, turnHold = 0, lastTurnX = 0, lastTurnT = 0, lastTurnY = 0;
 const ptrs = new Map(); let pinch = null;
 const pdist = () => { const a = [...ptrs.values()]; return Math.hypot(a[0].x - a[1].x, a[0].y - a[1].y); };
 addEventListener('pointermove', (e) => {
@@ -488,6 +503,7 @@ addEventListener('pointermove', (e) => {
   if (ptrs.has(e.pointerId)) ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
   if (pinch && ptrs.size === 2) { zoom.target = Math.max(0, Math.min(1, pinch.z0 + Math.log(pdist() / pinch.d0) * 0.9)); return; }
   if (dragging) { dragTo(e.clientX, e.clientY); return; }
+  if (readerPtr) { reader.move(e.clientX); return; }
   const zoomed = zoom.target > 0.03;
   if (downAt && introDone && !glide && (!focused || zoomed) && (turning || Math.hypot(e.clientX - downAt.x, e.clientY - downAt.y) > 7)) {
     if (!turning) { turning = true; lastTurnX = e.clientX; lastTurnY = e.clientY; lastTurnT = performance.now(); outline.selectedObjects = []; hovered = null; markTurned(); }
@@ -511,14 +527,16 @@ canvas.addEventListener('pointerdown', (e) => {
   ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
   if (ptrs.size === 2) { const a = [...ptrs.values()]; pinch = { d0: pdist(), z0: zoom.target }; turning = false; downAt = null; dragging = false; lanyard.grab = null; if (zoom.target < 0.03) zoomAt((a[0].x + a[1].x) / 2, (a[0].y + a[1].y) / 2, 0.001); return; }
   downAt = { x: e.clientX, y: e.clientY, t: performance.now() };
+  if (focused === 'Shelving' && reader.active && !busy && reader.down(e.clientX, e.clientY)) { readerPtr = true; downAt = null; canvas.setPointerCapture(e.pointerId); return; }
   if (focused === 'ID Lanyard' && !glide) { const h = pick(e.clientX, e.clientY); if (h && h.key === 'ID Lanyard') { dragging = true; canvas.setPointerCapture(e.pointerId); canvas.style.cursor = 'grabbing'; dragTo(e.clientX, e.clientY); } }
 });
 const lift = (e) => { ptrs.delete(e.pointerId); if (ptrs.size < 2) pinch = null; };
-addEventListener('pointercancel', (e) => { lift(e); turning = false; downAt = null; });
+addEventListener('pointercancel', (e) => { lift(e); turning = false; downAt = null; if (readerPtr) { readerPtr = false; reader.up(NaN); } });
 canvas.addEventListener('wheel', (e) => { e.preventDefault(); zoomAt(e.clientX, e.clientY, Math.max(-0.25, Math.min(0.25, -e.deltaY * 0.0012))); }, { passive: false });
 addEventListener('pointerup', (e) => {
   const wasPinch = !!pinch; lift(e); if (wasPinch || ptrs.size) { downAt = null; turning = false; return; }
   if (dragging) { dragging = false; lanyard.grab = null; canvas.style.cursor = 'grab'; return; }
+  if (readerPtr) { readerPtr = false; reader.up(e.clientX); return; }
   if (turning) { turning = false; downAt = null; canvas.style.cursor = 'default'; if (performance.now() - lastTurnT > 80 || zoom.target > 0.03) orbit.vel = 0; return; }
   if (!downAt || Math.hypot(e.clientX - downAt.x, e.clientY - downAt.y) > 8) { downAt = null; return; }
   downAt = null; if (!introDone || glide || e.target !== canvas) return;
@@ -615,7 +633,7 @@ function updateHots() {
 }
 
 // ---------- resize ----------
-addEventListener('resize', () => { fitFov(); renderer.setSize(innerWidth, innerHeight); composer.setSize(innerWidth, innerHeight); outline.setSize(innerWidth, innerHeight); finish.uniforms.uRes.value.set(innerWidth, innerHeight); });
+addEventListener('resize', () => { fitFov(); setTimeout(() => reader.reframe(), 0); renderer.setSize(innerWidth, innerHeight); composer.setSize(innerWidth, innerHeight); outline.setSize(innerWidth, innerHeight); finish.uniforms.uRes.value.set(innerWidth, innerHeight); });
 
 // ---------- loop ----------
 let last = performance.now(), frame = 0;
@@ -669,6 +687,7 @@ function tick(now) {
   lanyard.step(dt);
   for (const m of shelf.medals) { const acc = new THREE.Vector2(-m.ang.x * 38 - m.vel.x * 2.4 + wind.x * 0.004 + gravityTilt.x * 2, -m.ang.y * 38 - m.vel.y * 2.4 - wind.z * 0.004); m.vel.addScaledVector(acc, dt); m.ang.addScaledVector(m.vel, dt); m.ang.y = Math.max(m.ang.y, -0.05); m.pivot.rotation.set(m.ang.y, 0, m.ang.x); }
   for (const p of misc.pendants) { const g = 490 / p.len; const acc = new THREE.Vector2(-p.ang.x * g - p.vel.x * 0.5 + Math.sin(t * 0.3 + p.len) * 0.0015 + wind.x * 0.00004, -p.ang.y * g - p.vel.y * 0.5 + Math.cos(t * 0.27 + p.len) * 0.0015); p.vel.addScaledVector(acc, dt); p.ang.addScaledVector(p.vel, dt); p.pivot.rotation.set(p.ang.y, 0, p.ang.x); }
+  reader.update(t);
   // book tweens
   tweens.forEach((tw, n) => { const b = books[n]; const q = clamp01((now - tw.s) / tw.d), kk = ease(q); b.state.p.lerpVectors(tw.p0, tw.p1, kk); b.state.r.set(tw.r0.x + (tw.r1.x - tw.r0.x) * kk, tw.r0.y + (tw.r1.y - tw.r0.y) * kk, tw.r0.z + (tw.r1.z - tw.r0.z) * kk); b.state.open = tw.o0 + (tw.o1 - tw.o0) * kk; b.group.position.copy(b.state.p); b.group.rotation.copy(b.state.r); b.hinge.rotation.y = -b.state.open * 150 * D2R; if (q >= 1) { tweens.delete(n); tw.done && tw.done(); } });
 
@@ -695,4 +714,4 @@ function tick(now) {
 }
 if (STILL) { $('me').classList.add('on'); }
 requestAnimationFrame(tick);
-window.__loft = { scene, camera, renderer, PAGES, books, lanyard, pick, outline, get introDone() { return introDone; }, openPage: (k) => { introDone = true; openPage(k); }, pullOut: (n) => pullOut(n), get focused() { return focused; } };
+window.__loft = { scene, camera, renderer, PAGES, books, reader, lanyard, pick, outline, get introDone() { return introDone; }, openPage: (k) => { introDone = true; openPage(k); }, pullOut: (n) => pullOut(n), get focused() { return focused; } };

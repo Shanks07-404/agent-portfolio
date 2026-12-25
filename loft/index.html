@@ -83,6 +83,14 @@
   .tbar a:focus-visible, .tbar button:focus-visible { outline: 2px solid #FFB070; outline-offset: 2px; }
   .tin { position: fixed; top: 0; left: 0; width: 1px; height: 1px; padding: 0; border: 0; opacity: 0; font-size: 16px; caret-color: transparent; pointer-events: none; }
   body.term .turns, body.term .hint { opacity: 0 !important; pointer-events: none !important; }
+  .bbar { gap: 10px; padding: 8px 10px; flex-wrap: nowrap; }
+  .bnav { display: flex; align-items: center; gap: 6px; }
+  .bnav button { width: 38px; height: 34px; border-radius: 999px; font: 500 20px/1 "Instrument Sans", sans-serif; color: #EDE6D8; background: transparent; border: 1.5px solid rgba(237,230,216,.5); cursor: pointer; }
+  .bnav button:hover { background: rgba(237,230,216,.14); }
+  .bnav button:disabled { opacity: .3; cursor: default; }
+  .bbar .bpg { font: italic 15px "STIX Two Text", serif; color: #EDE6D8; min-width: 118px; text-align: center; }
+  .bbar [hidden] { display: none !important; }
+  @media (max-width: 520px) { .bbar { flex-wrap: wrap; justify-content: center; } .bnav { flex-basis: 100%; justify-content: center; } .bbar .tchips { flex: 0 0 auto; } }
   @media (max-width: 700px) { .tbar { bottom: 12px; padding: 8px 10px; gap: 8px; } .thint { font-size: 14px; flex-basis: 100%; text-align: center; } }
   .turns { position: fixed; left: 50%; bottom: 58px; transform: translateX(-50%); display: flex; align-items: center; gap: 10px; opacity: 0; pointer-events: none; transition: opacity .8s; }
   .turns.on { opacity: 1; pointer-events: auto; } .turns.on.hide { opacity: 0; pointer-events: none; }
@@ -127,6 +135,11 @@
   <button class="skip" id="skip">Skip intro</button>
   <div class="tag2" id="tag2"></div>
   <div class="card" id="card" role="dialog" aria-live="polite"></div>
+  <div class="tbar bbar" id="bookBar" role="group" aria-label="Book controls">
+    <div class="bnav"><button id="bookPrev" type="button" aria-label="Previous page">‹</button><span class="bpg" id="bookPage" aria-live="polite">Page 1</span><button id="bookNext" type="button" aria-label="Next page">›</button></div>
+    <div class="tchips"><a id="bookRepo" href="#" target="_blank" rel="noopener">Open on GitHub</a></div>
+    <button class="tback" id="bookBack" type="button">Put it back</button>
+  </div>
   <div class="tbar" id="termBar" role="group" aria-label="Ask VT-3">
     <p class="thint" id="termHint">Type your question on the screen and press Enter.</p>
     <div class="tchips" id="termChips"></div>
