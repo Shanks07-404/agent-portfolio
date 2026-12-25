@@ -15,6 +15,10 @@ test("the site root serves the 3D loft", async ({ request }) => {
   expect(html).toContain('href="/quick"');
 });
 
+test("the Work shelf keeps a slot for the industry project", async ({ request }) => {
+  expect(await (await request.get("/loft/app.js")).text()).toContain("UAE energy sector");
+});
+
 test("the loft loads without CSP violations or script errors", async ({ page }) => {
   test.setTimeout(90_000);
   const problems: string[] = [];
