@@ -566,6 +566,7 @@ addEventListener('resize', () => { fitFov(); renderer.setSize(innerWidth, innerH
 let last = performance.now(), frame = 0;
 const tmpE = new THREE.Euler(), tmpQ = new THREE.Quaternion();
 function tick(now) {
+  if (window.__loftPaused) { requestAnimationFrame(tick); return; } // the quick view is open over the loft: stop drawing
   const dt = Math.max(0, Math.min(0.05, (now - last) / 1000)); last = now;
   let t = (now - t0) / 1000;
   if (skipped && !introDone) { t0 = now - 6000; t = 6; }

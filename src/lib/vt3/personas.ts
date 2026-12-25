@@ -81,7 +81,7 @@ export const PERSONA_CONFIG: Record<Persona, PersonaConfig> = {
 };
 
 export const VT3_LINES = {
-  greet: "I'm VT-3. I represent Vrushank Tipnis, an ML and agentic AI engineer. Who's asking?",
+  greet: "I'm VT-3. I represent Vrushank Tipnis, an AI/ML engineer. Who's asking?",
   greetBack: (p: Persona) =>
     `Welcome back. Last time you were here as a ${PERSONA_CONFIG[p].label.toLowerCase()}. Pick up where you left off, or tell me if that changed.`,
   skip: "No answer is an answer. I'll work it out from what you look at.",

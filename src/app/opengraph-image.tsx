@@ -1,7 +1,7 @@
 import { buildView } from "@/lib/view";
 import { OG_SIZE, renderCard } from "@/lib/og";
 
-export const alt = "Vrushank Tipnis, ML and Agentic AI Engineer. Open to internships, Summer 2027.";
+export const alt = "Vrushank Tipnis, AI/ML Engineer. Open to internships, Summer 2027.";
 export const size = OG_SIZE;
 export const contentType = "image/png";
 

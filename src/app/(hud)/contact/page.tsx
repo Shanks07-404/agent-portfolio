@@ -5,7 +5,7 @@ import { About } from "@/components/Sections";
 import { Contact } from "@/components/Contact";
 import { AgentAccess } from "@/components/AgentAccess";
 
-export const metadata: Metadata = { title: "Contact", description: "Reach Vrushank Tipnis, ML and agentic AI engineer, open to internships in Summer 2027." };
+export const metadata: Metadata = { title: "Contact", description: "Reach Vrushank Tipnis, AI/ML engineer, open to internships in Summer 2027." };
 
 export default function ContactPage() {
   const view = buildView();

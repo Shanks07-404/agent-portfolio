@@ -60,7 +60,7 @@ export function CommandBar({ resume, totalMissions, companies, kb }: { resume: s
           assistant.say(
             p
               ? `Welcome back. Still tuned for a ${PERSONA_CONFIG[p].label.toLowerCase()}. Say the word if that changed.`
-              : "VT-3 online. I'm the personal agent of Vrushank Tipnis, ML and agentic AI engineer. Tell me who you are, or ask for his projects.",
+              : "VT-3 online. I'm the personal agent of Vrushank Tipnis, AI/ML engineer. Tell me who you are, or ask for his projects.",
           );
         }
       },

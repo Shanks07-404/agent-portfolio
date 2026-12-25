@@ -1,5 +1,5 @@
 {
-  "default": { "subtitle": "ML and agentic AI engineer, from data pipelines to multi-agent systems", "boot": "no operator profile, default policy" },
+  "default": { "subtitle": "AI/ML engineer, from data pipelines to multi-agent systems", "boot": "no operator profile, default policy" },
   "ml": { "subtitle": "ML engineer: data pipelines, models and evaluation", "boot": "operator profile: ML engineering" },
   "agents": { "subtitle": "Agentic AI engineer: multi-agent orchestration and agent memory", "boot": "operator profile: agentic systems" },
   "backend": { "subtitle": "Backend engineer for AI systems: APIs, auth and streaming", "boot": "operator profile: backend" },

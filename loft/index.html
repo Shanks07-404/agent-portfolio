@@ -4,11 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Vrushank Tipnis — night loft</title>
-<meta name="description" content="Vrushank Tipnis, ML and agentic AI engineer. Walk around a 3D loft: projects on the shelf, research on the bench, an ID card on the lamp, and VT-3, an agent that answers questions about his work.">
+<meta name="description" content="Vrushank Tipnis, AI/ML engineer. Walk around a 3D loft: projects on the shelf, research on the bench, an ID card on the lamp, and VT-3, an agent that answers questions about his work.">
 <link rel="canonical" href="https://agent-portfolio-jet.vercel.app/">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://agent-portfolio-jet.vercel.app/">
-<meta property="og:title" content="Vrushank Tipnis — ML and agentic AI engineer">
+<meta property="og:title" content="Vrushank Tipnis — AI/ML engineer">
 <meta property="og:description" content="A 3D loft you can walk around: projects, research, hackathon wins, and VT-3, an agent that answers questions about his work.">
 <meta property="og:image" content="https://agent-portfolio-jet.vercel.app/opengraph-image">
 <meta name="twitter:card" content="summary_large_image">
@@ -17,7 +17,25 @@
 <style>
 
   html, body { margin: 0; height: 100%; font: 400 15px/1.5 "Instrument Sans", system-ui, sans-serif; color: #EDE6D8; }
-  .me { position: fixed; top: 26px; left: 30px; opacity: 0; transform: translateY(6px); transition: opacity 1.2s, transform 1.2s; pointer-events: none; }
+  .me { position: fixed; top: 26px; left: 30px; z-index: 6; opacity: 0; transform: translateY(6px); transition: opacity 1.2s, transform 1.2s; pointer-events: none; }
+  .me .about { margin: 10px 0 14px; max-width: 330px; font-size: 14.5px; line-height: 1.45; color: #D8D0C0; text-shadow: 0 1px 12px rgba(0,0,0,.75); }
+  .quick { display: flex; gap: 8px; pointer-events: auto; }
+  .qb { display: inline-flex; align-items: center; height: 38px; padding: 0 18px; border-radius: 999px; font: 500 14.5px "Instrument Sans", sans-serif; text-decoration: none; color: #EDE6D8; border: 1.5px solid rgba(237,230,216,.85); background: rgba(7,8,11,.5); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); transition: background .2s, color .2s; }
+  .qb:hover { background: rgba(237,230,216,.16); }
+  .qb-cv { background: #EDE6D8; color: #14161c; border-color: #EDE6D8; }
+  .qb-cv:hover { background: #fff; }
+  .qb:focus-visible, .qv button:focus-visible, .qv a:focus-visible { outline: 2px solid #FFB070; outline-offset: 3px; }
+  .qv { position: fixed; inset: 0; z-index: 30; display: grid; grid-template-rows: auto 1fr; gap: 10px; padding: 18px 4vw 3vh; background: rgba(5,6,10,.72); -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px); opacity: 0; transition: opacity .3s; }
+  .qv[hidden] { display: none; }
+  .qv.on { opacity: 1; }
+  .qv-bar { display: flex; justify-content: flex-end; gap: 10px; }
+  .qv-bar a, .qv-bar button { display: inline-flex; align-items: center; height: 38px; padding: 0 18px; border-radius: 999px; font: 500 14.5px "Instrument Sans", sans-serif; cursor: pointer; text-decoration: none; }
+  .qv-page { color: #EDE6D8; border: 1.5px solid rgba(237,230,216,.6); }
+  .qv-close { background: #EDE6D8; color: #14161c; border: 0; }
+  .qv iframe { width: 100%; height: 100%; border: 0; border-radius: 6px; background: #e9e1cf; transform: translateY(14px); transition: transform .35s; box-shadow: 0 30px 80px rgba(0,0,0,.5); }
+  .qv.on iframe { transform: none; }
+  @media (prefers-reduced-motion: reduce) { .qv, .qv iframe { transition: none; } }
+  @media (max-width: 700px) { .me { top: 16px; left: 16px; right: 16px; } .me .about { font-size: 13.5px; max-width: 78vw; margin: 6px 0 10px; } .qb { height: 34px; padding: 0 14px; font-size: 14px; } .qv { padding: 10px 0 0; gap: 8px; } .qv-bar { padding: 0 10px; } .qv iframe { border-radius: 10px 10px 0 0; } }
   .me.on { opacity: 1; transform: none; }
   .nojs, .nogl { position: fixed; inset: 0; display: grid; place-content: center; margin: 0; padding: 24px; text-align: center; font: 400 17px/1.5 "STIX Two Text", Georgia, serif; color: #EDE6D8; background: #0d0f14; z-index: 20; }
   .nojs a, .nogl a { color: #F4EEDF; }
@@ -81,7 +99,18 @@
   <canvas id="gl" aria-label="A 3D loft at night. Objects in the room open pages: the monitors, the shelf, the workbench, the ID card and the telescope."></canvas>
   <div class="loader" id="loader"><div>Switching the lights on<i></i></div></div>
   <noscript><p class="nojs">The loft needs JavaScript. <a href="/ask">Open the plain site</a>.</p></noscript>
-  <div class="me" id="me"><b>Vrushank Tipnis</b><span>ML and agentic AI engineer</span></div>
+  <div class="me on" id="me">
+    <b>Vrushank Tipnis</b><span>AI/ML engineer</span>
+    <p class="about">I build ML systems and AI agents, from data pipelines to multi-agent orchestration.</p>
+    <div class="quick">
+      <a class="qb qb-cv" id="cvBtn" href="/Vrushank_Tipnis_CV.pdf" target="_blank" rel="noopener">CV</a>
+      <a class="qb" id="qvBtn" href="/quick" aria-haspopup="dialog">Quick view</a>
+    </div>
+  </div>
+  <div class="qv" id="qv" role="dialog" aria-modal="true" aria-label="Quick view of Vrushank's work" hidden>
+    <div class="qv-bar"><a class="qv-page" href="/quick" target="_blank" rel="noopener">Open as a page</a><button class="qv-close" id="qvClose">Close</button></div>
+    <iframe id="qvFrame" title="Quick view: experience, research, projects and skills"></iframe>
+  </div>
   <p class="hint" id="hint">Move your mouse to look around the loft.</p>
   <button class="skip" id="skip">Skip intro</button>
   <div class="tag2" id="tag2"></div>
@@ -121,5 +150,36 @@
       else start(path.replace(/\/?(index\.html)?$/, '/'));
     })();
   </script>
+<script>
+// CV opens in a new tab and downloads; Quick view opens a one-page summary over the loft. Both work before the 3D has loaded.
+(function () {
+  var cv = document.getElementById('cvBtn'), qvBtn = document.getElementById('qvBtn'), qv = document.getElementById('qv'), frame = document.getElementById('qvFrame'), close = document.getElementById('qvClose');
+  function track(t) { try { var n = navigator; if (n.doNotTrack === '1' || n.globalPrivacyControl || n.webdriver) return; var b = JSON.stringify({ t: t }); if (!(n.sendBeacon && n.sendBeacon('/api/t', new Blob([b], { type: 'text/plain' })))) fetch('/api/t', { method: 'POST', body: b, keepalive: true }).catch(function () {}); } catch (e) {} }
+  cv.addEventListener('click', function () {
+    track('cv');
+    try { var a = document.createElement('a'); a.href = cv.getAttribute('href'); a.download = 'Vrushank_Tipnis_CV.pdf'; document.body.appendChild(a); a.click(); a.remove(); } catch (e) {}
+  });
+  var last = null;
+  function open(e) {
+    if (e) e.preventDefault();
+    last = document.activeElement;
+    if (!frame.getAttribute('src')) frame.setAttribute('src', '/quick');
+    qv.hidden = false; requestAnimationFrame(function () { qv.classList.add('on'); });
+    window.__loftPaused = true; close.focus();
+    if (location.hash !== '#quick') history.replaceState(null, '', '#quick');
+  }
+  function shut() {
+    qv.classList.remove('on'); window.__loftPaused = false;
+    setTimeout(function () { qv.hidden = true; }, 300);
+    if (location.hash === '#quick') history.replaceState(null, '', location.pathname + location.search);
+    if (last && last.focus) last.focus();
+  }
+  qvBtn.addEventListener('click', open);
+  close.addEventListener('click', shut);
+  qv.addEventListener('click', function (e) { if (e.target === qv) shut(); });
+  window.addEventListener('keydown', function (e) { if (!qv.hidden && e.key === 'Escape') { e.stopImmediatePropagation(); e.preventDefault(); shut(); } }, true);
+  if (location.hash === '#quick') open();
+})();
+</script>
 </body>
 </html>

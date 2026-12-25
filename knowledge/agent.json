@@ -2,7 +2,7 @@
   "name": "Vrushank Tipnis",
   "handle": "vrushank-tipnis",
   "version": "v3.0",
-  "role": "ML and Agentic AI Engineer",
+  "role": "AI/ML Engineer",
   "systemPrompt": [
     "I build ML systems and AI agents, from data pipelines to multi-agent orchestration.",
     "Right now I'm working on memory-informed agents for self-adaptive IoT, and on keeping RAG systems trustworthy when their data is attacked.",

@@ -777,3 +777,29 @@ test.describe("security", () => {
     expect(errors).toEqual([]);
   });
 });
+
+test.describe("recruiter shortcuts", () => {
+  test("the loft shows the title, a summary line, CV and Quick view under the name", async ({ request }) => {
+    const html = await (await request.get("/")).text();
+    expect(html).toContain("AI/ML engineer");
+    expect(html).toContain('id="cvBtn" href="/Vrushank_Tipnis_CV.pdf"');
+    expect(html).toContain('id="qvBtn" href="/quick"');
+    expect((await request.get("/Vrushank_Tipnis_CV.pdf")).headers()["content-type"]).toContain("application/pdf");
+  });
+
+  test("the quick view lists experience, research, projects and skills", async ({ page }) => {
+    await page.goto("/quick");
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Vrushank Tipnis");
+    for (const h of ["Experience", "Research", "Projects", "Skills", "Education"]) await expect(page.getByRole("heading", { name: h, level: 2 })).toBeVisible();
+    await expect(page.getByRole("link", { name: "Download CV" }).first()).toHaveAttribute("href", "/Vrushank_Tipnis_CV.pdf");
+  });
+
+  test("only the quick view may be framed, and only by this site", async ({ request }) => {
+    const q = (await request.get("/quick")).headers();
+    expect(q["content-security-policy"]).toContain("frame-ancestors 'self'");
+    expect(q["x-frame-options"]).toBe("SAMEORIGIN");
+    const home = (await request.get("/")).headers();
+    expect(home["content-security-policy"]).toContain("frame-src 'self'");
+    expect(home["x-frame-options"]).toBe("DENY");
+  });
+});
