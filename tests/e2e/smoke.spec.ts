@@ -92,7 +92,7 @@ test.describe("VT-3 on the loft's monitor", () => {
     await expect(page.locator("#termBar")).toHaveClass(/on/, { timeout: 10_000 });
     const asked = page.waitForResponse((r) => r.url().endsWith("/api/ask"));
     await page.focus("#termIn");
-    await page.keyboard.type("what did he build at technocit?");
+    await page.fill("#termIn", "what did he build at technocit?"); // one input event: typing key by key stalls under software WebGL in CI
     await page.keyboard.press("Enter");
     expect((await asked).status()).toBe(200);
     await expect(page.locator("#termChips")).toContainText("quick view", { timeout: 20_000 });
