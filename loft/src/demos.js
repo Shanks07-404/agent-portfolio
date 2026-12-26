@@ -1,9 +1,9 @@
 // Live demo pages for the reader: one small animated sketch per book, drawn on the page canvas.
 // Each factory returns { kicker, title, caption, draw(ctx, w, h, t) } with t in seconds.
-const INK = '#121a2e', RED = '#b2321f', GREEN = '#2f7d5b', BLUE = '#2f5d8a', MUTED = '#5a6078', GOLD = '#b07d1e', LINE = 'rgba(18,26,46,.18)';
+const INK = '#0b1020', RED = '#a42a18', GREEN = '#2f7d5b', BLUE = '#2f5d8a', MUTED = '#3a4054', GOLD = '#9a6a10', LINE = 'rgba(18,26,46,.32)';
 const sans = (s, w = 500) => `${w} ${s}px "Instrument Sans", sans-serif`;
-const serif = (s) => `400 ${s}px "STIX Two Text", Georgia, serif`;
-const mono = (s) => `500 ${s}px ui-monospace, "SFMono-Regular", Menlo, monospace`;
+const serif = (s) => `500 ${s}px "STIX Two Text", Georgia, serif`;
+const mono = (s) => `600 ${s}px ui-monospace, "SFMono-Regular", Menlo, monospace`;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 function rnd(seed) { let s = seed; return () => { s = (s * 16807) % 2147483647; return (s - 1) / 2147483646; }; }
 function frame(x, w, h) { x.strokeStyle = LINE; x.lineWidth = 2; x.strokeRect(1, 1, w - 2, h - 2); }
