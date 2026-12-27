@@ -393,19 +393,21 @@ function bookFront() {
 // the pages turn with a real curl, straight to the book's live demo page
 const reader = createReader({ scene, camera, renderer });
 const bookBar = $('bookBar'), bookPage = $('bookPage'), bookRepo = $('bookRepo');
-reader.onChange = (at) => { bookPage.textContent = at <= 1 ? 'Page 1' : `Pages ${at * 2 - 2} and ${at * 2 - 1}`; $('bookPrev').disabled = at <= 1; $('bookNext').disabled = at >= reader.pages; };
+reader.onChange = (at) => { bookPage.textContent = at <= 1 ? 'Page 1 of 3' : 'Pages 2 and 3 of 3'; $('bookPrev').disabled = at <= 1; $('bookNext').disabled = at >= reader.pages; };
 function pullOut(n) {
   if (busy) return;
   const go = () => {
     busy = true; openBook = n; card.classList.remove('on');
     const b = books[n]; const x0 = b.home.x;
+    // the pages are drawn and uploaded while the book travels, so the open itself never stalls
+    reader.load(b.data, BOOK_HTML[n].html, b.coverMat);
     const front = reader.shelfPoseFor(reader.readingPose());
+    const a = document.createElement('div'); a.innerHTML = BOOK_HTML[n].html; const link = a.querySelector('a[href^="http"]');
+    bookRepo.hidden = !link; if (link) bookRepo.href = link.getAttribute('href');
     tween(n, new THREE.Vector3(x0, BY + 3, BZ + 20), new THREE.Euler(), 0, 520, () => {
-      tween(n, front.pos, front.rot, 0, 900, () => {
-        b.group.visible = false;
-        const a = document.createElement('div'); a.innerHTML = BOOK_HTML[n].html; const link = a.querySelector('a[href^="http"]');
-        bookRepo.hidden = !link; if (link) bookRepo.href = link.getAttribute('href');
-        reader.open(b.data, BOOK_HTML[n].html, null, () => { busy = false; });
+      tween(n, front.pos, front.rot, 0, 950, () => {
+        // the reader's cover (the same material) takes the shelf copy's place in the same frame
+        reader.open((ok) => { busy = false; if (!ok) bookBar.classList.remove('on'); }, () => { b.group.visible = false; });
         bookBar.classList.add('on');
       });
     });
