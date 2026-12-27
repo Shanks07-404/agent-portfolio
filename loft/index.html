@@ -165,7 +165,7 @@
       // served by a rewrite, so look for them under /loft/ first.
       var path = location.pathname;
       var start = function (base) {
-      var faces = [['STIX Two Text', 'stix-two-text-latin-400-normal', 'normal', '400'], ['STIX Two Text', 'stix-two-text-latin-400-italic', 'italic', '400'],
+      var faces = [['STIX Two Text', 'stix-two-text-latin-400-normal', 'normal', '400'], ['STIX Two Text', 'stix-two-text-latin-400-italic', 'italic', '400'], ['STIX Two Text', 'stix-two-text-latin-500-normal', 'normal', '500'], ['STIX Two Text', 'stix-two-text-latin-600-normal', 'normal', '600'],
         ['Instrument Sans', 'instrument-sans-latin-400-normal', 'normal', '400'], ['Instrument Sans', 'instrument-sans-latin-500-normal', 'normal', '500'], ['Instrument Sans', 'instrument-sans-latin-600-normal', 'normal', '600']];
       var loads = [];
       if (window.FontFace && document.fonts) faces.forEach(function (f) { var ff = new FontFace(f[0], 'url(' + base + 'fonts/' + f[1] + '.woff2) format("woff2")', { style: f[2], weight: f[3], display: 'swap' }); document.fonts.add(ff); loads.push(ff.load().catch(function () {})); });

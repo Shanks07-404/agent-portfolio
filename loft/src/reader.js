@@ -9,7 +9,7 @@ const WC = 16.6, HC = 25.2;     // cover board (same as the shelf book's cover)
 const T = 1.6;                  // page-block thickness on each side when open
 const SEG = 36, ROWS = 10;
 const PX = 768, PY = 1152;      // page canvas
-const PAPER = '#f3ecdc', INK = '#121a2e', RED = '#b2321f', MUTED = '#5a6078';
+const PAPER = '#f3ecdc', INK = '#0b1020', RED = '#a42a18', MUTED = '#3a4054';
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const smooth = (a, b, v) => { const t = clamp((v - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
 const easeIO = (t) => t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
@@ -27,11 +27,11 @@ function paper(x, spineLeft, num) {
 }
 function wrap(x, text, maxW) { const out = []; let line = ''; text.split(/\s+/).forEach(w => { const t = line ? line + ' ' + w : w; if (x.measureText(t).width > maxW && line) { out.push(line); line = w; } else line = t; }); if (line) out.push(line); return out; }
 // writes paragraphs from y; shrinks the type until everything fits above maxY
-function prose(x, items, y, maxY, { size = 31, bullet = false, color = INK } = {}) {
-  for (let s = size; s >= 20; s -= 1) {
-    x.font = `400 ${s}px "STIX Two Text", Georgia, serif`; const lh = s * 1.36, ind = bullet ? 30 : 0;
+function prose(x, items, y, maxY, { size = 34, bullet = false, color = INK } = {}) {
+  for (let s = size; s >= 22; s -= 1) {
+    x.font = `500 ${s}px "STIX Two Text", Georgia, serif`; const lh = s * 1.38, ind = bullet ? 30 : 0;
     const blocks = items.map(t => wrap(x, t, PX - 140 - ind)); const total = blocks.reduce((a, b) => a + b.length * lh + lh * 0.55, 0);
-    if (y + total <= maxY || s === 20) {
+    if (y + total <= maxY || s === 22) {
       x.fillStyle = color; let yy = y;
       blocks.forEach(ls => { if (bullet) { x.fillStyle = RED; x.fillRect(70, yy - s * 0.32, 9, 9); x.fillStyle = color; } ls.forEach(l => { x.fillText(l, 70 + ind, yy); yy += lh; }); yy += lh * 0.55; });
       return yy;
@@ -40,8 +40,8 @@ function prose(x, items, y, maxY, { size = 31, bullet = false, color = INK } = {
   return y;
 }
 function heading(x, kicker, title, y = 120) {
-  x.fillStyle = RED; x.font = 'italic 30px "STIX Two Text", Georgia, serif'; x.fillText(kicker, 70, y);
-  x.fillStyle = INK; let s = 64; x.font = `400 ${s}px "STIX Two Text", Georgia, serif`; while (x.measureText(title).width > PX - 140 && s > 36) { s -= 2; x.font = `400 ${s}px "STIX Two Text", Georgia, serif`; }
+  x.fillStyle = RED; x.font = 'italic 32px "STIX Two Text", Georgia, serif'; x.fillText(kicker, 70, y);
+  x.fillStyle = INK; let s = 66; x.font = `600 ${s}px "STIX Two Text", Georgia, serif`; while (x.measureText(title).width > PX - 140 && s > 36) { s -= 2; x.font = `600 ${s}px "STIX Two Text", Georgia, serif`; }
   const ls = wrap(x, title, PX - 140); ls.forEach((l, i) => x.fillText(l, 70, y + 72 + i * s * 1.1));
   const yy = y + 72 + (ls.length - 1) * s * 1.1 + 34; x.fillStyle = 'rgba(178,50,31,.55)'; x.fillRect(70, yy, 130, 3); return yy + 64;
 }
@@ -85,7 +85,8 @@ function endpaper(b) {
 function makeLeaf(w, h, front, back, rigid, segs = SEG) {
   const geo = new THREE.PlaneGeometry(w, h, segs, ROWS); geo.translate(w / 2, 0, 0);
   const rest = geo.attributes.position.array.slice();
-  const mat = (tex, side) => new THREE.MeshStandardMaterial({ map: tex, side, roughness: 0.92, metalness: 0, emissive: 0xffffff, emissiveMap: tex, emissiveIntensity: 0.32 });
+  // matte paper: diffuse light only, no glossy reflection to grey out the ink
+  const mat = (tex, side) => new THREE.MeshLambertMaterial({ map: tex, side, emissive: 0xffffff, emissiveMap: tex, emissiveIntensity: 0.3, toneMapped: false });
   back.repeat.x = -1; back.offset.x = 1; // read correctly once the sheet lies on the left
   const g = new THREE.Group();
   const f = new THREE.Mesh(geo, mat(front, THREE.FrontSide)), bk = new THREE.Mesh(geo, mat(back, THREE.BackSide));
@@ -128,23 +129,23 @@ export function createReader({ scene, camera, renderer }) {
     const intern = b.kind === 'internship';
     const pages = [];
     // 1 right: title page
-    { const [c, x] = cnv(); paper(x, true, 1); let y = heading(x, P.kind, P.title, 150); y = prose(x, [P.summary], y, PY - 420, { size: 34 });
-      x.fillStyle = MUTED; x.font = 'italic 28px "STIX Two Text", Georgia, serif'; x.fillText(intern ? 'Turn the page for what I built there.' : 'Turn the page to see it run.', 70, PY - 140); pages.push(c); }
+    { const [c, x] = cnv(); paper(x, true, 1); let y = heading(x, P.kind, P.title, 150); y = prose(x, [P.summary], y, PY - 420, { size: 38 });
+      x.fillStyle = MUTED; x.font = 'italic 30px "STIX Two Text", Georgia, serif'; x.fillText(intern ? 'Turn the page for what I built there.' : 'Turn the page to see it run.', 70, PY - 140); pages.push(c); }
     // 2 left: details
     { const [c, x] = cnv(); paper(x, false, 2); let y = heading(x, intern ? 'what I did' : 'how it works', intern ? 'The work' : P.title, 120);
-      const list = P.items.length ? P.items : [P.summary, ...P.rest].filter(Boolean); prose(x, list, y, PY - 110, { size: 31, bullet: P.items.length > 0 }); pages.push(c); }
+      const list = P.items.length ? P.items : [P.summary, ...P.rest].filter(Boolean); prose(x, list, y, PY - 110, { size: 34, bullet: P.items.length > 0 }); pages.push(c); }
     // 3 right: live demo (canvas redrawn while visible)
     const demo = DEMOS[b.name]; const [dc, dx] = cnv(); paper(dx, true, 3); pages.push(dc);
     // 4 left: wins and tools
     { const [c, x] = cnv(); paper(x, false, 4); let y = heading(x, 'the record', P.wins.length ? 'What it won' : 'In short', 120);
       const lines = [...P.wins, ...P.rest.filter(r => r !== P.summary)]; if (!lines.length) lines.push(P.summary);
-      y = prose(x, lines, y, PY - 360, { size: 31 });
-      if (P.tools) { x.fillStyle = RED; x.font = 'italic 28px "STIX Two Text", Georgia, serif'; x.fillText('built with', 70, Math.max(y + 20, PY - 300)); prose(x, [P.tools], Math.max(y + 70, PY - 250), PY - 110, { size: 30, color: MUTED }); }
+      y = prose(x, lines, y, PY - 360, { size: 34 });
+      if (P.tools) { x.fillStyle = RED; x.font = 'italic 28px "STIX Two Text", Georgia, serif'; x.fillText('built with', 70, Math.max(y + 20, PY - 300)); prose(x, [P.tools], Math.max(y + 70, PY - 250), PY - 110, { size: 32, color: MUTED }); }
       pages.push(c); }
     // 5 right: the end
     { const [c, x] = cnv(); paper(x, true, 5); let y = heading(x, 'the end', P.link ? 'See the code' : 'Thanks for reading', 150);
       const host = P.link ? P.link.replace(/^https?:\/\//, '') : '';
-      y = prose(x, P.link ? ['Everything in this book is on GitHub:', host, 'Use Open on GitHub below the book, or put the book back on the shelf.'] : ['Put the book back on the shelf, or pick another one.'], y, PY - 120, { size: 31 }); pages.push(c); }
+      y = prose(x, P.link ? ['Everything in this book is on GitHub:', host, 'Use Open on GitHub below the book, or put the book back on the shelf.'] : ['Put the book back on the shelf, or pick another one.'], y, PY - 120, { size: 34 }); pages.push(c); }
 
     const tx = pages.map(c => texOf(c, renderer));
     const coverT = texOf(coverCanvas(b), renderer), endT = texOf(endpaper(b), renderer);
@@ -157,7 +158,7 @@ export function createReader({ scene, camera, renderer }) {
     const lBoard = new THREE.Mesh(new THREE.BoxGeometry(WC, HC, 0.35), boardM.clone()); lBoard.position.set(-WC / 2, 0, -T - 0.2); lBoard.visible = false; body.add(lBoard);
     book.lBlock = lBlock; book.lBoard = lBoard;
     // last right-hand page lies on the right block
-    const last = new THREE.Mesh(new THREE.PlaneGeometry(W, H), new THREE.MeshStandardMaterial({ map: tx[4], roughness: 0.92, emissive: 0xffffff, emissiveMap: tx[4], emissiveIntensity: 0.32 }));
+    const last = new THREE.Mesh(new THREE.PlaneGeometry(W, H), new THREE.MeshLambertMaterial({ map: tx[4], emissive: 0xffffff, emissiveMap: tx[4], emissiveIntensity: 0.3, toneMapped: false }));
     last.position.set(W / 2 + 0.1, 0, 0.004); body.add(last);
     // leaves: cover (rigid), then two pages
     const cover = makeLeaf(WC, HC, coverT, endT, true, 4);
@@ -176,9 +177,9 @@ export function createReader({ scene, camera, renderer }) {
     if (!force && t - lastDemo < 1 / 30) return; lastDemo = t;
     const x = book.demoCtx; paper(x, true, 3);
     x.fillStyle = RED; x.font = 'italic 30px "STIX Two Text", Georgia, serif'; x.fillText(live.kicker || 'live', 70, 120);
-    x.fillStyle = INK; x.font = '400 50px "STIX Two Text", Georgia, serif'; x.fillText(live.title, 70, 190);
+    x.fillStyle = INK; x.font = '600 52px "STIX Two Text", Georgia, serif'; x.fillText(live.title, 70, 190);
     x.save(); x.beginPath(); x.rect(60, 240, PX - 120, 700); x.clip(); x.translate(60, 240); live.draw(x, PX - 120, 700, t); x.restore();
-    x.fillStyle = MUTED; prose(x, [live.caption], 1010, PY - 100, { size: 26, color: MUTED });
+    x.fillStyle = MUTED; prose(x, [live.caption], 1000, PY - 96, { size: 29, color: MUTED });
     demoTex.needsUpdate = true;
   }
 
