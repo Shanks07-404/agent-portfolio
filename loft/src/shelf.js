@@ -158,7 +158,7 @@ function buildProjectBooks(S, M) {
     mesh(new THREE.BoxGeometry(0.4, 25.2, 17), coverMats, { p: [0, 0, -8.3], parent: hinge });
     // inner first page (revealed when the cover swings open)
     const first = box(0.05, 23.6, 15.8, std(0xffffff, { map: null, roughness: 0.95 }), { p: [2.8, 0, -0.35], parent: G, cast: false });
-    out[b.name] = { group: G, hinge, first, data: b, home: G.position.clone() };
+    out[b.name] = { group: G, hinge, first, data: b, home: G.position.clone(), coverMat };
   });
   return out;
 }
