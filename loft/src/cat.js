@@ -148,7 +148,7 @@ export function buildCat(scene, M, LOW) {
   geo.computeBoundingSphere(); geo.boundingSphere.radius += 1;
 
   // fur: instanced shells; instance 0 is the skin, the rest push out along the normal and thin out
-  const SHELLS = LOW ? 9 : 18;
+  const SHELLS = LOW ? 8 : 14;
   const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.92, metalness: 0 });
   mat.onBeforeCompile = (sh) => {
     sh.uniforms.uShells = { value: SHELLS };
@@ -162,8 +162,11 @@ export function buildCat(scene, M, LOW) {
   mat.customProgramCacheKey = () => 'catfur' + SHELLS;
   const furMesh = new THREE.InstancedMesh(geo, mat, SHELLS); const I = new THREE.Matrix4();
   for (let i = 0; i < SHELLS; i++) furMesh.setMatrixAt(i, I);
-  furMesh.castShadow = true; furMesh.receiveShadow = true; furMesh.frustumCulled = true; furMesh.name = 'Cat Fur';
-  const body = group('Cat Body', G); body.add(furMesh);
+  furMesh.castShadow = false; furMesh.receiveShadow = true; furMesh.frustumCulled = true; furMesh.name = 'Cat Fur';
+  // the shadow comes from the bare body once, not from every fur shell (those were half the scene's triangles)
+  const shadowProxy = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false }));
+  shadowProxy.castShadow = true; shadowProxy.name = 'Cat Shadow';
+  const body = group('Cat Body', G); body.add(furMesh, shadowProxy);
 
   // face details: closed eyes, nose, whiskers
   const eyeMat = std(0x16110d, { roughness: 0.5 });

@@ -18,9 +18,9 @@
 
   html, body { margin: 0; height: 100%; font: 400 15px/1.5 "Instrument Sans", system-ui, sans-serif; color: #EDE6D8; }
   .me { position: fixed; top: 26px; left: 30px; z-index: 6; opacity: 0; transform: translateY(6px); transition: opacity 1.2s, transform 1.2s; pointer-events: none; }
-  .me .about { margin: 10px 0 14px; max-width: 330px; font-size: 14.5px; line-height: 1.45; color: #D8D0C0; text-shadow: 0 1px 12px rgba(0,0,0,.75); }
-  .quick { display: flex; gap: 8px; pointer-events: auto; }
-  .qb { display: inline-flex; align-items: center; height: 38px; padding: 0 18px; border-radius: 999px; font: 500 14.5px "Instrument Sans", sans-serif; text-decoration: none; color: #EDE6D8; border: 1.5px solid rgba(237,230,216,.85); background: rgba(7,8,11,.5); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); transition: background .2s, color .2s; }
+  .me .about { margin: 12px 0 18px; max-width: 430px; font-size: 18px; line-height: 1.45; color: #D8D0C0; text-shadow: 0 1px 12px rgba(0,0,0,.75); }
+  .quick { display: flex; gap: 10px; pointer-events: auto; }
+  .qb { display: inline-flex; align-items: center; height: 46px; padding: 0 24px; border-radius: 999px; font: 500 17px "Instrument Sans", sans-serif; text-decoration: none; color: #EDE6D8; border: 1.5px solid rgba(237,230,216,.85); background: rgba(7,8,11,.5); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); transition: background .2s, color .2s; }
   .qb:hover { background: rgba(237,230,216,.16); }
   .qb-cv { background: #EDE6D8; color: #14161c; border-color: #EDE6D8; }
   .qb-cv:hover { background: #fff; }
@@ -35,12 +35,16 @@
   .qv iframe { width: 100%; height: 100%; border: 0; border-radius: 6px; background: #e9e1cf; transform: translateY(14px); transition: transform .35s; box-shadow: 0 30px 80px rgba(0,0,0,.5); }
   .qv.on iframe { transform: none; }
   @media (prefers-reduced-motion: reduce) { .qv, .qv iframe { transition: none; } }
-  @media (max-width: 700px) { .me { top: 16px; left: 16px; right: 16px; } .me .about { font-size: 13.5px; max-width: 78vw; margin: 6px 0 10px; } .qb { height: 34px; padding: 0 14px; font-size: 14px; } .qv { padding: 10px 0 0; gap: 8px; } .qv-bar { padding: 0 10px; } .qv iframe { border-radius: 10px 10px 0 0; } }
+  @media (max-width: 700px) { .me { top: 16px; left: 16px; right: 16px; } .me .about { font-size: 15.5px; max-width: 86vw; margin: 8px 0 12px; } .qb { height: 42px; padding: 0 18px; font-size: 15.5px; } .qv { padding: 10px 0 0; gap: 8px; } .qv-bar { padding: 0 10px; } .qv iframe { border-radius: 10px 10px 0 0; } }
   .me.on { opacity: 1; transform: none; }
   .nojs, .nogl { position: fixed; inset: 0; display: grid; place-content: center; margin: 0; padding: 24px; text-align: center; font: 400 17px/1.5 "STIX Two Text", Georgia, serif; color: #EDE6D8; background: #0d0f14; z-index: 20; }
   .nojs a, .nogl a { color: #F4EEDF; }
-  .me b { display: block; font: 400 32px/1.05 "STIX Two Text", Georgia, serif; letter-spacing: -0.01em; text-shadow: 0 2px 18px rgba(0,0,0,.6); }
-  .me span { font-size: 14.5px; color: #C9C1B1; }
+  .me b { display: block; font: 400 44px/1.05 "STIX Two Text", Georgia, serif; letter-spacing: -0.01em; text-shadow: 0 2px 18px rgba(0,0,0,.6); }
+  .me span { display: block; margin-top: 4px; font-size: 19px; color: #D6CEBE; text-shadow: 0 1px 12px rgba(0,0,0,.75); }
+  /* while a section is open, the header steps back so the section has the focus */
+  .me.on { transition: opacity .45s, transform .45s; }
+  body.focus .me.on { opacity: 0; transform: translateY(-10px); pointer-events: none; }
+  body.focus .me.on .quick { pointer-events: none; }
   .hint { position: fixed; left: 50%; bottom: 26px; transform: translateX(-50%); font: italic 16px "STIX Two Text", serif; color: #CFC7B6; opacity: 0; transition: opacity 1.2s; pointer-events: none; white-space: nowrap; }
   .hint.on { opacity: .9; }
   .skip { position: fixed; right: 24px; bottom: 22px; font: 500 14px "Instrument Sans", sans-serif; background: none; border: 0; color: #EDE6D8; text-decoration: underline; cursor: pointer; transition: opacity .4s; }
@@ -61,7 +65,7 @@
   .card a:focus-visible, .card button:focus-visible { outline: 2px solid #C23B2E; outline-offset: 2px; }
   .motion { position: fixed; left: 50%; bottom: 70px; transform: translateX(-50%); display: none; font: 500 14px "Instrument Sans", sans-serif; height: 40px; padding: 0 18px; border-radius: 999px; border: 1.5px solid #EDE6D8; background: rgba(7,8,11,.55); color: #EDE6D8; cursor: pointer; }
   .motion.on { display: inline-flex; align-items: center; }
-  @media (max-width: 700px) { .me b { font-size: 24px; } .hint { white-space: normal; width: 86vw; text-align: center; } .card { top: auto; bottom: 16px; right: 16px; max-height: 52vh; transform: translateY(26px); } .card.on { transform: none; } }
+  @media (max-width: 700px) { .me b { font-size: 32px; } .me span { font-size: 16px; } .hint { white-space: normal; width: 86vw; text-align: center; } .card { top: auto; bottom: 16px; right: 16px; max-height: 52vh; transform: translateY(26px); } .card.on { transform: none; } }
 
   html, body { background: #05060a; overflow: hidden; touch-action: none; }
   #gl { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
@@ -170,14 +174,14 @@
       var loads = [];
       if (window.FontFace && document.fonts) faces.forEach(function (f) { var ff = new FontFace(f[0], 'url(' + base + 'fonts/' + f[1] + '.woff2) format("woff2")', { style: f[2], weight: f[3], display: 'swap' }); document.fonts.add(ff); loads.push(ff.load().catch(function () {})); });
       var go = function () {
-        var s = document.createElement('script'); s.src = base + 'app.js?v=1253275ba3a6';
+        var s = document.createElement('script'); s.src = base + 'app.js?v=abb74c4d6adc';
         s.onload = function () { setTimeout(function () { document.getElementById('loader').classList.add('off'); }, 250); };
         s.onerror = function () { document.querySelector('#loader div').firstChild.textContent = 'The loft could not load. Refresh to try again.'; };
         document.body.appendChild(s);
       };
       Promise.race([Promise.all(loads), new Promise(function (r) { setTimeout(r, 2500); })]).then(go, go);
       };
-      if (path === '/' && window.fetch) fetch('/loft/app.js?v=1253275ba3a6', { method: 'HEAD' }).then(function (r) { start(r.ok ? '/loft/' : '/'); }, function () { start('/'); });
+      if (path === '/' && window.fetch) fetch('/loft/app.js?v=abb74c4d6adc', { method: 'HEAD' }).then(function (r) { start(r.ok ? '/loft/' : '/'); }, function () { start('/'); });
       else start(path.replace(/\/?(index\.html)?$/, '/'));
     })();
   </script>
