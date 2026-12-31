@@ -18,7 +18,7 @@ export function buildRoom(scene, M) {
 
   // ---------- brick walls ----------
   const bk = T.brick();
-  const brickMat = (w, h) => { const m = bk.map.clone(), n = bk.normalMap.clone(); const rx = w / 86, ry = h / 104; m.repeat.set(rx, ry); n.repeat.set(rx, ry); m.needsUpdate = n.needsUpdate = true; return std(0xffffff, { map: m, normalMap: n, normalScale: new THREE.Vector2(1.2, 1.2), roughness: 0.92 }); };
+  const brickMat = (w, h) => { const m = T.release(bk.map.clone()), n = T.release(bk.normalMap.clone()); const rx = w / 86, ry = h / 104; m.repeat.set(rx, ry); n.repeat.set(rx, ry); m.needsUpdate = n.needsUpdate = true; return std(0xffffff, { map: m, normalMap: n, normalScale: new THREE.Vector2(1.2, 1.2), roughness: 0.92 }); };
   // back wall pieces around the window opening
   const bw = (x0, x1, y0, y1) => box(x1 - x0, y1 - y0, 4, brickMat(x1 - x0, y1 - y0), { p: [(x0 + x1) / 2, (y0 + y1) / 2, ROOM.z0 - 2], parent: root, cast: false });
   bw(ROOM.x0, WIN.x0, 0, ROOM.h); bw(WIN.x1, ROOM.x1, 0, ROOM.h); bw(WIN.x0, WIN.x1, 0, WIN.y0); bw(WIN.x0, WIN.x1, WIN.y1, ROOM.h);

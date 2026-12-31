@@ -37,6 +37,8 @@
   @media (prefers-reduced-motion: reduce) { .qv, .qv iframe { transition: none; } }
   @media (max-width: 700px) { .me { top: 16px; left: 16px; right: 16px; } .me .about { font-size: 15.5px; max-width: 86vw; margin: 8px 0 12px; } .qb { height: 42px; padding: 0 18px; font-size: 15.5px; } .qv { padding: 10px 0 0; gap: 8px; } .qv-bar { padding: 0 10px; } .qv iframe { border-radius: 10px 10px 0 0; } }
   .me.on { opacity: 1; transform: none; }
+  /* a soft dark wash behind the header so it reads over bright posters and daylight brick */
+  .me::before { content: ''; position: absolute; inset: -60px -120px -50px -60px; z-index: -1; pointer-events: none; background: radial-gradient(ellipse 70% 75% at 22% 38%, rgba(6,7,12,.62), rgba(6,7,12,0) 72%); }
   .nojs, .nogl { position: fixed; inset: 0; display: grid; place-content: center; margin: 0; padding: 24px; text-align: center; font: 400 17px/1.5 "STIX Two Text", Georgia, serif; color: #EDE6D8; background: #0d0f14; z-index: 20; }
   .nojs a, .nogl a { color: #F4EEDF; }
   .me b { display: block; font: 400 44px/1.05 "STIX Two Text", Georgia, serif; letter-spacing: -0.01em; text-shadow: 0 2px 18px rgba(0,0,0,.6); }

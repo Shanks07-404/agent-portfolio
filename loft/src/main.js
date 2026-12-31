@@ -14,7 +14,7 @@ import { std, phys, emis, D2R } from './util.js';
 import * as T from './tex.js';
 import { buildRoom, buildCity } from './room.js';
 import { buildDesk } from './desk.js';
-import { buildShelf, pageTex } from './shelf.js';
+import { buildShelf } from './shelf.js';
 import { buildMisc } from './misc.js';
 import { buildFrontWall } from './frontwall.js';
 import { computeEnv, PHASES, phaseName } from './daylight.js';
@@ -69,6 +69,10 @@ renderer.setSize(innerWidth, innerHeight);
 renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.2;
 renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap; renderer.shadowMap.autoUpdate = true; // each light below refreshes on its own schedule
 RectAreaLightUniformsLib.init();
+// iPad Safari can drop the WebGL context (e.g. when the tab is backgrounded). Texture canvases are freed
+// after upload to stay under Safari's canvas memory cap, so rebuild by reloading instead of restoring.
+renderer.domElement.addEventListener('webglcontextlost', (e) => { e.preventDefault(); });
+renderer.domElement.addEventListener('webglcontextrestored', () => { location.reload(); });
 
 const scene = new THREE.Scene();
 scene.fog = new THREE.FogExp2(0x070912, 0.00055);
@@ -372,8 +376,8 @@ const outlineFor = (h) => {
 // ---------- books ----------
 const books = shelf.books; const BY = 111.5, BZ = -162.77;
 // each book gets its own first-page material (identical blank materials were merged at load, so every book showed the last page)
-Object.values(books).forEach(b => { b.first.material = b.first.material.clone(); b.first.material.map = pageTex(pageLines(b.data.name), b.data.title); b.first.material.needsUpdate = true; b.state = { p: b.home.clone(), r: new THREE.Euler(), open: 0 }; });
-function pageLines(n) { const tmp = document.createElement('div'); tmp.innerHTML = BOOK_HTML[n].html; const ps = [...tmp.querySelectorAll('p:not(.k), li')].map(e => e.textContent).filter(Boolean); return ps.slice(0, 4); }
+// the inside page is never seen any more (the reader opens books), so it stays plain paper: no 6 MB canvas per book
+Object.values(books).forEach(b => { b.first.material = b.first.material.clone(); b.first.material.color.set(0xf3ecdc); b.state = { p: b.home.clone(), r: new THREE.Euler(), open: 0 }; });
 const tweens = new Map();
 function tween(n, p, r, open, dur, done) { const b = books[n]; tweens.set(n, { s: performance.now(), d: dur, p0: b.state.p.clone(), r0: b.state.r.clone(), o0: b.state.open, p1: p, r1: r, o1: open, done }); }
 let openBook = null, busy = false, hoverBook = null, hoverTimer = 0;
