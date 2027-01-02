@@ -49,13 +49,26 @@ const ART = {
     x.strokeStyle = 'rgba(244,240,230,.85)'; x.lineWidth = 2; x.beginPath(); x.moveTo(w * 0.7, h * 0.85); x.lineTo(w * 0.92, h * 0.85); x.lineTo(w * 0.7, h * 0.45); x.closePath(); x.stroke();
     x.fillStyle = '#e9e4d8'; x.fillRect(w * 0.08, h * 0.88, w * 0.1, h * 0.04); },
   // volleyball and athletics: a ball over the net and the lanes of a track
-  sport: (x, w, h) => { x.fillStyle = '#f4eedf'; x.fillRect(0, 0, w, h); x.fillStyle = '#c24a2e'; x.fillRect(0, h * 0.62, w, h * 0.38);
-    x.strokeStyle = '#f4eedf'; x.lineWidth = Math.max(1.5, h * 0.012); for (let k = 0; k < 5; k++) { x.beginPath(); x.moveTo(0, h * (0.66 + k * 0.08)); x.lineTo(w, h * (0.66 + k * 0.08)); x.stroke(); }
-    x.strokeStyle = '#1e2b4a'; x.lineWidth = 2; x.beginPath(); x.moveTo(w * 0.62, h * 0.62); x.lineTo(w * 0.62, h * 0.2); x.stroke(); for (let k = 0; k < 6; k++) { x.beginPath(); x.moveTo(w * 0.62 - 2, h * (0.22 + k * 0.035)); x.lineTo(w * 0.62 + 2, h * (0.22 + k * 0.035)); x.stroke(); }
-    const bx = w * 0.32, by = h * 0.32, br = h * 0.17; x.fillStyle = '#f7f1e0'; x.beginPath(); x.arc(bx, by, br, 0, 7); x.fill(); x.strokeStyle = '#1e2b4a'; x.lineWidth = 2; x.stroke();
-    x.strokeStyle = '#2f5d8a'; [0, 2.1, 4.2].forEach(a => { x.beginPath(); x.arc(bx + Math.cos(a) * br * 0.9, by + Math.sin(a) * br * 0.9, br, a + 2.2, a + 4.1); x.stroke(); });
-    x.strokeStyle = 'rgba(30,43,74,.5)'; x.setLineDash([4, 5]); x.beginPath(); x.moveTo(bx + br, by); x.quadraticCurveTo(w * 0.62, h * 0.02, w * 0.9, h * 0.4); x.stroke(); x.setLineDash([]);
-    x.fillStyle = '#1e2b4a'; x.font = `600 ${h * 0.09}px "Instrument Sans", sans-serif`; x.fillText('VOLLEYBALL · ATHLETICS', w * 0.05, h * 0.57); },
+  // volleyball and athletics: an original spike poster (leaping player, ball, speed lines) over track lanes
+  sport: (x, w, h) => { x.fillStyle = '#123b4a'; x.fillRect(0, 0, w, h);
+    const bx = w * 0.7, by = h * 0.2; x.save(); x.translate(bx, by); for (let k = 0; k < 26; k++) { const a = -Math.PI * 0.95 + k * 0.075; x.strokeStyle = k % 2 ? 'rgba(244,238,223,.16)' : 'rgba(244,238,223,.07)'; x.lineWidth = w * 0.012; x.beginPath(); x.moveTo(Math.cos(a) * w * 0.08, Math.sin(a) * w * 0.08); x.lineTo(Math.cos(a) * w, Math.sin(a) * w); x.stroke(); } x.restore();
+    x.fillStyle = 'rgba(244,238,223,.09)'; for (let j = 0; j < h; j += 7) for (let i = (j / 7) % 2 * 3.5; i < w * 0.5; i += 7) { x.beginPath(); x.arc(i, j, 1.6 * (1 - i / (w * 0.5)), 0, 7); x.fill(); }
+    x.fillStyle = '#c23b2e'; x.fillRect(0, h * 0.78, w, h * 0.22); x.strokeStyle = '#f4eedf'; x.lineWidth = Math.max(1.5, h * 0.01); [0.81, 0.975].forEach(yy => { x.beginPath(); x.moveTo(0, h * yy); x.lineTo(w, h * yy); x.stroke(); });
+    const nx = w * 0.5; x.strokeStyle = '#f4eedf'; x.lineWidth = w * 0.006; x.beginPath(); x.moveTo(nx, h * 0.78); x.lineTo(nx, h * 0.36); x.stroke(); x.fillStyle = '#f4eedf'; x.fillRect(nx - w * 0.15, h * 0.36, w * 0.3, h * 0.018);
+    x.strokeStyle = 'rgba(244,238,223,.55)'; x.lineWidth = 1; for (let k = 1; k < 6; k++) { x.beginPath(); x.moveTo(nx - w * 0.15, h * (0.36 + k * 0.03)); x.lineTo(nx + w * 0.15, h * (0.36 + k * 0.03)); x.stroke(); }
+    // the player: simple shapes, mid-air, hitting arm up and back
+    const px = w * 0.34, py = h * 0.34, u = h * 0.06; x.fillStyle = '#f4eedf'; x.strokeStyle = '#f4eedf'; x.lineCap = 'round';
+    x.beginPath(); x.arc(px + u * 0.4, py - u * 2.1, u * 0.75, 0, 7); x.fill();
+    const limb = (ax, ay, bx2, by2, cx2, cy2, wd) => { x.lineWidth = wd; x.beginPath(); x.moveTo(ax, ay); x.lineTo(bx2, by2); x.lineTo(cx2, cy2); x.stroke(); };
+    x.lineWidth = u * 1.25; x.beginPath(); x.moveTo(px + u * 0.2, py - u * 1.2); x.lineTo(px - u * 0.3, py + u * 1.4); x.stroke();
+    limb(px + u * 0.1, py - u * 0.9, px + u * 1.2, py - u * 2.2, px + u * 2.4, py - u * 3.0, u * 0.5);
+    limb(px, py - u * 0.8, px - u * 1.2, py - u * 0.2, px - u * 1.6, py + u * 0.6, u * 0.45);
+    limb(px - u * 0.3, py + u * 1.3, px + u * 0.7, py + u * 2.3, px + u * 0.2, py + u * 3.3, u * 0.6);
+    limb(px - u * 0.4, py + u * 1.3, px - u * 1.6, py + u * 2.0, px - u * 2.4, py + u * 1.4, u * 0.6);
+    const br = h * 0.07, qx = px + u * 3.2, qy = py - u * 3.4; x.fillStyle = '#f0c419'; x.beginPath(); x.arc(qx, qy, br, 0, 7); x.fill(); x.strokeStyle = '#123b4a'; x.lineWidth = 1.5; [0, 2.1, 4.2].forEach(a => { x.beginPath(); x.arc(qx + Math.cos(a) * br * 0.9, qy + Math.sin(a) * br * 0.9, br, a + 2.2, a + 4.1); x.stroke(); });
+    x.strokeStyle = 'rgba(240,196,25,.6)'; x.lineWidth = 2; for (let k = 0; k < 3; k++) { x.beginPath(); x.moveTo(qx - br * 1.4 - k * 4, qy - br * 0.6 + k * br * 0.6); x.lineTo(qx - br * 3.2 - k * 6, qy - br * 1.6 + k * br * 0.6); x.stroke(); }
+    x.lineCap = 'butt'; x.fillStyle = '#f4eedf'; x.font = `italic 700 ${h * 0.15}px "STIX Two Text", serif`; x.textAlign = 'right'; x.fillText('Spike.', w * 0.95, h * 0.68);
+    x.textAlign = 'left'; x.font = `600 ${h * 0.07}px "Instrument Sans", sans-serif`; x.fillStyle = '#f4eedf'; x.fillText('volleyball  /  athletics', w * 0.05, h * 0.918); },
 };
 
 export const POSTERS = [
@@ -65,7 +78,7 @@ export const POSTERS = [
   { id: 'lorenz', x: 114, y: 189, w: 45, h: 60, frame: 'clip', title: 'The Lorenz attractor' },
   { id: 'fourier', x: 114, y: 116, w: 45, h: 30, frame: 'black', title: 'A square wave from sines' },
   { id: 'markets', x: 171, y: 172, w: 50, h: 60, frame: 'black', title: 'Markets' },
-  { id: 'sport', x: 171, y: 108, w: 48, h: 34, frame: 'clip', title: 'Volleyball and athletics' },
+  { id: 'sport', x: 171, y: 104, w: 50, h: 40, frame: 'black', title: 'Volleyball and athletics' },
   { id: 'attention', x: 229, y: 184, w: 42, h: 55, frame: 'oak', title: 'AI: attention, as a heatmap' },
   { id: 'golden', x: 229, y: 119, w: 42, h: 42, frame: 'clip', title: 'The golden ratio' },
   { id: 'teaching', x: -69, y: 104, w: 42, h: 32, frame: 'black', title: 'Teaching' },
