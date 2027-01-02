@@ -14,7 +14,7 @@ import { std, phys, emis, D2R } from './util.js';
 import * as T from './tex.js';
 import { buildRoom, buildCity } from './room.js';
 import { buildDesk } from './desk.js';
-import { buildShelf, pageTex } from './shelf.js';
+import { buildShelf } from './shelf.js';
 import { buildMisc } from './misc.js';
 import { buildFrontWall } from './frontwall.js';
 import { computeEnv, PHASES, phaseName } from './daylight.js';
@@ -63,12 +63,16 @@ countVisit();
 // ---------- renderer ----------
 const canvas = document.getElementById('gl');
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance', preserveDrawingBuffer: !!STILL });
-let PR = Math.min(devicePixelRatio, LOW ? 1 : 1.5);
+let PR = Math.min(devicePixelRatio, LOW ? 1 : 1.25);
 renderer.setPixelRatio(PR);
 renderer.setSize(innerWidth, innerHeight);
 renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.2;
-renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap; renderer.shadowMap.autoUpdate = false;
+renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap; renderer.shadowMap.autoUpdate = true; // each light below refreshes on its own schedule
 RectAreaLightUniformsLib.init();
+// iPad Safari can drop the WebGL context (e.g. when the tab is backgrounded). Texture canvases are freed
+// after upload to stay under Safari's canvas memory cap, so rebuild by reloading instead of restoring.
+renderer.domElement.addEventListener('webglcontextlost', (e) => { e.preventDefault(); });
+renderer.domElement.addEventListener('webglcontextrestored', () => { location.reload(); });
 
 const scene = new THREE.Scene();
 scene.fog = new THREE.FogExp2(0x070912, 0.00055);
@@ -102,7 +106,7 @@ const front = buildFrontWall(scene, M);
 const hemi = new THREE.HemisphereLight(0x3a4a78, 0x1a120c, 0.6); scene.add(hemi);
 const moon = new THREE.DirectionalLight(0x9fb6ff, 1.7);
 moon.position.set(350, 420, -650); moon.target.position.set(60, 0, 20); scene.add(moon, moon.target);
-moon.castShadow = true; moon.shadow.mapSize.set(LOW ? 1024 : 2048, LOW ? 1024 : 2048);
+moon.castShadow = true; moon.shadow.autoUpdate = false; desk.lamp.light.shadow.autoUpdate = false; moon.shadow.mapSize.set(LOW ? 1024 : 2048, LOW ? 1024 : 2048);
 Object.assign(moon.shadow.camera, { left: -360, right: 360, top: 360, bottom: -360, near: 300, far: 1600 }); moon.shadow.bias = -0.0006; moon.shadow.normalBias = 0.6;
 const windowFill = new THREE.RectAreaLight(0x6f86c8, 0.7, 225, 360); windowFill.position.set(152.5, 200, -174); windowFill.lookAt(152.5, 150, 100); scene.add(windowFill);
 const neonLight = new THREE.PointLight(0xff2a22, 0, 260, 1.5); neonLight.position.set(2, 192, -160); scene.add(neonLight);
@@ -175,20 +179,23 @@ const smaa = new SMAAPass(innerWidth * PR, innerHeight * PR); smaa.enabled = !LO
 // ---------- adaptive quality: measure real frame times after the intro, then step resolution/effects ----------
 function setPR(v) { PR = v; renderer.setPixelRatio(v); composer.setPixelRatio(v); renderer.setSize(innerWidth, innerHeight); composer.setSize(innerWidth, innerHeight); dust.uniforms.uPx.value = v; }
 const Qs = { samples: [], steps: 0, settled: Q.has('hq') || Q.has('low') || !!STILL, wait: 0 };
+// Watches real frame times and only ever steps quality down: resolution, then glow, then resolution again.
+// It never raises quality on its own (that used to push laptops on fast-refresh screens past what their
+// graphics could hold), and it keeps watching, so a laptop that slows down later (battery, heat) adapts.
 function quality(now, dt) {
   if (Qs.settled || !introDone || document.hidden || glide) { Qs.samples.length = 0; return; }
   if (now < Qs.wait) return;
-  Qs.samples.push(dt * 1000); if (Qs.samples.length < 90) return;
-  const s = Qs.samples.slice().sort((a, b) => a - b); const med = s[s.length >> 1]; Qs.samples.length = 0; Qs.steps++;
-  if (Q.has('debug')) console.log('quality', med.toFixed(1), 'ms at pr', PR, 'gtao', gtao && gtao.enabled);
-  if (med < 13 && gtao && !gtao.enabled) { gtao.enabled = true; Qs.wait = now + 500; }
-  else if (med < 13 && PR < Math.min(devicePixelRatio, 2)) { setPR(Math.min(devicePixelRatio, 2, PR + 0.25)); Qs.wait = now + 500; }
-  else if (med > 21) {
-    if (gtao && gtao.enabled) gtao.enabled = false;
-    else if (PR > (LOW ? 0.75 : 1)) { setPR(Math.max(LOW ? 0.75 : 1, PR - 0.25)); if (PR < 1) smaa.enabled = false; }
-    else { bloom.enabled = false; Qs.settled = true; }
-    Qs.wait = now + 500;
-  } else Qs.settled = true;
+  Qs.samples.push(dt * 1000); if (Qs.samples.length < 120) return;
+  const s = Qs.samples.slice().sort((a, b) => a - b), med = s[s.length >> 1], p90 = s[Math.floor(s.length * 0.9)]; Qs.samples.length = 0;
+  if (Q.has('debug')) console.log('quality', med.toFixed(1), p90.toFixed(1), 'ms at pr', PR, 'bloom', bloom.enabled);
+  if (med > 18.5 || p90 > 30) {
+    Qs.steps++;
+    if (PR > 1) setPR(Math.max(1, PR - 0.25));
+    else if (bloom.enabled) bloom.enabled = false;
+    else if (PR > 0.8) { setPR(0.8); smaa.enabled = false; }
+    else Qs.settled = true;
+    Qs.wait = now + 800;
+  } else Qs.wait = now + 4000; // fine for now; look again in a few seconds
   if (Qs.steps > 6) Qs.settled = true;
 }
 
@@ -229,7 +236,7 @@ function applyEnv(e) {
   city.sun.visible = e.sunUp && e.sun > 0.1; city.sun.position.copy(e.sunPos); city.sun.material.color.copy(e.sunCol);
   if (e.sunUp && e.sun >= Math.max(0.3, e.moon * 1.7)) { moon.position.copy(e.sunPos); moon.color.copy(e.sunCol); moon.intensity = e.sun; }
   else { moon.position.copy(e.moonPos); moon.color.set(0x9fb6ff); moon.intensity = 1.7 * Math.max(e.moon, 0.35); }
-  const dir = LIGHT_TARGET.clone().sub(moon.position).normalize(); if (dir.distanceTo(lastDir) > 0.002) { setShaftDir(dir); lastDir.copy(dir); renderer.shadowMap.needsUpdate = true; }
+  const dir = LIGHT_TARGET.clone().sub(moon.position).normalize(); if (dir.distanceTo(lastDir) > 0.002) { setShaftDir(dir); lastDir.copy(dir); moon.shadow.needsUpdate = true; }
   shaftMat.uniforms.uCol.value.copy(e.shaftCol); shaftMat.uniforms.uStr.value = e.shaft;
   hemi.color.copy(e.hemiSky); hemi.groundColor.copy(e.hemiGround); hemi.intensity = e.hemi;
   windowFill.color.copy(e.fillCol); windowFill.intensity = e.fill;
@@ -369,8 +376,8 @@ const outlineFor = (h) => {
 // ---------- books ----------
 const books = shelf.books; const BY = 111.5, BZ = -162.77;
 // each book gets its own first-page material (identical blank materials were merged at load, so every book showed the last page)
-Object.values(books).forEach(b => { b.first.material = b.first.material.clone(); b.first.material.map = pageTex(pageLines(b.data.name), b.data.title); b.first.material.needsUpdate = true; b.state = { p: b.home.clone(), r: new THREE.Euler(), open: 0 }; });
-function pageLines(n) { const tmp = document.createElement('div'); tmp.innerHTML = BOOK_HTML[n].html; const ps = [...tmp.querySelectorAll('p:not(.k), li')].map(e => e.textContent).filter(Boolean); return ps.slice(0, 4); }
+// the inside page is never seen any more (the reader opens books), so it stays plain paper: no 6 MB canvas per book
+Object.values(books).forEach(b => { b.first.material = b.first.material.clone(); b.first.material.color.set(0xf3ecdc); b.state = { p: b.home.clone(), r: new THREE.Euler(), open: 0 }; });
 const tweens = new Map();
 function tween(n, p, r, open, dur, done) { const b = books[n]; tweens.set(n, { s: performance.now(), d: dur, p0: b.state.p.clone(), r0: b.state.r.clone(), o0: b.state.open, p1: p, r1: r, o1: open, done }); }
 let openBook = null, busy = false, hoverBook = null, hoverTimer = 0;
@@ -708,8 +715,11 @@ function tick(now) {
   if (envAnim) { const q = clamp01((now - envAnim.s) / envAnim.dur); envHour = envAnim.h0 + envAnim.d * ease(q); applyEnv(computeEnv(envHour)); if (q >= 1) envAnim = null; }
   else if (preview < 0 && fixedHour === null && now - lastClock > 30000) { lastClock = now; envHour = localHour(); applyEnv(computeEnv(envHour)); updateClock(); }
   $('turns').classList.toggle('hide', !!focused || !!glide);
+  document.body.classList.toggle('focus', !!focused); // header steps back while a section is open
   shaftMat.uniforms.uTime.value = t; dust.uniforms.uTime.value = t; finish.uniforms.uTime.value = t;
-  if ((frame++ % 3) === 0) renderer.shadowMap.needsUpdate = true;
+  // spread shadow work: the moon's map and the desk lamp's map refresh on different frames, so no frame
+  // carries both (that pairing every third frame was a regular hitch on laptop graphics)
+  { const f = frame++ % 4; if (f === 0) moon.shadow.needsUpdate = true; else if (f === 2) desk.lamp.light.shadow.needsUpdate = true; }
   quality(now, dt);
   composer.render(dt);
   requestAnimationFrame(tick);

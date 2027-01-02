@@ -22,9 +22,11 @@ function gradscope() {
       const ph = h - 90; frame(x, w, ph);
       // shaded halves
       const cell = 18; for (let gx = 0; gx < w; gx += cell) for (let gy = 0; gy < ph; gy += cell) { const X = ((gx + cell / 2) / w - 0.5) * 6, Y = ((gy + cell / 2) / ph - 0.5) * 6; const p = 1 / (1 + Math.exp(-(wv[0] * X + wv[1] * Y + wv[2]))); x.fillStyle = p > 0.5 ? `rgba(47,125,91,${(p - 0.5) * 0.32})` : `rgba(178,50,31,${(0.5 - p) * 0.32})`; x.fillRect(gx, gy, cell, cell); }
-      // boundary line w0 X + w1 Y + w2 = 0
+      // boundary line w0 X + w1 Y + w2 = 0, kept inside the plot
+      x.save(); x.beginPath(); x.rect(0, 0, w, ph); x.clip();
       x.strokeStyle = INK; x.lineWidth = 4; x.beginPath();
       if (Math.abs(wv[1]) > 1e-3) { const yAt = (X) => -(wv[0] * X + wv[2]) / wv[1]; x.moveTo(0, (yAt(-3) / 6 + 0.5) * ph); x.lineTo(w, (yAt(3) / 6 + 0.5) * ph); } x.stroke();
+      x.restore();
       pts.forEach(([px, py, c]) => { x.beginPath(); x.arc(px * w, py * ph, 9, 0, 7); x.fillStyle = c ? GREEN : RED; x.fill(); x.strokeStyle = '#f3ecdc'; x.lineWidth = 2; x.stroke(); });
       x.fillStyle = INK; x.font = mono(26); x.fillText(`step ${String(step).padStart(3, ' ')}    loss ${loss().toFixed(3)}`, 0, h - 30);
     }
@@ -85,10 +87,10 @@ function projectkit() {
     draw(x, w, h, t) {
       const tt = t % 9; frame(x, w, h - 10);
       x.font = sans(28, 600); x.fillStyle = INK; x.fillText('Bill of materials', 28, 56);
-      rows.forEach(([n, q], i) => { const on = tt > 0.6 + i * 0.5; const y = 110 + i * 62; x.fillStyle = on ? INK : 'rgba(18,26,46,.25)'; x.font = sans(27, 400); x.fillText(n, 28, y); x.fillText('× ' + q, w - 210, y); if (on) { x.strokeStyle = GREEN; x.lineWidth = 5; x.beginPath(); x.moveTo(w - 90, y - 10); x.lineTo(w - 78, y + 2); x.lineTo(w - 54, y - 24); x.stroke(); } x.fillStyle = LINE; x.fillRect(28, y + 20, w - 56, 2); });
-      const iy = 450, ok = tt > 4.6; x.fillStyle = ok ? 'rgba(47,125,91,.14)' : 'rgba(176,125,30,.14)'; x.fillRect(28, iy - 40, w - 56, 66);
+      rows.forEach(([n, q], i) => { const on = tt > 0.6 + i * 0.5; const y = 104 + i * 54; x.fillStyle = on ? INK : 'rgba(18,26,46,.25)'; x.font = sans(27, 400); x.fillText(n, 28, y); x.fillText('× ' + q, w - 210, y); if (on) { x.strokeStyle = GREEN; x.lineWidth = 5; x.beginPath(); x.moveTo(w - 90, y - 10); x.lineTo(w - 78, y + 2); x.lineTo(w - 54, y - 24); x.stroke(); } x.fillStyle = LINE; x.fillRect(28, y + 20, w - 56, 2); });
+      const iy = 404, ok = tt > 4.6; x.fillStyle = ok ? 'rgba(47,125,91,.14)' : 'rgba(176,125,30,.14)'; x.fillRect(28, iy - 40, w - 56, 66);
       x.fillStyle = ok ? GREEN : GOLD; x.font = sans(27, 600); x.fillText(tt < 3.3 ? '' : ok ? 'Safety interlock: approved by faculty' : 'Safety interlock: waiting for faculty…', 48, iy);
-      if (tt > 5.4) { const s = 9, ox = w / 2 - 21 * s / 2, oy = 520; x.fillStyle = '#fff'; x.fillRect(ox - 12, oy - 12, 21 * s + 24, 21 * s + 24); const n = Math.min(441, Math.floor((tt - 5.4) * 400)); for (let k = 0; k < n; k++) if (bits[k] || ((k % 21 < 7 || k % 21 > 13) && (Math.floor(k / 21) < 7) && ((k % 21) % 6 === 0 || Math.floor(k / 21) % 6 === 0))) { x.fillStyle = INK; x.fillRect(ox + (k % 21) * s, oy + Math.floor(k / 21) * s, s, s); } }
+      if (tt > 5.4) { const s = 8, ox = w / 2 - 21 * s / 2, oy = 470; x.fillStyle = '#fff'; x.fillRect(ox - 12, oy - 12, 21 * s + 24, 21 * s + 24); const n = Math.min(441, Math.floor((tt - 5.4) * 400)); for (let k = 0; k < n; k++) if (bits[k] || ((k % 21 < 7 || k % 21 > 13) && (Math.floor(k / 21) < 7) && ((k % 21) % 6 === 0 || Math.floor(k / 21) % 6 === 0))) { x.fillStyle = INK; x.fillRect(ox + (k % 21) * s, oy + Math.floor(k / 21) * s, s, s); } }
     }
   };
 }

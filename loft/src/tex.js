@@ -17,9 +17,12 @@ function vnoise(x, y) {
 }
 export function fbm(x, y, o = 4) { let s = 0, a = 0.5, f = 1; for (let i = 0; i < o; i++) { s += a * vnoise(x * f, y * f); f *= 2; a *= 0.5; } return s; }
 
+// Safari on iPad caps total canvas memory; past it, new canvases come out blank (walls went flat and dark).
+// Once a static texture is on the GPU its canvas is not needed, so shrink it to free the memory.
+export function release(t) { t.onUpdate = () => { const c = t.image; if (c && c.width > 8 && 'getContext' in c) { c.width = 1; c.height = 1; } t.onUpdate = null; }; return t; }
 function toTex(c, rep = [1, 1], srgb = true) {
   const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(rep[0], rep[1]);
-  t.anisotropy = 8; if (srgb) t.colorSpace = THREE.SRGBColorSpace; return t;
+  t.anisotropy = 8; if (srgb) t.colorSpace = THREE.SRGBColorSpace; return release(t);
 }
 
 // height canvas -> normal map canvas
@@ -135,4 +138,4 @@ export function noiseRough(scale = 40, lo = 150, hi = 230) {
 }
 
 // text drawn on a canvas -> texture
-export function textCanvas(w, h, draw) { const [c, x] = canvas(w, h); draw(x, w, h); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; }
+export function textCanvas(w, h, draw) { const [c, x] = canvas(w, h); draw(x, w, h); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return release(t); }

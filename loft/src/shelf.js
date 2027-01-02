@@ -111,7 +111,8 @@ function spineTex(b) {
   });
 }
 function coverTex(b) {
-  return T.textCanvas(1024, 1536, (x, w, h) => {
+  // drawn in 1024x1536 units onto a 768x1152 canvas: sharp enough held up close, 44% less memory
+  return T.textCanvas(768, 1152, (x) => { x.scale(0.75, 0.75); const w = 1024, h = 1536;
     x.fillStyle = b.col; x.fillRect(0, 0, w, h); cloth(x, w, h, 0.045);
     x.strokeStyle = b.ink; x.lineWidth = 8; x.strokeRect(68, 68, w - 136, h - 136); x.lineWidth = 3; x.strokeRect(92, 92, w - 184, h - 184);
     x.fillStyle = b.ink; x.textAlign = 'center';
@@ -119,7 +120,7 @@ function coverTex(b) {
     x.font = 'italic 68px "STIX Two Text", Georgia, serif'; x.fillText(b.sub, w / 2, 620);
     x.lineWidth = 6; x.beginPath(); x.arc(w / 2, 960, 140, 0, 7); x.stroke(); x.beginPath(); x.ellipse(w / 2, 960, 220, 68, -0.4, 0, 7); x.stroke(); x.beginPath(); x.arc(w / 2, 960, 24, 0, 7); x.fill();
     x.font = '500 44px "Instrument Sans", sans-serif'; x.fillText('VRUSHANK TIPNIS', w / 2, h - 160);
-    const img = x.getImageData(0, 0, w, h); for (let k = 0; k < img.data.length; k += 4) { const n = (T.rand() - 0.5) * 8; img.data[k] += n; img.data[k + 1] += n; img.data[k + 2] += n; } x.putImageData(img, 0, 0);
+    const img = x.getImageData(0, 0, x.canvas.width, x.canvas.height); for (let k = 0; k < img.data.length; k += 4) { const n = (T.rand() - 0.5) * 8; img.data[k] += n; img.data[k + 1] += n; img.data[k + 2] += n; } x.putImageData(img, 0, 0);
   });
 }
 export function pageTex(lines, title) {

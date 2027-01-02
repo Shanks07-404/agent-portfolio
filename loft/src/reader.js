@@ -20,6 +20,10 @@ const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const smooth = (a, b, v) => { const t = clamp((v - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
 const easeIO = (t) => t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
 const nextTask = () => new Promise(r => setTimeout(r, 0));
+const GUT = 0.6, GW = 2.6; // how deep and how wide the pages dip into the spine
+const dip = (d) => { const k = Math.max(0, 1 - Math.abs(d) / GW); return -GUT * k * k; };
+// bends a flat geometry into the gutter; xFromSpine maps a vertex x to its distance from the spine
+function gutter(geo, xFromSpine, onlyTop = false) { const a = geo.attributes.position.array; for (let i = 0; i < a.length; i += 3) if (!onlyTop || a[i + 2] > 0) a[i + 2] += dip(xFromSpine(a[i])); geo.attributes.position.needsUpdate = true; geo.computeVertexNormals(); return geo; }
 
 // ---------- page drawing ----------
 let K = 1; // canvas pixels per layout unit, set per opening from the screen size
@@ -107,7 +111,7 @@ function shape(L, p, zR, zL, dir) {
     for (let c = 0; c < n; c++) {
       const i = (r * n + c) * 3;
       if (c > 0) { const u = (c - 0.5) / L.segs; const ang = clamp(th + bend * (u - 0.5) + lead * u * (vn - 0.5) * 2, 0, Math.PI); x += Math.cos(ang) * ds; z += Math.sin(ang) * ds; }
-      a[i] = x; a[i + 1] = L.rest[i + 1]; a[i + 2] = z + z0;
+      a[i] = x; a[i + 1] = L.rest[i + 1]; a[i + 2] = z + z0 + (L.rigid ? 0 : dip(c * ds) * (1 - s));
     }
   }
   pos.needsUpdate = true; L.geo.computeVertexNormals(); L.geo.computeBoundingSphere();
@@ -173,19 +177,22 @@ export function createReader({ scene, camera, renderer }) {
     const boardM = new THREE.MeshStandardMaterial({ color: new THREE.Color(b.col), roughness: 0.65 });
     const blockM = new THREE.MeshStandardMaterial({ color: 0xece3cf, roughness: 0.95 });
     const board = new THREE.Mesh(new THREE.BoxGeometry(WC, HC, 0.35), boardM); board.position.set(WC / 2, 0, -T - 0.2); body.add(board);
-    const rBlock = new THREE.Mesh(new THREE.BoxGeometry(W, H, T), blockM); rBlock.position.set(W / 2 + 0.1, 0, -T / 2 - 0.02); body.add(rBlock);
-    const lBlock = new THREE.Mesh(new THREE.BoxGeometry(W, H, T), blockM.clone()); lBlock.position.set(-W / 2 - 0.1, 0, -T / 2 - 0.02); lBlock.scale.z = 0.001; lBlock.visible = false; body.add(lBlock);
+    const blockGeo = (side) => gutter(new THREE.BoxGeometry(W, H, T, 24, 1, 1), (x) => side > 0 ? x + W / 2 : W / 2 - x, true);
+    const rBlock = new THREE.Mesh(blockGeo(1), blockM); rBlock.position.set(W / 2, 0, -T / 2 - 0.02); body.add(rBlock);
+    const lBlock = new THREE.Mesh(blockGeo(-1), blockM.clone()); lBlock.position.set(-W / 2, 0, -T / 2 - 0.02); lBlock.scale.z = 0.001; lBlock.visible = false; body.add(lBlock);
     const lBoard = new THREE.Mesh(new THREE.BoxGeometry(WC, HC, 0.35), boardM.clone()); lBoard.position.set(-WC / 2, 0, -T - 0.2); lBoard.visible = false; body.add(lBoard);
+    const spine = new THREE.Mesh(new THREE.CylinderGeometry(0.9, 0.9, HC, 16, 1, false, Math.PI / 2, Math.PI), boardM); spine.position.set(0, 0, -T - 0.2); body.add(spine);
     book.lBlock = lBlock; book.lBoard = lBoard;
     // the demo page lies on the right block, with the live area on top of it
-    const last = new THREE.Mesh(new THREE.PlaneGeometry(W, H), paperMat(tex[2], THREE.FrontSide)); last.position.set(W / 2 + 0.1, 0, 0.004); body.add(last);
+    const last = new THREE.Mesh(gutter(new THREE.PlaneGeometry(W, H, 64, 1), (x) => x + W / 2), paperMat(tex[2], THREE.FrontSide)); last.position.set(W / 2, 0, 0.004); body.add(last);
     if (out.live) { const dw = W * DEMO.w / PX, dh = H * DEMO.h / PY;
-      const live = new THREE.Mesh(new THREE.PlaneGeometry(dw, dh), paperMat(out.demoTex, THREE.FrontSide)); live.userData.shared = true; // demoTex is disposed in clear()
-      live.position.set(0.1 + W * (DEMO.x + DEMO.w / 2) / PX, H / 2 - H * (DEMO.y + DEMO.h / 2) / PY, 0.008); body.add(live); }
+      const cx = W * (DEMO.x + DEMO.w / 2) / PX;
+      const live = new THREE.Mesh(gutter(new THREE.PlaneGeometry(dw, dh, 64, 1), (x) => x + cx), paperMat(out.demoTex, THREE.FrontSide)); live.userData.shared = true; // demoTex is disposed in clear()
+      live.position.set(cx, H / 2 - H * (DEMO.y + DEMO.h / 2) / PY, 0.05); live.renderOrder = 1; body.add(live); } // sits just above the page curve
     // cover: the same material as the book on the shelf, so the hand-off is seamless
     const frontMat = out.coverMat ? out.coverMat : paperMat(out.endT, THREE.FrontSide);
     const cover = makeLeaf(WC, HC, frontMat, out.endT, true, 4); if (out.coverMat) cover.g.children[0].userData.shared = true;
-    const l1 = makeLeaf(W, H, paperMat(tex[0], THREE.FrontSide), tex[1], false); l1.g.position.x = 0.1;
+    const l1 = makeLeaf(W, H, paperMat(tex[0], THREE.FrontSide), tex[1], false);
     leaves = [cover, l1];
     leaves.forEach((L, i) => { L.zR = 0.03 + (leaves.length - i) * 0.025; L.zL = i === 0 ? -T - 0.02 : 0.045; L.dir = 1; body.add(L.g); shape(L, 0, L.zR, L.zL, 1); L.shownP = 0; });
     at = 0; drawDemo(0, true);
