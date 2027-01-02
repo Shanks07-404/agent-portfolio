@@ -20,7 +20,7 @@ const PAGES = {
     html: '<p class="k">the telescope</p><h2>Contact</h2><p>Open to internships in the UAE, Summer 2027.</p><p>vrushank.works@gmail.com</p><div class="row"><a href="mailto:vrushank.works@gmail.com">Email me</a>' + BACK + '</div>' }
 };
 PAGES['Posters'] = { label: 'Things I like', hl: '', cam: [85, 150, 12], tgt: [85, 150, 264],
-  html: '<p class="k">the poster wall</p><h2>Things I like</h2><p>Maths that looks good on a wall, the Moon, and the ideas behind the models I build.</p>' + ul(['Euler\'s identity and the Mandelbrot set', 'Tranquility Base, where Apollo 11 landed', 'The Lorenz attractor and the golden ratio', 'A Hohmann transfer to Mars', 'Attention, drawn as a heatmap', 'Conway\'s Game of Life']) + '<div class="row">' + BACK + '</div>' };
+  html: '<p class="k">the poster wall</p><h2>Things I like</h2><p>Solving maths, puzzles, Real Madrid, sport, teaching, markets and AI.</p>' + ul(['Solving maths: Euler\'s identity, the Mandelbrot set, the golden ratio, the Lorenz attractor', 'Sudoku and the Rubik\'s cube', 'Real Madrid, as a supporter: Hala Madrid', 'Volleyball and athletics', 'Teaching', 'Finance and the stock market', 'AI, drawn as an attention heatmap']) + '<div class="row">' + BACK + '</div>' };
 PAGES['Door'] = { label: 'The door', hl: '', cam: [-128, 84, 128], tgt: [-138, 60, 264],
   html: '<p class="k">the door</p><h2>Leave the loft</h2><p>Everything on one page instead: experience, research, projects and skills.</p><div class="row"><a href="/quick" data-quick>Open the quick view</a>' + BACK + '</div>' };
 const ALIAS = { 'Pinboard Group': 'Research Zone' };
